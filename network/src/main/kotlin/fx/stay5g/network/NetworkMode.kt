@@ -52,6 +52,9 @@ enum class SwitchResult {
     /** The phone said no, so the old setting is back. */
     Refused,
 
+    /** The phone won't go back to the old setting yet. A timer keeps trying. */
+    Retrying,
+
     /** Phones refuse to switch during a call. */
     InCall,
 
@@ -88,11 +91,15 @@ class NetworkMode(
     suspend fun stayOn5g(slot: Int): SwitchResult = replacingCurrent { switchTo5g(slot) }
 
     suspend fun automatic(slot: Int): SwitchResult = replacingCurrent {
-        val accepted = set(slot, savedOrEverything(slot)) ?: return@replacingCurrent SwitchResult.NeedsSetup
-        val now = read(slot) ?: return@replacingCurrent SwitchResult.LostControl
-        if (!accepted || now.isFiveGOnly) return@replacingCurrent if (isInCall()) SwitchResult.InCall else SwitchResult.Ignored
+        val goBackTo = savedOrEverything(slot)
+        val accepted = restore(slot, goBackTo) ?: return@replacingCurrent SwitchResult.NeedsSetup
         cancelTimer(slot)
-        SwitchResult.Restored
+        if (!accepted) {
+            startTimer(slot, goBackTo)
+            return@replacingCurrent if (timerIsRunning(slot) == true) SwitchResult.Retrying else SwitchResult.LostControl
+        }
+        val now = read(slot) ?: return@replacingCurrent SwitchResult.LostControl
+        if (now.isFiveGOnly) SwitchResult.Ignored else SwitchResult.Restored
     }
 
     private suspend fun switchTo5g(slot: Int): SwitchResult {
@@ -136,10 +143,11 @@ class NetworkMode(
     }
 
     private suspend fun giveUp(slot: Int, goBackTo: NetworkTypes, why: SwitchResult): SwitchResult {
-        val accepted = set(slot, goBackTo)
+        val accepted = restore(slot, goBackTo)
+        if (accepted == false) return SwitchResult.Retrying
         val now = read(slot)
         // Leave the timer alone unless the old setting is really back.
-        if (accepted != true || now == null || now.isFiveGOnly) return SwitchResult.LostControl
+        if (now == null || now.isFiveGOnly) return SwitchResult.LostControl
         cancelTimer(slot)
         return why
     }
@@ -149,14 +157,27 @@ class NetworkMode(
 
     /** False when the modem refused. Some phones save the setting anyway, so reading it back isn't enough. */
     private suspend fun set(slot: Int, types: NetworkTypes): Boolean? =
-        shell.run(setCommand(slot, types))?.let { "failed" !in it.output }
+        shell.run(setCommand(slot, types))?.let { "completed" in it.output }
+
+    /**
+     * Goes through another mode first. Android skips the modem when the saved mode stays the same, so repeating a
+     * mode that was refused but saved would do nothing and still be called a success.
+     */
+    private suspend fun restore(slot: Int, types: NetworkTypes): Boolean? {
+        set(slot, stepBefore(types))
+        return set(slot, types)
+    }
+
+    private fun stepBefore(types: NetworkTypes) =
+        if (types == NetworkTypes.FiveGAnd4g) NetworkTypes.Everything else NetworkTypes.FiveGAnd4g
 
     private fun setCommand(slot: Int, types: NetworkTypes) =
         "cmd phone set-allowed-network-types-for-users -s $slot ${types.toBinary()}"
 
     /** Repeats a refused restore every 5 seconds for an hour, because a call can last long. */
     private suspend fun startTimer(slot: Int, types: NetworkTypes) = shell.run(
-        "setsid sh -c 'sleep ${TIMER.inWholeSeconds}; for i in $(seq 720); do ${setCommand(slot, types)} | grep -q failed || break; sleep 5; done; : stay5g-restore-$slot' >/dev/null 2>&1 </dev/null &",
+        "setsid sh -c 'sleep ${TIMER.inWholeSeconds}; for i in $(seq 720); do ${setCommand(slot, stepBefore(types))}; " +
+            "${setCommand(slot, types)} | grep -q completed && break; sleep 5; done; : stay5g-restore-$slot' >/dev/null 2>&1 </dev/null &",
     )
 
     // The brackets stop these from matching themselves. Without -9 the timer lingers until its sleep ends.

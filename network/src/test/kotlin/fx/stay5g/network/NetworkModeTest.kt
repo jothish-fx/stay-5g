@@ -198,29 +198,35 @@ class NetworkModeTest {
 
     @Test fun `a refused restore is left to the timer, which keeps trying`() = runTest {
         val phone = phone().apply { refuses = { it != NR && currentTime < 42_000 }; savesRefused = true }
-        assertEquals(SwitchResult.LostControl, mode(phone, after = null).stayOn5g(0))
+        assertEquals(SwitchResult.Retrying, mode(phone, after = null).stayOn5g(0))
         assertTrue(phone.timerRunning())
         advanceTimeBy(15_000)
+        assertEquals("NR", phone.modem)
         assertTrue(phone.timerRunning())
         advanceTimeBy(10_000)
         assertFalse(phone.timerRunning())
-        assertEquals(LTE_NR, phone.mode)
+        assertEquals(LTE_NR, phone.modem)
     }
 
-    @Test fun `the timer only repeats a refused restore`() = runTest {
+    @Test fun `the timer repeats a restore until it is accepted`() = runTest {
         val phone = phone()
         mode(phone).stayOn5g(0)
         val timer = phone.commands.single { it.startsWith("setsid") }
-        assertTrue(timer, "| grep -q failed || break; sleep 5; done" in timer)
+        assertTrue(timer, "| grep -q completed && break; sleep 5; done" in timer)
     }
 
-    @Test fun `automatic refused is not success`() = runTest {
-        var inCall = true
-        val phone = phone("NR").apply { refuses = { true }; savesRefused = true }
-        val mode = NetworkMode(phone, store, isInCall = { inCall }) { true }
-        assertEquals(SwitchResult.InCall, mode.automatic(0))
-        inCall = false
-        assertEquals(SwitchResult.Ignored, mode.automatic(0))
+    @Test fun `automatic refused is left to a timer, and a second tap reaches the modem`() = runTest {
+        listOf(false, true).forEach { saves ->
+            var refusing = true
+            val phone = phone("NR").apply { refuses = { refusing }; savesRefused = saves }
+            assertEquals(SwitchResult.Retrying, mode(phone).automatic(0))
+            assertTrue(phone.timerRunning())
+            assertEquals("NR", phone.modem)
+            refusing = false
+            assertEquals(SwitchResult.Restored, mode(phone).automatic(0))
+            assertEquals(WIDE, phone.modem)
+            assertFalse(phone.timerRunning())
+        }
     }
 
     private companion object {

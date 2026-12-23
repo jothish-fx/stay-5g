@@ -246,6 +246,8 @@ private fun Results(
                     Notice.Ignored -> R.string.use_network_screen to {
                         onUseHiddenScreen(if (state.held == true) ModeChoice.Automatic else ModeChoice.FiveGOnly)
                     }
+                    Notice.Unfinished -> R.string.use_network_screen to { onUseHiddenScreen(ModeChoice.Automatic) }
+                    Notice.ConfirmAutomatic -> R.string.yes to { onAction(HomeAction.AutomaticConfirmed) }
                     else -> null
                 },
             )
@@ -277,9 +279,12 @@ private fun NoticeCard(notice: Notice, onDismiss: () -> Unit, action: Pair<Int, 
         Notice.StillBlocked -> R.string.still_blocked
         Notice.Refused -> R.string.refused
         Notice.InCall -> R.string.in_call
+        Notice.Retrying -> R.string.retrying
+        Notice.Unfinished -> R.string.unfinished
+        Notice.ConfirmAutomatic -> R.string.confirm_automatic
     },
 ) {
-    TextButton(onDismiss) { Text(stringResource(R.string.ok)) }
+    TextButton(onDismiss) { Text(stringResource(if (notice == Notice.ConfirmAutomatic) R.string.not_yet else R.string.ok)) }
     if (action != null) TextButton(action.second) { Text(stringResource(action.first)) }
 }
 

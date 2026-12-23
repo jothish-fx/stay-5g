@@ -50,6 +50,10 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             HomeAction.StayOn5g -> switch(on = true)
             HomeAction.Automatic -> switch(on = false)
             HomeAction.Allow5g -> allow5g()
+            HomeAction.AutomaticConfirmed -> {
+                val slot = current.value.slot
+                viewModelScope.launch { settle(slot, held = null, notice = null) }
+            }
             is HomeAction.OpenHiddenScreen -> openHiddenScreen(action.purpose)
             HomeAction.Returned -> {
                 phone.refreshShizuku()
@@ -65,6 +69,11 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     }
 
     private fun switch(on: Boolean) {
+        // Without it, the SIM's slot is only a guess.
+        if (!phone.canRead()) {
+            current.update { it.copy(notice = Notice.NeedsPermission) }
+            return
+        }
         looking?.cancel()
         lookingAgain?.cancel()
         val slot = current.value.slot
@@ -89,8 +98,18 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 SwitchResult.SwitchUndone -> settle(slot, held = false, Notice.SwitchUndone)
                 // Ignoring "5G only" leaves it off. Ignoring "automatic" leaves it on.
                 SwitchResult.Ignored -> settle(slot, held = !on, Notice.Ignored)
-                SwitchResult.LostControl -> {
-                    current.update { it.copy(checking = false, held = null, notice = Notice.LostControl, showCallWarning = true) }
+                SwitchResult.Retrying, SwitchResult.LostControl -> {
+                    if (result == SwitchResult.Retrying) {
+                        store.setUnconfirmed(slot)
+                        store.setMayBeOn(slot, true)
+                    }
+                    val notice = when {
+                        result == SwitchResult.Retrying -> Notice.Retrying
+                        on || unconfirmedBefore == slot -> Notice.LostControl
+                        // No timer is there to help.
+                        else -> Notice.Unfinished
+                    }
+                    current.update { it.copy(checking = false, held = null, notice = notice, showCallWarning = true) }
                     lookAgainLater()
                 }
                 SwitchResult.NeedsPermission, SwitchResult.NeedsSetup, SwitchResult.Unreadable, SwitchResult.InCall -> {
@@ -113,11 +132,11 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         }
     }
 
-    /** Records a mode that is known for certain. */
-    private suspend fun settle(slot: Int, held: Boolean, notice: Notice?) {
+    /** Records how a change ended. [held] is null when only the person can tell, and they said it's off. */
+    private suspend fun settle(slot: Int, held: Boolean?, notice: Notice?) {
         store.setUnconfirmed(null)
-        store.setMayBeOn(slot, held)
-        current.update { it.copy(checking = false, held = held, notice = notice, showCallWarning = held) }
+        store.setMayBeOn(slot, held == true)
+        current.update { it.copy(checking = false, held = held, notice = notice, showCallWarning = held == true) }
     }
 
     /** Reads the SIMs and mode again. A running check reports its own result, so it is left alone. */
@@ -134,14 +153,25 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
 
             // Without phone access, the SIM's slot is only a guess.
             val canAsk = !needsPermission && current.value.route == Route.OneTap
-            val held = if (canAsk) phone.isFiveGOnly(slot) else null
+            val reported = if (canAsk) phone.isFiveGOnly(slot) else null
+            val unconfirmed = reported != null && store.unconfirmed() == slot
+            val timerRuns = unconfirmed && phone.willSwitchBack(slot) != false
+            // Until the timer is done, the phone may report a mode its modem hasn't accepted.
+            val held = if (timerRuns) true else reported
             val blocked = canAsk && phone.is5gBlocked(slot) == true
             var notice = current.value.notice
             if (held != true && notice == Notice.Confirmed) notice = null
             if (blocked && notice == Notice.Allowed5g || !blocked && notice == Notice.StillBlocked) notice = null
-            if (held != null && store.unconfirmed() == slot) {
-                if (!held) notice = Notice.SwitchUndone
-                if (!held || phone.willSwitchBack(slot) == false) store.setUnconfirmed(null) else lookAgainLater()
+            if (timerRuns) {
+                lookAgainLater()
+            } else if (unconfirmed) {
+                store.setUnconfirmed(null)
+                notice = when {
+                    notice == Notice.Retrying -> null
+                    held == false -> Notice.SwitchUndone
+                    notice == Notice.LostControl -> null
+                    else -> notice
+                }
             }
             if (held != null) store.setMayBeOn(slot, held)
             val warn = held ?: store.mayBeOn(slot)
@@ -158,8 +188,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     }
 
     private fun openHiddenScreen(purpose: ModeChoice) {
-        // The phone would refuse, and its screen would show "NR only" all the same.
-        if (purpose == ModeChoice.FiveGOnly && phone.isInCall()) {
+        // The phone would refuse, and its screen would show the new choice all the same.
+        if (phone.isInCall()) {
             current.update { it.copy(notice = Notice.InCall) }
             return
         }
@@ -168,10 +198,14 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             return
         }
         // Whether the setting was really changed there can't be known, so this goes by what was asked for.
-        val on = purpose == ModeChoice.FiveGOnly
+        // Going back to automatic only counts once the person says it's done, or the warning could go too early.
+        if (purpose == ModeChoice.Automatic) {
+            current.update { it.copy(notice = Notice.ConfirmAutomatic.takeIf { _ -> it.showCallWarning }) }
+            return
+        }
         val slot = current.value.slot
-        current.update { it.copy(notice = null, showCallWarning = on) }
-        viewModelScope.launch { store.setMayBeOn(slot, on) }
+        current.update { it.copy(notice = null, showCallWarning = true) }
+        viewModelScope.launch { store.setMayBeOn(slot, true) }
     }
 
     private fun allow5g() {

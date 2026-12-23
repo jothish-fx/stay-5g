@@ -47,6 +47,11 @@
     <string name="refused">Your phone refused 5G only, so nothing changed. This SIM may need 4G too.</string>
     <string name="in_call">Your phone can’t switch during a call. Try again when the call ends.</string>
     <string name="not_in_effect">5G only didn’t take effect. This SIM may need 4G too.</string>
+    <string name="retrying">Your phone won’t switch back yet, maybe because of a call. It will keep trying for up to an hour.</string>
+    <string name="unfinished">We couldn’t check that 4G is back on. Start Shizuku again, or use your phone’s network screen.</string>
+    <string name="confirm_automatic">Did you choose an option that starts with “NR/LTE”?</string>
+    <string name="yes">Yes</string>
+    <string name="not_yet">Not yet</string>
     <string name="ok">OK</string>
     <string name="allow_phone_access">Allow phone access</string>
     <string name="use_network_screen">Use network screen</string>

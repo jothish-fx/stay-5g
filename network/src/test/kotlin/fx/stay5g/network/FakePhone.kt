@@ -7,6 +7,8 @@ import kotlinx.coroutines.launch
 
 /** Behaves like the phone's shell. Its timers keep running when the shell is unreachable, as on a real phone. */
 class FakePhone(private val scope: CoroutineScope, var mode: String) : Shell {
+    /** What the modem last accepted. The phone can report another mode when it saved one the modem refused. */
+    var modem = mode
     val commands = mutableListOf<String>()
     var reachable = true
     var ignoresChanges = false
@@ -39,10 +41,10 @@ class FakePhone(private val scope: CoroutineScope, var mode: String) : Shell {
     private fun startTimer(command: String) {
         if (!canStartTimers) return
         val seconds = Regex("sleep (\\d+)").find(command)!!.groupValues[1].toLong()
-        val mask = Regex(" ([01]{2,})[ ;]").find(command)!!.groupValues[1]
+        val masks = Regex("set-allowed\\S+ -s \\d ([01]+)").findAll(command).map { it.groupValues[1] }.toList()
         timers[command.slot()] = scope.launch {
             delay(seconds * 1_000)
-            while (!change(mask)) delay(5_000)
+            while (!masks.map(::change).last()) delay(5_000)
         }
     }
 
@@ -50,7 +52,11 @@ class FakePhone(private val scope: CoroutineScope, var mode: String) : Shell {
     private fun change(mask: String): Boolean {
         if (ignoresChanges) return true
         val refused = refuses(mask)
-        if (!refused || savesRefused) mode = if (mask == NetworkTypes.FiveGOnly.toBinary()) "NR" else trimsTo ?: NAMES.getValue(mask)
+        val names = if (mask == NetworkTypes.FiveGOnly.toBinary()) "NR" else trimsTo ?: NAMES.getValue(mask)
+        // Android answers "completed" without asking the modem when nothing would change.
+        if (names == mode) return true
+        if (!refused || savesRefused) mode = names
+        if (!refused) modem = names
         return !refused
     }
 
@@ -61,7 +67,7 @@ class FakePhone(private val scope: CoroutineScope, var mode: String) : Shell {
         const val LTE_NR = "LTE|NR"
         const val WIDE = "GPRS|EDGE|UMTS|CDMA|CDMA - EvDo rev. 0|CDMA - EvDo rev. A|CDMA - 1xRTT|HSDPA|HSUPA|HSPA|" +
             "CDMA - EvDo rev. B|LTE|CDMA - eHRPD|HSPA+|GSM|TD_SCDMA|LTE_CA|NR"
-        private val NAMES = mapOf("10000001000000000000" to LTE_NR, "11011111101111111111" to WIDE)
+        private val NAMES = mapOf("10000001000000000000" to LTE_NR, "11000001000000000000" to "LTE|LTE_CA|NR", "11011111101111111111" to WIDE)
     }
 }
 

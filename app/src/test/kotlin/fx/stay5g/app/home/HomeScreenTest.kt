@@ -54,6 +54,12 @@ class HomeScreenTest {
         compose.onNodeWithText("5G only didn’t take effect. This SIM may need 4G too.").assertExists()
     }
 
+    @Test fun `asks whether 4G was turned back on`() {
+        show(HomeState(showCallWarning = true, notice = Notice.ConfirmAutomatic))
+        tap("Yes")
+        assertEquals(listOf<HomeAction>(HomeAction.AutomaticConfirmed), sent)
+    }
+
     @Test fun `no button when 5G isn't blocked`() {
         show(HomeState(route = Route.OneTap, held = false))
         compose.onNodeWithText("Allow 5G").assertDoesNotExist()

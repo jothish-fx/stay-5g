@@ -153,15 +153,15 @@ class HomeViewModelTest {
         assertNull(store.unconfirmed())
     }
 
-    @Test fun `automatic during a call, after a check was cut short, still warns`() = test {
-        store.setUnconfirmed(0)
+    @Test fun `automatic refused for now still warns`() = test {
         phone.mode = NetworkTypes.FiveGOnly
         phone.timerRunning = true
-        phone.automaticResult = SwitchResult.InCall
+        phone.automaticResult = SwitchResult.Retrying
         val model = open()
         model.onAction(Automatic)
-        assertEquals(Notice.LostControl, model.state.value.notice)
+        assertEquals(Notice.Retrying, model.state.value.notice)
         assertTrue(model.state.value.showCallWarning)
+        assertEquals(0, store.unconfirmed())
     }
 
     @Test fun `a phone that refuses 5G only says so`() = test {
@@ -173,16 +173,16 @@ class HomeViewModelTest {
         assertFalse(model.state.value.showCallWarning)
     }
 
-    @Test fun `the hidden screen isn't opened for 5G only during a call`() = test {
+    @Test fun `the hidden screen isn't opened during a call`() = test {
         phone.shizuku.value = ShizukuState.NotRunning
         phone.inCall = true
         val model = open()
-        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        listOf(ModeChoice.FiveGOnly, ModeChoice.Automatic).forEach {
+            model.onAction(OpenHiddenScreen(it))
+            assertEquals(Notice.InCall, model.state.value.notice)
+        }
         assertEquals(0, phone.hiddenScreensOpened)
-        assertEquals(Notice.InCall, model.state.value.notice)
         assertFalse(model.state.value.showCallWarning)
-        model.onAction(OpenHiddenScreen(ModeChoice.Automatic))
-        assertEquals(1, phone.hiddenScreensOpened)
     }
 
     @Test fun `automatic works while checking`() = test {
@@ -238,12 +238,61 @@ class HomeViewModelTest {
         assertTrue(model.state.value.showCallWarning)
     }
 
-    @Test fun `back to automatic clears the warning`() = test {
+    @Test fun `back to automatic warns until the person says it's done`() = test {
         phone.shizuku.value = ShizukuState.NotInstalled
         val model = open()
         model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
         model.onAction(OpenHiddenScreen(ModeChoice.Automatic))
+        model.onAction(Returned)
+        assertTrue(model.state.value.showCallWarning)
+        assertEquals(Notice.ConfirmAutomatic, model.state.value.notice)
+        model.onAction(HomeAction.AutomaticConfirmed)
         assertFalse(model.state.value.showCallWarning)
+        assertNull(model.state.value.notice)
+        model.onAction(Returned)
+        assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `back to automatic asks nothing when 5G only was never chosen`() = test {
+        phone.shizuku.value = ShizukuState.NotInstalled
+        val model = open()
+        model.onAction(OpenHiddenScreen(ModeChoice.Automatic))
+        assertNull(model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `a running timer keeps the warning whatever the phone reports`() = test {
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.mode = NetworkTypes.Everything
+        phone.timerRunning = true
+        phone.finishCheck(SwitchResult.Retrying)
+        model.onAction(Returned)
+        assertEquals(true, model.state.value.held)
+        assertTrue(model.state.value.showCallWarning)
+        assertEquals(Notice.Retrying, model.state.value.notice)
+        phone.timerRunning = false
+        advanceTimeBy(36.seconds)
+        assertEquals(false, model.state.value.held)
+        assertFalse(model.state.value.showCallWarning)
+        assertNull(model.state.value.notice)
+    }
+
+    @Test fun `automatic that gets no answer promises nothing`() = test {
+        phone.mode = NetworkTypes.FiveGOnly
+        phone.automaticResult = SwitchResult.LostControl
+        val model = open()
+        model.onAction(Automatic)
+        assertEquals(Notice.Unfinished, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+    }
+
+    @Test fun `automatic needs phone access, or it could change the wrong SIM`() = test {
+        phone.allowed = false
+        val model = open()
+        model.onAction(Automatic)
+        assertEquals(Notice.NeedsPermission, model.state.value.notice)
+        assertTrue(phone.slotsUsed.isEmpty())
     }
 
     @Test fun `no hidden screen says so and warns of nothing`() = test {
@@ -297,6 +346,7 @@ class HomeViewModelTest {
         assertEquals(true, model.state.value.held)
         assertTrue(model.state.value.showCallWarning)
         phone.mode = NetworkTypes.Everything
+        phone.timerRunning = false
         advanceTimeBy(36.seconds)
         assertEquals(false, model.state.value.held)
         assertEquals(Notice.SwitchUndone, model.state.value.notice)

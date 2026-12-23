@@ -25,6 +25,8 @@ value class NetworkTypes(val mask: Long) {
 
         val FiveGOnly = NetworkTypes(1L shl names.indexOf("NR"))
 
+        val FiveGAnd4g = NetworkTypes(FiveGOnly.mask or (1L shl names.indexOf("LTE")) or (1L shl names.indexOf("LTE_CA")))
+
         /** Every type a phone normally allows. iDEN is dead and IWLAN isn't a mobile network. */
         val Everything = NetworkTypes(failedRead and (1L shl names.indexOf("iDEN")).inv() and (1L shl names.indexOf("IWLAN")).inv())
 
