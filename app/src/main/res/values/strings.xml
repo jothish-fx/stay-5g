@@ -36,7 +36,7 @@
     <string name="needs_setup">Shizuku isn’t running, so nothing changed.</string>
     <string name="ignored">Your phone ignored the change. Try its own network screen.</string>
     <string name="no_5g_service">No 5G-only service here, so we switched you back.</string>
-    <string name="lost_control">We lost contact with Shizuku. If 5G only was turned on, your phone should switch back by itself in about 30 seconds. If the screen is off, it can take longer.</string>
+    <string name="lost_control">We couldn’t finish. If 5G only was turned on, your phone should switch back by itself in about 30 seconds. With the screen off or during a call, it can take longer.</string>
     <string name="unreadable">We couldn’t read your phone’s current setting, so we changed nothing.</string>
     <string name="switch_undone">The last switch wasn’t confirmed, so your phone went back to its old setting.</string>
     <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap instead.</string>
@@ -44,6 +44,9 @@
     <string name="allow_5g">Allow 5G</string>
     <string name="allowed_5g">5G is allowed until your phone blocks it again.</string>
     <string name="still_blocked">We couldn’t allow 5G. Your phone is still blocking it.</string>
+    <string name="refused">Your phone refused 5G only, so nothing changed. This SIM may need 4G too.</string>
+    <string name="in_call">Your phone can’t switch during a call. Try again when the call ends.</string>
+    <string name="not_in_effect">5G only didn’t take effect. This SIM may need 4G too.</string>
     <string name="ok">OK</string>
     <string name="allow_phone_access">Allow phone access</string>
     <string name="use_network_screen">Use network screen</string>

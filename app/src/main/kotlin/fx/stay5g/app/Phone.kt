@@ -30,6 +30,8 @@ interface Phone {
     fun sims(): List<Sim>
     fun connection(slot: Int): Flow<Connection>
 
+    fun isInCall(): Boolean
+
     /** Null when it can't be read. */
     suspend fun isFiveGOnly(slot: Int): Boolean?
     suspend fun stayOn5g(slot: Int): SwitchResult
@@ -48,7 +50,7 @@ interface Phone {
 class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     private val shell = ShizukuShell(context)
     private val connection = PhoneConnection(context)
-    private val mode = NetworkMode(shell, store, connection::isOnStandalone5g)
+    private val mode = NetworkMode(shell, store, connection::isInCall, connection::isOnStandalone5g)
 
     override val shizuku = shell.state
     override fun refreshShizuku() = shell.refresh()
@@ -57,6 +59,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     override fun canRead() = canReadPhone(context)
     override fun sims() = activeSims(context)
     override fun connection(slot: Int) = connection.observe(slot)
+    override fun isInCall() = connection.isInCall()
 
     override suspend fun isFiveGOnly(slot: Int) = mode.read(slot)?.isFiveGOnly
     override suspend fun automatic(slot: Int) = mode.automatic(slot)

@@ -142,6 +142,48 @@ class HomeViewModelTest {
         assertTrue(model.state.value.showCallWarning)
     }
 
+    @Test fun `a call leaves everything as it was`() = test {
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.mode = NetworkTypes.Everything
+        phone.finishCheck(SwitchResult.InCall)
+        assertFalse(model.state.value.checking)
+        assertEquals(Notice.InCall, model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+        assertNull(store.unconfirmed())
+    }
+
+    @Test fun `automatic during a call, after a check was cut short, still warns`() = test {
+        store.setUnconfirmed(0)
+        phone.mode = NetworkTypes.FiveGOnly
+        phone.automaticResult = SwitchResult.InCall
+        val model = open()
+        model.onAction(Automatic)
+        assertEquals(Notice.LostControl, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+    }
+
+    @Test fun `a phone that refuses 5G only says so`() = test {
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.finishCheck(SwitchResult.Refused)
+        assertEquals(false, model.state.value.held)
+        assertEquals(Notice.Refused, model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `the hidden screen isn't opened for 5G only during a call`() = test {
+        phone.shizuku.value = ShizukuState.NotRunning
+        phone.inCall = true
+        val model = open()
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        assertEquals(0, phone.hiddenScreensOpened)
+        assertEquals(Notice.InCall, model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+        model.onAction(OpenHiddenScreen(ModeChoice.Automatic))
+        assertEquals(1, phone.hiddenScreensOpened)
+    }
+
     @Test fun `automatic works while checking`() = test {
         val model = open()
         model.onAction(StayOn5g)

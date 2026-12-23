@@ -7,6 +7,7 @@ import android.annotation.TargetApi
 import android.content.Context
 import android.os.Build
 import android.telephony.NetworkRegistrationInfo
+import android.telecom.TelecomManager
 import android.telephony.AccessNetworkConstants
 import android.telephony.PhoneStateListener
 import android.telephony.ServiceState
@@ -50,6 +51,9 @@ class PhoneConnection(private val context: Context) {
         val phone = phone(slot) ?: return false
         return current(phone, OVERRIDE_NETWORK_TYPE_NONE) == Connection.Standalone5g
     }
+
+    /** On any SIM, ringing included. False when phone access was refused. */
+    fun isInCall() = canReadPhone(context) && context.getSystemService(TelecomManager::class.java)?.isInManagedCall == true
 
     fun observe(slot: Int): Flow<Connection> = callbackFlow {
         val phone = phone(slot)

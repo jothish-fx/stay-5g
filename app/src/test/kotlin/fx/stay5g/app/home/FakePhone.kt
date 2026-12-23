@@ -16,6 +16,9 @@ class FakePhone : Phone {
     var simList = listOf(Sim(0, "Jio"))
     var mode: NetworkTypes? = NetworkTypes.Everything
     var hasHiddenScreen = true
+    var hiddenScreensOpened = 0
+    var inCall = false
+    var automaticResult: SwitchResult? = null
     var blocks5g = false
     var keepsBlocking = false
 
@@ -29,7 +32,8 @@ class FakePhone : Phone {
     override fun canRead() = allowed
     override fun sims() = if (allowed) simList else emptyList()
     override fun connection(slot: Int) = connections
-    override fun openHiddenScreen() = hasHiddenScreen
+    override fun openHiddenScreen() = hasHiddenScreen.also { hiddenScreensOpened++ }
+    override fun isInCall() = inCall
     override fun refreshShizuku() = Unit
     override fun requestShizukuPermission() = Unit
 
@@ -57,6 +61,7 @@ class FakePhone : Phone {
         slotsUsed += slot
         check?.complete(SwitchResult.Cancelled)
         if (shizuku.value != ShizukuState.Ready) return SwitchResult.NeedsSetup
+        automaticResult?.let { return it }
         mode = NetworkTypes.Everything
         return SwitchResult.Restored
     }

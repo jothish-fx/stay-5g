@@ -24,7 +24,7 @@ data class HomeState(
 enum class Route { OneTap, HiddenScreen }
 
 enum class Notice {
-    Confirmed, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen, Allowed5g, StillBlocked
+    Confirmed, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen, Allowed5g, StillBlocked, Refused, InCall
 }
 
 sealed interface HomeAction {

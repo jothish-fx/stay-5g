@@ -12,6 +12,12 @@ class FakePhone(private val scope: CoroutineScope, var mode: String) : Shell {
     var ignoresChanges = false
     var canStartTimers = true
     var trimsTo: String? = null
+
+    /** The modem says no to this mask. */
+    var refuses: (mask: String) -> Boolean = { false }
+
+    /** A Pixel saves a refused mode anyway. A Galaxy keeps the old one. */
+    var savesRefused = false
     private val timers = mutableMapOf<String, Job>()
 
     fun timerRunning(slot: Int = 0) = timers["$slot"]?.isActive == true
@@ -24,7 +30,8 @@ class FakePhone(private val scope: CoroutineScope, var mode: String) : Shell {
             command.startsWith("pkill") -> { timers.remove(command.slot())?.cancel(); ok() }
             command.startsWith("pgrep") -> ShellResult(if (timers[command.slot()]?.isActive == true) 0 else 1, "")
             command.contains(" get-allowed") -> ok("$mode\n")
-            command.contains(" set-allowed") -> { change(command.substringAfterLast(' ')); ok("set-allowed-network-types-for-users completed\n") }
+            command.contains(" set-allowed") -> 
+                ok("set-allowed-network-types-for-users ${if (change(command.substringAfterLast(' '))) "completed" else "failed"}\n")
             else -> error("unexpected command: $command")
         }
     }
@@ -32,13 +39,19 @@ class FakePhone(private val scope: CoroutineScope, var mode: String) : Shell {
     private fun startTimer(command: String) {
         if (!canStartTimers) return
         val seconds = Regex("sleep (\\d+)").find(command)!!.groupValues[1].toLong()
-        val mask = Regex(" ([01]+);").find(command)!!.groupValues[1]
-        timers[command.slot()] = scope.launch { delay(seconds * 1_000); change(mask) }
+        val mask = Regex(" ([01]{2,})[ ;]").find(command)!!.groupValues[1]
+        timers[command.slot()] = scope.launch {
+            delay(seconds * 1_000)
+            while (!change(mask)) delay(5_000)
+        }
     }
 
-    private fun change(mask: String) {
-        if (ignoresChanges) return
-        mode = if (mask == NetworkTypes.FiveGOnly.toBinary()) "NR" else trimsTo ?: NAMES.getValue(mask)
+    /** False when refused. */
+    private fun change(mask: String): Boolean {
+        if (ignoresChanges) return true
+        val refused = refuses(mask)
+        if (!refused || savesRefused) mode = if (mask == NetworkTypes.FiveGOnly.toBinary()) "NR" else trimsTo ?: NAMES.getValue(mask)
+        return !refused
     }
 
     private fun String.slot() = Regex("tay5g-restore-(\\d)").find(this)!!.groupValues[1]

@@ -49,6 +49,11 @@ class HomeScreenTest {
         assertEquals(listOf<HomeAction>(HomeAction.Allow5g), sent)
     }
 
+    @Test fun `4G after choosing 5G only is explained`() {
+        show(HomeState(Connection.FourG, showCallWarning = true))
+        compose.onNodeWithText("5G only didn’t take effect. This SIM may need 4G too.").assertExists()
+    }
+
     @Test fun `no button when 5G isn't blocked`() {
         show(HomeState(route = Route.OneTap, held = false))
         compose.onNodeWithText("Allow 5G").assertDoesNotExist()

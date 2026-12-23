@@ -172,6 +172,9 @@ private fun Status(state: HomeState, shape: Dp, onAskPermission: () -> Unit) {
         val more = when {
             state.checking -> R.string.checking_more
             state.needsPhonePermission -> R.string.unknown_permission
+            // The warning shows while 5G only is meant to be on.
+            state.showCallWarning && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) ->
+                R.string.not_in_effect
             else -> words.more
         }
         if (more != null) {
@@ -272,6 +275,8 @@ private fun NoticeCard(notice: Notice, onDismiss: () -> Unit, action: Pair<Int, 
         Notice.NoHiddenScreen -> R.string.no_hidden_screen
         Notice.Allowed5g -> R.string.allowed_5g
         Notice.StillBlocked -> R.string.still_blocked
+        Notice.Refused -> R.string.refused
+        Notice.InCall -> R.string.in_call
     },
 ) {
     TextButton(onDismiss) { Text(stringResource(R.string.ok)) }

@@ -79,12 +79,13 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             }
             var result = if (on) phone.stayOn5g(slot) else phone.automatic(slot)
             // An earlier check was cut short, so its timer may still have to undo it.
-            if (result == SwitchResult.NeedsSetup && unconfirmedBefore == slot) result = SwitchResult.LostControl
+            if ((result == SwitchResult.NeedsSetup || result == SwitchResult.InCall) && unconfirmedBefore == slot) result = SwitchResult.LostControl
             when (result) {
                 SwitchResult.Cancelled -> Unit
                 SwitchResult.Confirmed -> settle(slot, held = true, Notice.Confirmed)
                 SwitchResult.Restored -> settle(slot, held = false, notice = null)
                 SwitchResult.NoService -> settle(slot, held = false, Notice.NoService)
+                SwitchResult.Refused -> settle(slot, held = false, Notice.Refused)
                 SwitchResult.SwitchUndone -> settle(slot, held = false, Notice.SwitchUndone)
                 // Ignoring "5G only" leaves it off. Ignoring "automatic" leaves it on.
                 SwitchResult.Ignored -> settle(slot, held = !on, Notice.Ignored)
@@ -92,7 +93,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                     current.update { it.copy(checking = false, held = null, notice = Notice.LostControl, showCallWarning = true) }
                     lookAgainLater()
                 }
-                SwitchResult.NeedsPermission, SwitchResult.NeedsSetup, SwitchResult.Unreadable -> {
+                SwitchResult.NeedsPermission, SwitchResult.NeedsSetup, SwitchResult.Unreadable, SwitchResult.InCall -> {
                     store.setUnconfirmed(unconfirmedBefore)
                     store.setMayBeOn(slot, mayBeOnBefore)
                     current.update {
@@ -101,6 +102,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                             notice = when (result) {
                                 SwitchResult.NeedsPermission -> Notice.NeedsPermission
                                 SwitchResult.NeedsSetup -> Notice.NeedsSetup
+                                SwitchResult.InCall -> Notice.InCall
                                 else -> Notice.Unreadable
                             },
                             showCallWarning = it.held ?: mayBeOnBefore,
@@ -156,6 +158,11 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     }
 
     private fun openHiddenScreen(purpose: ModeChoice) {
+        // The phone would refuse, and its screen would show "NR only" all the same.
+        if (purpose == ModeChoice.FiveGOnly && phone.isInCall()) {
+            current.update { it.copy(notice = Notice.InCall) }
+            return
+        }
         if (!phone.openHiddenScreen()) {
             current.update { it.copy(notice = Notice.NoHiddenScreen) }
             return
