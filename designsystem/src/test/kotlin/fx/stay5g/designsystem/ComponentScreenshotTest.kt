@@ -1,6 +1,5 @@
 package fx.stay5g.designsystem
 
-import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +8,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,13 +25,14 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h700dp-xhdpi")
 class ComponentScreenshotTest {
-    /** Otherwise the checking shape turns forever. Also proves nothing moves when animations are off. */
-    @Before fun animationsOff() {
-        Settings.Global.putFloat(RuntimeEnvironment.getApplication().contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-    }
+    /** Animations are off, or the checking shape would turn forever. */
+    @get:Rule val compose = createComposeRule(object : MotionDurationScale { override val scaleFactor = 0f })
 
-    private fun capture(name: String, content: @Composable () -> Unit) = captureRoboImage("src/test/screenshots/$name.png") {
-        StayTheme { Surface { Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) { content() } } }
+    private fun capture(name: String, content: @Composable () -> Unit) {
+        compose.setContent {
+            StayTheme { Surface { Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) { content() } } }
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
     private fun everyComponent(name: String) = capture(name) {

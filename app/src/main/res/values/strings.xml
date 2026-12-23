@@ -1,3 +1,84 @@
 <resources>
     <string name="app_name">Stay 5G</string>
+    <string name="back">Back</string>
+    <string name="about">About</string>
+
+    <!-- What the phone is connected to. The short ones go inside the shape. -->
+    <string name="short_5g">5G</string>
+    <string name="short_4g">4G</string>
+    <string name="short_older">3G/2G</string>
+    <string name="short_none">–</string>
+    <string name="short_unknown">\?</string>
+    <string name="standalone_5g">On standalone 5G</string>
+    <string name="standalone_5g_more">Your phone isn’t using 4G at all.</string>
+    <string name="five_g_with_4g">On 5G with 4G</string>
+    <string name="five_g_with_4g_more">Your phone still depends on 4G here.</string>
+    <string name="four_g">On 4G</string>
+    <string name="older">On 3G or 2G</string>
+    <string name="no_service">No mobile service</string>
+    <string name="unknown">Connection unknown</string>
+    <string name="unknown_permission">Allow phone access to see what you’re connected to.</string>
+    <string name="checking">Checking for 5G</string>
+    <string name="checking_more">If it doesn’t work here, we’ll switch you back.</string>
+
+    <!-- Mode control -->
+    <string name="automatic">Automatic</string>
+    <string name="five_g_only">5G only</string>
+    <string name="back_to_automatic">Back to automatic</string>
+    <string name="set_five_g_only">Set 5G only</string>
+    <string name="call_warning">Calls may not work, including emergency calls.</string>
+    <string name="sim_number">SIM %1$d</string>
+    <string name="set_up_one_tap">Set up one-tap</string>
+
+    <!-- Results -->
+    <string name="confirmed">Your phone is on 5G only.</string>
+    <string name="needs_permission">Allow phone access first, so we can check that 5G works and switch back if it doesn’t.</string>
+    <string name="needs_setup">Shizuku isn’t running, so nothing changed.</string>
+    <string name="ignored">Your phone ignored the change. Try its own network screen.</string>
+    <string name="no_5g_service">No 5G-only service here, so we switched you back.</string>
+    <string name="lost_control">We lost contact with Shizuku. If 5G only was turned on, your phone should switch back by itself in about 30 seconds. If the screen is off, it can take longer.</string>
+    <string name="unreadable">We couldn’t read your phone’s current setting, so we changed nothing.</string>
+    <string name="switch_undone">The last switch wasn’t confirmed, so your phone went back to its old setting.</string>
+    <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap instead.</string>
+    <string name="ok">OK</string>
+    <string name="allow_phone_access">Allow phone access</string>
+    <string name="use_network_screen">Use network screen</string>
+
+    <!-- Hidden screen sheet -->
+    <string name="sheet_title_5g">Set 5G only</string>
+    <string name="sheet_title_automatic">Back to automatic</string>
+    <string name="sheet_step_sim">Choose your SIM.</string>
+    <string name="sheet_step_find">Find “Set preferred network type”.</string>
+    <string name="sheet_step_nr">Choose “NR only”. NR is another name for 5G.</string>
+    <string name="sheet_step_all">Choose the longest option that starts with “NR/LTE”.</string>
+    <string name="sheet_step_return">Come back here.</string>
+    <string name="open_network_screen">Open network screen</string>
+
+    <!-- One-tap setup -->
+    <string name="setup_title">One-tap setup</string>
+    <string name="setup_intro">Android doesn’t let apps change the network mode. Shizuku, a free app, can lend Stay 5G that access. You need Wi-Fi, but no root and no computer.</string>
+    <string name="setup_unsupported">One-tap needs Android 12 or later. You can still set 5G only through your phone’s own network screen.</string>
+    <string name="setup_install">Install Shizuku</string>
+    <string name="setup_install_more">If Google Play says it doesn’t work with your phone, get it from GitHub.</string>
+    <string name="google_play">Google Play</string>
+    <string name="github">GitHub</string>
+    <string name="setup_start">Start Shizuku</string>
+    <string name="setup_start_more">Open Shizuku, choose “Start via Wireless debugging” and follow its guide. You need to start it again each time your phone restarts.</string>
+    <string name="open_shizuku">Open Shizuku</string>
+    <string name="setup_allow">Allow Stay 5G</string>
+    <string name="setup_allow_more">Stay 5G uses this access only to read and change your network mode.</string>
+    <string name="allow">Allow</string>
+    <string name="setup_ready">One-tap is ready</string>
+    <string name="setup_ready_more">Switch from the home screen, any time.</string>
+    <string name="step_done">Done</string>
+
+    <!-- About -->
+    <string name="version">Version %1$s</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. It has no internet access, so nothing it reads can leave your phone.</string>
+    <string name="open_source">Open source</string>
+    <string name="open_source_text">Stay 5G is free software under the GNU General Public License, version 3. It comes with no warranty.\n\nIt is built with Kotlin, Jetpack Compose, Material Icons and other AndroidX libraries (Apache License 2.0), and the Shizuku API (MIT License, © RikkaW).</string>
+    <string name="gpl">GNU GPL v3</string>
+    <string name="apache">Apache License 2.0</string>
+    <string name="mit">MIT License</string>
 </resources>

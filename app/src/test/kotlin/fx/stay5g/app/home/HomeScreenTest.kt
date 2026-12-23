@@ -1,0 +1,103 @@
+package fx.stay5g.app.home
+
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import fx.stay5g.designsystem.ModeChoice
+import fx.stay5g.designsystem.StayTheme
+import fx.stay5g.network.Connection
+import fx.stay5g.network.Sim
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h800dp-xhdpi")
+class HomeScreenTest {
+    /** Animations are off, or the checking shape would turn forever and the test would wait for it. */
+    @get:Rule val compose = createComposeRule(object : MotionDurationScale { override val scaleFactor = 0f })
+    private val sent = mutableListOf<HomeAction>()
+    private var asked = 0
+    private var setups = 0
+
+    private fun show(state: HomeState) = compose.setContent {
+        StayTheme { HomeScreen(state, { sent += it }, onAskPermission = { asked++ }, onSetup = { setups++ }, onAbout = {}) }
+    }
+
+    private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+
+    @Test fun `one-tap switches straight away`() {
+        show(HomeState(route = Route.OneTap, held = false))
+        compose.onNodeWithText("Automatic").assertIsOn()
+        tap("5G only")
+        assertEquals(listOf<HomeAction>(HomeAction.StayOn5g), sent)
+    }
+
+    @Test fun `a check can be stopped with Automatic`() {
+        show(HomeState(route = Route.OneTap, held = false, checking = true))
+        compose.onNodeWithText("5G only").assertIsOn()
+        tap("Automatic")
+        assertEquals(listOf<HomeAction>(HomeAction.Automatic), sent)
+    }
+
+    @Test fun `hidden route shows neither side as on, and explains before opening`() {
+        show(HomeState(route = Route.HiddenScreen))
+        compose.onNodeWithText("Back to automatic").assertIsOff()
+        compose.onNodeWithText("Set 5G only").assertIsOff()
+        tap("Set 5G only")
+        assertEquals(emptyList<HomeAction>(), sent)
+        compose.onNodeWithText("Open network screen").performClick()
+        assertEquals(listOf<HomeAction>(HomeAction.OpenHiddenScreen(ModeChoice.FiveGOnly)), sent)
+    }
+
+    @Test fun `the call warning shows with the way back`() {
+        show(HomeState(showCallWarning = true))
+        compose.onNodeWithText("Calls may not work, including emergency calls.").assertIsDisplayed()
+        compose.onNodeWithText("Back to automatic").assertIsDisplayed()
+    }
+
+    @Test fun `ignored offers the hidden screen for what was asked`() {
+        show(HomeState(route = Route.OneTap, held = false, notice = Notice.Ignored))
+        tap("Use network screen")
+        compose.onNodeWithText("Open network screen").performClick()
+        assertEquals(listOf<HomeAction>(HomeAction.OpenHiddenScreen(ModeChoice.FiveGOnly)), sent)
+    }
+
+    @Test fun `ignored while turning it off offers the way back`() {
+        show(HomeState(route = Route.OneTap, held = true, notice = Notice.Ignored))
+        tap("Use network screen")
+        compose.onNodeWithText("Open network screen").performClick()
+        assertEquals(listOf<HomeAction>(HomeAction.OpenHiddenScreen(ModeChoice.Automatic)), sent)
+    }
+
+    @Test fun `phone access is asked for where it is missing`() {
+        show(HomeState(needsPhonePermission = true))
+        tap("Allow phone access")
+        assertEquals(1, asked)
+    }
+
+    @Test fun `SIMs can be picked only when there are two`() {
+        show(HomeState(sims = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))))
+        tap("Airtel")
+        assertEquals(listOf<HomeAction>(HomeAction.PickSim(1)), sent)
+    }
+
+    @Test fun `one SIM hides the picker`() {
+        show(HomeState(connection = Connection.FourG, sims = listOf(Sim(1, "Jio"))))
+        compose.onNodeWithText("Jio").assertDoesNotExist()
+    }
+
+    @Test fun `setup is offered until one-tap works`() {
+        show(HomeState(route = Route.HiddenScreen))
+        tap("Set up one-tap")
+        assertEquals(1, setups)
+    }
+}

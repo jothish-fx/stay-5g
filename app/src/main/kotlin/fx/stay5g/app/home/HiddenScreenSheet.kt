@@ -1,0 +1,68 @@
+package fx.stay5g.app.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import fx.stay5g.app.R
+import fx.stay5g.designsystem.ModeChoice
+import fx.stay5g.designsystem.Space
+import fx.stay5g.designsystem.StayTheme
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HiddenScreenSheet(purpose: ModeChoice, onOpen: () -> Unit, onDismiss: () -> Unit) =
+    ModalBottomSheet(onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
+        HiddenScreenSteps(purpose, onOpen)
+    }
+
+@Composable
+fun HiddenScreenSteps(purpose: ModeChoice, onOpen: () -> Unit) = Column(
+    Modifier.verticalScroll(rememberScrollState()).padding(Space.large),
+    Arrangement.spacedBy(Space.medium),
+) {
+    val on = purpose == ModeChoice.FiveGOnly
+    Text(
+        stringResource(if (on) R.string.sheet_title_5g else R.string.sheet_title_automatic),
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.headlineSmallEmphasized,
+    )
+    listOf(
+        R.string.sheet_step_sim,
+        R.string.sheet_step_find,
+        if (on) R.string.sheet_step_nr else R.string.sheet_step_all,
+        R.string.sheet_step_return,
+    ).forEachIndexed { index, step ->
+        Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(Space.medium)) {
+            Text("${index + 1}.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMediumEmphasized)
+            Text(stringResource(step), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    Button(
+        onOpen,
+        modifier = Modifier.fillMaxWidth().padding(top = Space.small).heightIn(ButtonDefaults.MediumContainerHeight),
+        shapes = ButtonDefaults.shapes(),
+    ) { Text(stringResource(R.string.open_network_screen), style = MaterialTheme.typography.titleMedium) }
+}
+
+@PreviewLightDark
+@Composable
+private fun StepsPreview() = StayTheme { HiddenScreenSteps(ModeChoice.FiveGOnly) {} }

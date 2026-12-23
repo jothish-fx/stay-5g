@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 internal val LightColors = lightColorScheme(
     primary = Color(0xFF016B53),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF82F4CF),
+    primaryContainer = Color(0xFFAEF0D8),
     onPrimaryContainer = Color(0xFF014736),
     inversePrimary = Color(0xFF67DAB6),
     secondary = Color(0xFF46655A),

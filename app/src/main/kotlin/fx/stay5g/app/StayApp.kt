@@ -1,0 +1,113 @@
+package fx.stay5g.app
+
+import android.Manifest.permission.READ_PHONE_STATE
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import fx.stay5g.app.about.AboutScreen
+import fx.stay5g.app.about.Licence
+import fx.stay5g.app.about.LicenceScreen
+import fx.stay5g.app.home.HomeAction
+import fx.stay5g.app.home.HomeScreen
+import fx.stay5g.app.home.HomeViewModel
+import fx.stay5g.app.setup.SetupScreen
+import kotlinx.serialization.Serializable
+
+@Serializable data object Home : NavKey
+@Serializable data object Setup : NavKey
+@Serializable data object About : NavKey
+@Serializable data class LicenceText(val licence: Licence) : NavKey
+
+@Composable
+fun StayApp(app: StayApplication) {
+    val home = viewModel(viewModelStoreOwner = app) { HomeViewModel(app.phone, app.store) }
+    val backStack = rememberNavBackStack(Home)
+    val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    // A second tap during the transition must not open the screen twice.
+    val open: (NavKey) -> Unit = { if (backStack.last() != it) backStack.add(it) }
+    val askPermission = rememberPhonePermission { home.onAction(HomeAction.PermissionResult) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { home.onAction(HomeAction.Returned) }
+
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    fun sideways(direction: Int): ContentTransform =
+        (slideInHorizontally(spatial) { it / 8 * direction } + fadeIn(effects)) togetherWith
+            (slideOutHorizontally(spatial) { -it / 8 * direction } + fadeOut(effects))
+
+    NavDisplay(
+        backStack,
+        onBack = back,
+        transitionSpec = { sideways(1) },
+        popTransitionSpec = { sideways(-1) },
+        predictivePopTransitionSpec = { sideways(-1) },
+        entryProvider = entryProvider {
+            entry<Home> {
+                val state by home.state.collectAsStateWithLifecycle()
+                HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onAbout = { open(About) })
+            }
+            entry<Setup> {
+                val state by app.phone.shizuku.collectAsStateWithLifecycle()
+                SetupScreen(state, app.phone::requestShizukuPermission, back)
+            }
+            entry<About> { AboutScreen({ open(LicenceText(it)) }, back) }
+            entry<LicenceText> { LicenceScreen(it.licence, back) }
+        },
+    )
+}
+
+/** Asks for phone access, or opens the app's settings once Android no longer shows the question. */
+@Composable
+private fun rememberPhonePermission(onResult: () -> Unit): () -> Unit {
+    val activity = LocalActivity.current
+    val context = LocalContext.current
+    var couldExplain by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(RequestPermission()) { allowed ->
+        val canExplain = activity?.shouldShowRequestPermissionRationale(READ_PHONE_STATE) == true
+        if (!allowed && !couldExplain && !canExplain) {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+            )
+        }
+        onResult()
+    }
+    return {
+        couldExplain = activity?.shouldShowRequestPermissionRationale(READ_PHONE_STATE) == true
+        launcher.launch(READ_PHONE_STATE)
+    }
+}
+
+fun Context.openLink(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        // No browser. There is nothing better to open.
+    }
+}

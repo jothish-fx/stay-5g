@@ -64,7 +64,7 @@ private fun RowScope.Side(text: String, on: Boolean, isChoice: Boolean, shapes: 
             .heightIn(min = 64.dp)
             .semantics { role = if (isChoice) Role.RadioButton else Role.Button },
         shapes = shapes,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(Space.small),
     ) {
         Text(text, style = MaterialTheme.typography.titleMediumEmphasized, textAlign = TextAlign.Center)
     }
