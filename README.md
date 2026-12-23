@@ -13,7 +13,7 @@ On 5G only, calls may not work, including emergency calls. It needs a carrier wi
 
 ## Build
 
-You need JDK 21 and Android SDK 37.
+You need JDK 21 and Android SDK 37.1.
 
     ./gradlew :app:assembleDebug testDebugUnitTest
 

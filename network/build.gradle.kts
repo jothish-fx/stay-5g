@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "fx.stay5g.network"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         minSdk = 29
         consumerProguardFiles("consumer-rules.pro")

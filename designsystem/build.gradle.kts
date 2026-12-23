@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "fx.stay5g.designsystem"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig { minSdk = 29 }
     buildFeatures { compose = true }
     testOptions.unitTests.isIncludeAndroidResources = true

@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "fx.stay5g.app"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "fx.stay5g"
         minSdk = 29
