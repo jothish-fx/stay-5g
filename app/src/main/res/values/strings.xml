@@ -27,6 +27,7 @@
     <string name="back_to_automatic">Back to automatic</string>
     <string name="set_five_g_only">Set 5G only</string>
     <string name="call_warning">Calls may not work, including emergency calls.</string>
+    <string name="call_warning_off">Calls over 5G is off, so calls may not work, including emergency calls. Turn it on below.</string>
     <string name="calls_over_5g">Calls over 5G</string>
     <string name="calls_over_5g_on">On. This works where your network supports it.</string>
     <string name="calls_over_5g_off">Off. On 5G only, your calls may fail.</string>
@@ -43,6 +44,7 @@
     <string name="unreadable">We couldn’t read your phone’s current setting, so we changed nothing.</string>
     <string name="switch_undone">The last switch wasn’t confirmed, so your phone went back to its old setting.</string>
     <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap instead.</string>
+    <string name="no_way_to_switch">This phone has no hidden network screen, and one-tap needs Android 12 or later.</string>
     <string name="blocked_5g">Your phone is blocking 5G to save battery.</string>
     <string name="allow_5g">Allow 5G</string>
     <string name="allowed_5g">5G is allowed until your phone blocks it again.</string>
@@ -50,6 +52,7 @@
     <string name="refused">Your phone refused 5G only, so nothing changed. This SIM may need 4G too.</string>
     <string name="in_call">Your phone can’t switch during a call. Try again when the call ends.</string>
     <string name="not_in_effect">5G only didn’t take effect. This SIM may need 4G too.</string>
+    <string name="no_signal_on_5g_only">5G only finds no signal here. Go back to automatic to use 4G.</string>
     <string name="retrying">Your phone won’t switch back yet, maybe because of a call. It will keep trying for up to an hour.</string>
     <string name="unfinished">We couldn’t check that 4G is back on. Start Shizuku again, or use your phone’s network screen.</string>
     <string name="calls_unchanged">Your phone didn’t accept that, so calls over 5G didn’t change.</string>

@@ -212,7 +212,7 @@ class HomeViewModelTest {
         assertFalse(model.state.value.checking)
         assertEquals(Notice.InCall, model.state.value.notice)
         assertFalse(model.state.value.showCallWarning)
-        assertNull(store.unconfirmed())
+        assertFalse(store.unconfirmed(0))
     }
 
     @Test fun `automatic refused for now still warns`() = test {
@@ -223,7 +223,7 @@ class HomeViewModelTest {
         model.onAction(Automatic)
         assertEquals(Notice.Retrying, model.state.value.notice)
         assertTrue(model.state.value.showCallWarning)
-        assertEquals(0, store.unconfirmed())
+        assertTrue(store.unconfirmed(0))
     }
 
     @Test fun `a phone that refuses 5G only says so`() = test {
@@ -454,14 +454,14 @@ class HomeViewModelTest {
     }
 
     @Test fun `reopened after dying mid-check explains it`() = test {
-        store.setUnconfirmed(0)
+        store.setUnconfirmed(0, true)
         val model = open()
         assertEquals(Notice.SwitchUndone, model.state.value.notice)
-        assertNull(store.unconfirmed())
+        assertFalse(store.unconfirmed(0))
     }
 
     @Test fun `reopened mid-check with 5G still set warns, then looks again`() = test {
-        store.setUnconfirmed(0)
+        store.setUnconfirmed(0, true)
         phone.mode = NetworkTypes.FiveGOnly
         phone.timerRunning = true
         val model = open()
@@ -475,24 +475,24 @@ class HomeViewModelTest {
     }
 
     @Test fun `a switch back held up by a call is still explained later`() = test {
-        store.setUnconfirmed(0)
+        store.setUnconfirmed(0, true)
         phone.mode = NetworkTypes.FiveGOnly
         phone.timerRunning = true
         val model = open()
         advanceTimeBy(120.seconds)
-        assertEquals(0, store.unconfirmed())
+        assertTrue(store.unconfirmed(0))
         phone.mode = NetworkTypes.Everything
         phone.timerRunning = false
         advanceTimeBy(36.seconds)
         assertEquals(Notice.SwitchUndone, model.state.value.notice)
-        assertNull(store.unconfirmed())
+        assertFalse(store.unconfirmed(0))
     }
 
     @Test fun `5G only without a timer is there to stay`() = test {
-        store.setUnconfirmed(0)
+        store.setUnconfirmed(0, true)
         phone.mode = NetworkTypes.FiveGOnly
         val model = open()
-        assertNull(store.unconfirmed())
+        assertFalse(store.unconfirmed(0))
         assertTrue(model.state.value.showCallWarning)
     }
 
@@ -533,5 +533,82 @@ class HomeViewModelTest {
         model.onAction(PickSim(0))
         assertEquals(1, model.state.value.slot)
         assertEquals(1, open().state.value.slot)
+    }
+
+    @Test fun `5G blocked to save battery is allowed before the check`() = test {
+        phone.blocks5g = true
+        val model = open()
+        model.onAction(StayOn5g)
+        assertFalse(phone.blocks5g)
+        phone.finishCheck(SwitchResult.Confirmed)
+        assertFalse(model.state.value.blocked5g)
+    }
+
+    @Test fun `no service while 5G stays blocked blames the block, not the coverage`() = test {
+        phone.blocks5g = true
+        phone.keepsBlocking = true
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.mode = NetworkTypes.Everything
+        phone.finishCheck(SwitchResult.NoService)
+        assertEquals(Notice.StillBlocked, model.state.value.notice)
+        assertTrue(model.state.value.blocked5g)
+    }
+
+    @Test fun `automatic right after 5G only wins`() = test {
+        phone.blocks5g = true
+        val model = open()
+        val slow = CompletableDeferred<Unit>().also { phone.slowRead = it }
+        model.onAction(StayOn5g)
+        model.onAction(Automatic)
+        phone.slowRead = null
+        slow.complete(Unit)
+        assertEquals(false, model.state.value.held)
+        assertFalse(phone.mode!!.isFiveGOnly)
+        assertFalse(model.state.value.showCallWarning)
+        assertFalse(store.unconfirmed(0))
+    }
+
+    @Test fun `reopened after dying mid-check without Shizuku says what to do, once`() = test {
+        store.setUnconfirmed(0, true)
+        store.setMayBeOn(0, true)
+        phone.shizuku.value = ShizukuState.NotRunning
+        val model = open()
+        assertEquals(Notice.Unfinished, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+        model.onAction(HomeAction.DismissNotice)
+        model.onAction(Returned)
+        assertNull(model.state.value.notice)
+        phone.shizuku.value = ShizukuState.Ready
+        assertEquals(Notice.SwitchUndone, model.state.value.notice)
+    }
+
+    @Test fun `asking to start Shizuku ends once it answers`() = test {
+        store.setUnconfirmed(0, true)
+        phone.mode = NetworkTypes.FiveGOnly
+        phone.shizuku.value = ShizukuState.NotRunning
+        val model = open()
+        assertEquals(Notice.Unfinished, model.state.value.notice)
+        phone.shizuku.value = ShizukuState.Ready
+        assertNull(model.state.value.notice)
+        assertEquals(true, model.state.value.held)
+    }
+
+    @Test fun `an unfinished switch on one SIM survives a switch on the other`() = test {
+        phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        store.setUnconfirmed(0, true)
+        store.setSlot(1)
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.finishCheck(SwitchResult.Confirmed)
+        phone.mode = NetworkTypes.Everything
+        model.onAction(PickSim(0))
+        assertEquals(Notice.SwitchUndone, model.state.value.notice)
+    }
+
+    @Test fun `one-tap isn't offered before Android 12`() = test {
+        assertTrue(open().state.value.canSetUpOneTap)
+        phone.shizuku.value = ShizukuState.Unsupported
+        assertFalse(open().state.value.canSetUpOneTap)
     }
 }

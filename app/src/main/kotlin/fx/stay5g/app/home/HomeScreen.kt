@@ -101,7 +101,7 @@ fun HomeScreen(
                 Results(state, onAction, onAskPermission, onSetup, onUseHiddenScreen = { sheet = it })
                 Controls(state, onAction, onUseHiddenScreen = { sheet = it })
                 CallsOver5g(state, onAction)
-                if (state.route == Route.HiddenScreen) {
+                if (state.route == Route.HiddenScreen && state.canSetUpOneTap) {
                     TextButton(onSetup) { Text(stringResource(R.string.set_up_one_tap)) }
                 }
             },
@@ -180,6 +180,8 @@ private fun Status(state: HomeState, shape: Dp, onAskPermission: () -> Unit) {
             // The warning shows while 5G only is meant to be on, but a notice can be about leaving it.
             state.showCallWarning && state.notice == null && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) ->
                 R.string.not_in_effect
+            state.showCallWarning && state.connection == Connection.NoService && (state.notice == null || state.notice == Notice.Confirmed) ->
+                R.string.no_signal_on_5g_only
             else -> words.more
         }
         if (more != null) {
@@ -242,11 +244,12 @@ private fun Results(
     ) { notice ->
         if (notice != null) {
             NoticeCard(
+                if (notice == Notice.NoHiddenScreen && !state.canSetUpOneTap) R.string.no_way_to_switch else textFor(notice),
                 notice,
                 onDismiss = { onAction(HomeAction.DismissNotice) },
                 action = when (notice) {
                     Notice.NeedsPermission -> R.string.allow_phone_access to onAskPermission
-                    Notice.NeedsSetup, Notice.NoHiddenScreen -> R.string.set_up_one_tap to onSetup
+                    Notice.NeedsSetup, Notice.NoHiddenScreen -> (R.string.set_up_one_tap to onSetup).takeIf { state.canSetUpOneTap }
                     // The phone kept its mode, so what was asked for is the other one.
                     Notice.Ignored -> R.string.use_network_screen to {
                         onUseHiddenScreen(if (state.held == true) ModeChoice.Automatic else ModeChoice.FiveGOnly)
@@ -266,32 +269,34 @@ private fun Results(
             TextButton({ onAction(HomeAction.Allow5g) }) { Text(stringResource(R.string.allow_5g)) }
         }
     }
-    AnimatedVisibility(state.showCallWarning, enter = enter, exit = exit) { CautionNote(stringResource(R.string.call_warning)) }
+    AnimatedVisibility(state.showCallWarning, enter = enter, exit = exit) {
+        CautionNote(stringResource(if (state.callsOver5g == false) R.string.call_warning_off else R.string.call_warning))
+    }
+}
+
+private fun textFor(notice: Notice) = when (notice) {
+    Notice.Confirmed -> R.string.confirmed
+    Notice.NeedsPermission -> R.string.needs_permission
+    Notice.NeedsSetup -> R.string.needs_setup
+    Notice.Ignored -> R.string.ignored
+    Notice.NoService -> R.string.no_5g_service
+    Notice.LostControl -> R.string.lost_control
+    Notice.Unreadable -> R.string.unreadable
+    Notice.SwitchUndone -> R.string.switch_undone
+    Notice.NoHiddenScreen -> R.string.no_hidden_screen
+    Notice.Allowed5g -> R.string.allowed_5g
+    Notice.StillBlocked -> R.string.still_blocked
+    Notice.Refused -> R.string.refused
+    Notice.InCall -> R.string.in_call
+    Notice.Retrying -> R.string.retrying
+    Notice.Unfinished -> R.string.unfinished
+    Notice.ConfirmAutomatic -> R.string.confirm_automatic
+    Notice.Confirm5gOnly -> R.string.confirm_5g_only
+    Notice.CallsUnchanged -> R.string.calls_unchanged
 }
 
 @Composable
-private fun NoticeCard(notice: Notice, onDismiss: () -> Unit, action: Pair<Int, () -> Unit>?) = Message(
-    when (notice) {
-        Notice.Confirmed -> R.string.confirmed
-        Notice.NeedsPermission -> R.string.needs_permission
-        Notice.NeedsSetup -> R.string.needs_setup
-        Notice.Ignored -> R.string.ignored
-        Notice.NoService -> R.string.no_5g_service
-        Notice.LostControl -> R.string.lost_control
-        Notice.Unreadable -> R.string.unreadable
-        Notice.SwitchUndone -> R.string.switch_undone
-        Notice.NoHiddenScreen -> R.string.no_hidden_screen
-        Notice.Allowed5g -> R.string.allowed_5g
-        Notice.StillBlocked -> R.string.still_blocked
-        Notice.Refused -> R.string.refused
-        Notice.InCall -> R.string.in_call
-        Notice.Retrying -> R.string.retrying
-        Notice.Unfinished -> R.string.unfinished
-        Notice.ConfirmAutomatic -> R.string.confirm_automatic
-        Notice.Confirm5gOnly -> R.string.confirm_5g_only
-        Notice.CallsUnchanged -> R.string.calls_unchanged
-    },
-) {
+private fun NoticeCard(@StringRes text: Int, notice: Notice, onDismiss: () -> Unit, action: Pair<Int, () -> Unit>?) = Message(text) {
     val dismiss = when (notice) {
         Notice.ConfirmAutomatic -> R.string.not_yet
         Notice.Confirm5gOnly -> R.string.yes

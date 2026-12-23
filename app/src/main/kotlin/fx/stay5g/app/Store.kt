@@ -19,9 +19,9 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
     suspend fun slot(): Int = read(SLOT) ?: 0
     suspend fun setSlot(slot: Int) = write { it[SLOT] = slot }
 
-    /** The slot of a switch to 5G only that was started but never confirmed. */
-    suspend fun unconfirmed(): Int? = read(UNCONFIRMED)
-    suspend fun setUnconfirmed(slot: Int?) = write { if (slot == null) it.remove(UNCONFIRMED) else it[UNCONFIRMED] = slot }
+    /** Whether a switch to 5G only was started but never confirmed. */
+    suspend fun unconfirmed(slot: Int): Boolean = read(unconfirmedKey(slot)) ?: false
+    suspend fun setUnconfirmed(slot: Int, on: Boolean) = write { it[unconfirmedKey(slot)] = on }
 
     /** Whether 5G only was the last thing asked for, for when the phone's mode can't be read. */
     suspend fun mayBeOn(slot: Int): Boolean = read(mayBeOnKey(slot)) ?: false
@@ -32,8 +32,8 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
 
     private companion object {
         val SLOT = intPreferencesKey("slot")
-        val UNCONFIRMED = intPreferencesKey("unconfirmed")
         fun goBackTo(slot: Int) = longPreferencesKey("go_back_to_$slot")
+        fun unconfirmedKey(slot: Int) = booleanPreferencesKey("unconfirmed_$slot")
         fun mayBeOnKey(slot: Int) = booleanPreferencesKey("may_be_on_$slot")
     }
 }

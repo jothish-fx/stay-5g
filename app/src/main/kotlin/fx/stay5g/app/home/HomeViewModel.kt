@@ -27,6 +27,10 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     private val current = MutableStateFlow(HomeState())
     private var looking: Job? = null
     private var lookingAgain: Job? = null
+    private var switching: Job? = null
+
+    /** Whether the person already knows that a switch from before was never finished. */
+    private var toldUnfinished = false
 
     /** The connection is only watched while the screen is showing, and read afresh each time it comes back. */
     val state: StateFlow<HomeState> = current
@@ -39,7 +43,12 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     init {
         viewModelScope.launch {
             phone.shizuku.collect { shizuku ->
-                current.update { it.copy(route = if (shizuku == ShizukuState.Ready) Route.OneTap else Route.HiddenScreen) }
+                current.update {
+                    it.copy(
+                        route = if (shizuku == ShizukuState.Ready) Route.OneTap else Route.HiddenScreen,
+                        canSetUpOneTap = shizuku != ShizukuState.Unsupported,
+                    )
+                }
                 look()
             }
         }
@@ -78,36 +87,42 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         }
         looking?.cancel()
         lookingAgain?.cancel()
+        // The newest request wins, even over one that hasn't reached the phone yet.
+        switching?.cancel()
         val slot = current.value.slot
         current.update { it.copy(checking = on, notice = null, showCallWarning = on || it.showCallWarning) }
-        viewModelScope.launch {
-            val unconfirmedBefore = store.unconfirmed()
+        switching = viewModelScope.launch {
+            val unconfirmedBefore = store.unconfirmed(slot)
             val mayBeOnBefore = store.mayBeOn(slot)
+            var stillBlocked = false
             if (on) {
                 // Saved first, so the next start can explain what happened if the app dies during the check.
-                store.setUnconfirmed(slot)
+                store.setUnconfirmed(slot, true)
                 store.setMayBeOn(slot, true)
+                // Asking for 5G only means wanting 5G more than the battery it costs.
+                stillBlocked = phone.is5gBlocked(slot) == true && phone.allow5g(slot) != true
+                current.update { it.copy(blocked5g = stillBlocked) }
             }
             var result = if (on) phone.stayOn5g(slot) else phone.automatic(slot)
             // An earlier check was cut short, so its timer may still have to undo it.
-            if ((result == SwitchResult.NeedsSetup || result == SwitchResult.InCall) && unconfirmedBefore == slot) result = SwitchResult.LostControl
+            if ((result == SwitchResult.NeedsSetup || result == SwitchResult.InCall) && unconfirmedBefore) result = SwitchResult.LostControl
             when (result) {
                 SwitchResult.Cancelled -> Unit
                 SwitchResult.Confirmed -> settle(slot, held = true, Notice.Confirmed)
                 SwitchResult.Restored -> settle(slot, held = false, notice = null)
-                SwitchResult.NoService -> settle(slot, held = false, Notice.NoService)
+                SwitchResult.NoService -> settle(slot, held = false, if (stillBlocked) Notice.StillBlocked else Notice.NoService)
                 SwitchResult.Refused -> settle(slot, held = false, Notice.Refused)
                 SwitchResult.SwitchUndone -> settle(slot, held = false, Notice.SwitchUndone)
                 // Ignoring "5G only" leaves it off. Ignoring "automatic" leaves it on.
                 SwitchResult.Ignored -> settle(slot, held = !on, Notice.Ignored)
                 SwitchResult.Retrying, SwitchResult.LostControl -> {
                     if (result == SwitchResult.Retrying) {
-                        store.setUnconfirmed(slot)
+                        store.setUnconfirmed(slot, true)
                         store.setMayBeOn(slot, true)
                     }
                     val notice = when {
                         result == SwitchResult.Retrying -> Notice.Retrying
-                        on || unconfirmedBefore == slot -> Notice.LostControl
+                        on || unconfirmedBefore -> Notice.LostControl
                         // No timer is there to help.
                         else -> Notice.Unfinished
                     }
@@ -115,7 +130,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                     lookAgainLater()
                 }
                 SwitchResult.NeedsPermission, SwitchResult.NeedsSetup, SwitchResult.Unreadable, SwitchResult.InCall -> {
-                    store.setUnconfirmed(unconfirmedBefore)
+                    store.setUnconfirmed(slot, unconfirmedBefore)
                     store.setMayBeOn(slot, mayBeOnBefore)
                     current.update {
                         it.copy(
@@ -136,7 +151,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
 
     /** Records how a change ended. [held] is null when only the person can tell, and they said it's off. */
     private suspend fun settle(slot: Int, held: Boolean?, notice: Notice?) {
-        store.setUnconfirmed(null)
+        store.setUnconfirmed(slot, false)
         store.setMayBeOn(slot, held == true)
         current.update { it.copy(checking = false, held = held, notice = notice, showCallWarning = held == true) }
     }
@@ -156,7 +171,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             // Without phone access, the SIM's slot is only a guess.
             val canAsk = !needsPermission && current.value.route == Route.OneTap
             val reported = if (canAsk) phone.isFiveGOnly(slot) else null
-            val unconfirmed = reported != null && store.unconfirmed() == slot
+            val unfinished = store.unconfirmed(slot)
+            val unconfirmed = reported != null && unfinished
             val timerRuns = unconfirmed && phone.willSwitchBack(slot) != false
             // Until the timer is done, the phone may report a mode its modem hasn't accepted.
             val held = if (timerRuns) true else reported
@@ -165,11 +181,16 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             var notice = current.value.notice
             if (held != true && notice == Notice.Confirmed) notice = null
             if (held != null && (notice == Notice.ConfirmAutomatic || notice == Notice.Confirm5gOnly)) notice = null
+            if (held != null && notice == Notice.Unfinished) notice = null
+            if (unfinished && !canAsk && notice == null && !toldUnfinished) {
+                toldUnfinished = true
+                notice = Notice.Unfinished
+            }
             if (blocked && notice == Notice.Allowed5g || !blocked && notice == Notice.StillBlocked) notice = null
             if (timerRuns) {
                 lookAgainLater()
             } else if (unconfirmed) {
-                store.setUnconfirmed(null)
+                store.setUnconfirmed(slot, false)
                 notice = when {
                     notice == Notice.Retrying -> null
                     held == false -> Notice.SwitchUndone

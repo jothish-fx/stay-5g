@@ -96,10 +96,8 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "stay5g:check")
         awake.setReferenceCounted(false)
         awake.acquire(USUALLY_UNDONE_AFTER.inWholeMilliseconds)
-        val result = mode.stayOn5g(slot)
-        // After losing control, the timer still has to run, so the lock is left to end by itself.
-        if (result != SwitchResult.LostControl) awake.release()
-        return result
+        // After losing control, or when stopped halfway, the timer may still have to run, so the lock ends by itself.
+        return mode.stayOn5g(slot).also { if (it != SwitchResult.LostControl) awake.release() }
     }
 
     override fun openHiddenScreen() = openHiddenScreen(context)

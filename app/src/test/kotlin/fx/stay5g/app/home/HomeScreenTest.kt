@@ -180,4 +180,31 @@ class HomeScreenTest {
         tap("Set up one-tap")
         assertEquals(1, setups)
     }
+
+    @Test fun `no signal on 5G only points to the way back`() {
+        var notice by mutableStateOf<Notice?>(null)
+        compose.setContent {
+            StayTheme { HomeScreen(HomeState(Connection.NoService, Route.OneTap, held = true, showCallWarning = true, notice = notice), {}, {}, {}, {}) }
+        }
+        listOf(null, Notice.Confirmed).forEach {
+            notice = it
+            compose.onNodeWithText("5G only finds no signal here. Go back to automatic to use 4G.").assertExists()
+        }
+    }
+
+    @Test fun `no signal on automatic doesn't blame 5G only`() {
+        show(HomeState(Connection.NoService, Route.OneTap, held = false))
+        compose.onNodeWithText("5G only finds no signal", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun `the call warning says when calls over 5G is off`() {
+        show(HomeState(showCallWarning = true, callsOver5g = false))
+        compose.onNodeWithText("Calls over 5G is off, so calls may not work, including emergency calls. Turn it on below.").assertExists()
+    }
+
+    @Test fun `one-tap isn't offered where it can't work`() {
+        show(HomeState(canSetUpOneTap = false, notice = Notice.NoHiddenScreen))
+        compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
+        compose.onNodeWithText("one-tap needs Android 12", substring = true).assertExists()
+    }
 }

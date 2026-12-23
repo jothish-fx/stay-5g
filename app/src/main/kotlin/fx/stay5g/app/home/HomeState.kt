@@ -9,6 +9,8 @@ import fx.stay5g.network.Sim
 data class HomeState(
     val connection: Connection = Connection.Unknown,
     val route: Route = Route.HiddenScreen,
+    /** One-tap needs Android 12. */
+    val canSetUpOneTap: Boolean = true,
     /** Whether the phone is on 5G only. Null when it can't be read. */
     val held: Boolean? = null,
     val checking: Boolean = false,
