@@ -26,16 +26,18 @@ import fx.stay5g.app.R
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.designsystem.Space
 import fx.stay5g.designsystem.StayTheme
+import fx.stay5g.network.Sim
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HiddenScreenSheet(purpose: ModeChoice, onOpen: () -> Unit, onDismiss: () -> Unit) =
+fun HiddenScreenSheet(purpose: ModeChoice, sim: Sim?, onOpen: () -> Unit, onDismiss: () -> Unit) =
     ModalBottomSheet(onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
-        HiddenScreenSteps(purpose, onOpen)
+        HiddenScreenSteps(purpose, sim, onOpen)
     }
 
+/** @param sim null when phone access was refused, so the person has to find their SIM. */
 @Composable
-fun HiddenScreenSteps(purpose: ModeChoice, onOpen: () -> Unit) = Column(
+fun HiddenScreenSteps(purpose: ModeChoice, sim: Sim?, onOpen: () -> Unit) = Column(
     Modifier.verticalScroll(rememberScrollState()).padding(Space.large),
     Arrangement.spacedBy(Space.medium),
 ) {
@@ -46,14 +48,14 @@ fun HiddenScreenSteps(purpose: ModeChoice, onOpen: () -> Unit) = Column(
         style = MaterialTheme.typography.headlineSmallEmphasized,
     )
     listOf(
-        R.string.sheet_step_sim,
-        R.string.sheet_step_find,
-        if (on) R.string.sheet_step_nr else R.string.sheet_step_all,
-        R.string.sheet_step_return,
+        if (sim == null) stringResource(R.string.sheet_step_sim) else stringResource(R.string.sheet_step_this_sim, sim.slot, sim.name),
+        stringResource(R.string.sheet_step_find),
+        stringResource(if (on) R.string.sheet_step_nr else R.string.sheet_step_all),
+        stringResource(R.string.sheet_step_return),
     ).forEachIndexed { index, step ->
         Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(Space.medium)) {
             Text("${index + 1}.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMediumEmphasized)
-            Text(stringResource(step), style = MaterialTheme.typography.bodyLarge)
+            Text(step, style = MaterialTheme.typography.bodyLarge)
         }
     }
     Button(
@@ -65,4 +67,4 @@ fun HiddenScreenSteps(purpose: ModeChoice, onOpen: () -> Unit) = Column(
 
 @PreviewLightDark
 @Composable
-private fun StepsPreview() = StayTheme { HiddenScreenSteps(ModeChoice.FiveGOnly) {} }
+private fun StepsPreview() = StayTheme { HiddenScreenSteps(ModeChoice.FiveGOnly, Sim(1, "Jio")) {} }

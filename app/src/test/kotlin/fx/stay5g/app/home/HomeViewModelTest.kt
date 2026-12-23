@@ -151,6 +151,26 @@ class HomeViewModelTest {
         assertTrue(open().state.value.showCallWarning)
     }
 
+    @Test fun `5G only that was already on is remembered too`() = test {
+        phone.mode = NetworkTypes.FiveGOnly
+        assertEquals(true, open().state.value.held)
+        phone.shizuku.value = ShizukuState.NotRunning
+        assertTrue(open().state.value.showCallWarning)
+    }
+
+    @Test fun `automatic after Shizuku stopped mid-check does not claim it worked`() = test {
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.shizuku.value = ShizukuState.NotRunning
+        model.onAction(Automatic)
+        assertNull(model.state.value.held)
+        assertEquals(Notice.LostControl, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+        phone.mode = NetworkTypes.Everything
+        phone.shizuku.value = ShizukuState.Ready
+        assertEquals(Notice.SwitchUndone, model.state.value.notice)
+    }
+
     @Test fun `reopened after dying mid-check explains it`() = test {
         store.setUnconfirmed(0)
         val model = open()

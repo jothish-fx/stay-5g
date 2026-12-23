@@ -12,7 +12,7 @@ data class Sim(val slot: Int, val name: String)
 
 /** Empty when there are none, or when phone access was refused. */
 fun activeSims(context: Context): List<Sim> =
-    subscriptions(context).map { Sim(it.simSlotIndex, it.displayName?.toString().orEmpty()) }.sortedBy { it.slot }
+    subscriptions(context).map { Sim(it.simSlotIndex, it.displayName?.toString().orEmpty().ifBlank { "SIM ${it.simSlotIndex + 1}" }) }.sortedBy { it.slot }
 
 fun canReadPhone(context: Context) =
     context.checkSelfPermission(READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED

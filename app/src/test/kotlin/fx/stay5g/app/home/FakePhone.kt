@@ -42,6 +42,7 @@ class FakePhone : Phone {
     override suspend fun automatic(slot: Int): SwitchResult {
         slotsUsed += slot
         check?.complete(SwitchResult.Cancelled)
+        if (shizuku.value != ShizukuState.Ready) return SwitchResult.NeedsSetup
         mode = NetworkTypes.Everything
         return SwitchResult.Restored
     }

@@ -66,8 +66,8 @@ class ScreenScreenshotTest(private val look: String, private val screen: String)
             "hidden" to home(HomeState(Connection.FourG)),
             "hidden-set" to home(HomeState(Connection.NoService, showCallWarning = true, sims = twoSims)),
             "no-permission" to home(HomeState(needsPhonePermission = true)),
-            "sheet" to { HiddenScreenSteps(ModeChoice.FiveGOnly) {} },
-            "sheet-back" to { HiddenScreenSteps(ModeChoice.Automatic) {} },
+            "sheet" to { HiddenScreenSteps(ModeChoice.FiveGOnly, Sim(1, "Jio")) {} },
+            "sheet-back" to { HiddenScreenSteps(ModeChoice.Automatic, Sim(1, "Jio")) {} },
             "setup" to { SetupScreen(ShizukuState.NotRunning, {}, {}) },
             "about" to { AboutScreen({}, {}) },
         )

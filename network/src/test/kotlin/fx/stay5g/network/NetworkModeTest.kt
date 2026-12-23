@@ -39,10 +39,10 @@ class NetworkModeTest {
         assertEquals(LTE_NR, phone.mode)
     }
 
-    @Test fun `confirmed once the phone is on standalone 5G`() = runTest {
+    @Test fun `confirmed once standalone 5G has lasted`() = runTest {
         val phone = phone()
         assertEquals(SwitchResult.Confirmed, mode(phone, after = 3_000).stayOn5g(0))
-        assertEquals(3_000, currentTime)
+        assertEquals(8_000, currentTime)
         assertFalse(phone.timerRunning())
         advanceTimeBy(60_000)
         assertEquals("NR", phone.mode)
@@ -54,6 +54,20 @@ class NetworkModeTest {
         assertEquals(25_000, currentTime)
         assertEquals(LTE_NR, phone.mode)
         assertFalse(phone.timerRunning())
+    }
+
+    @Test fun `5G from before the switch that then drops is not success`() = runTest {
+        val phone = phone()
+        val mode = NetworkMode(phone, store) { currentTime < 2_000 }
+        assertEquals(SwitchResult.NoService, mode.stayOn5g(0))
+        assertEquals(LTE_NR, phone.mode)
+    }
+
+    @Test fun `5G that comes and goes has to last from the start again`() = runTest {
+        val phone = phone()
+        val mode = NetworkMode(phone, store) { currentTime < 3_000 || currentTime >= 6_000 }
+        assertEquals(SwitchResult.Confirmed, mode.stayOn5g(0))
+        assertEquals(11_000, currentTime)
     }
 
     @Test fun `a phone that ignores the switch says so`() = runTest {

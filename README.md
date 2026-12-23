@@ -7,7 +7,7 @@ Keeps your phone on 5G, and tells you honestly whether it worked. No root, no ad
 ## How it works
 
 - **Hidden network screen:** opens the screen built into Android where you can choose "NR only" yourself.
-- **One tap, with [Shizuku](https://github.com/RikkaApps/Shizuku):** switches for you on Android 12 and later. A timer inside the phone switches back by itself unless 5G is confirmed within about 30 seconds.
+- **One tap, with [Shizuku](https://github.com/RikkaApps/Shizuku):** switches for you on Android 12 and later. A timer inside the phone switches back by itself unless 5G lasts for a few seconds, within about 30 seconds of switching.
 
 On 5G only, calls may not work, including emergency calls. It needs a carrier with standalone 5G.
 

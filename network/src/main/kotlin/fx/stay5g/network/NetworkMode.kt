@@ -22,7 +22,7 @@ interface RestoreStore {
 }
 
 enum class SwitchResult {
-    /** On 5G only, and the phone is on standalone 5G. */
+    /** On 5G only, and standalone 5G has lasted a few seconds since the switch. */
     Confirmed,
 
     /** 4G is allowed again. */
@@ -104,7 +104,11 @@ class NetworkMode(
             return SwitchResult.Ignored
         }
         val found5g = withTimeoutOrNull(CHECK) {
-            while (isOnStandalone5g(slot) != true) delay(1.seconds)
+            var seconds = 0
+            while (true) {
+                if (isOnStandalone5g(slot) != true) seconds = 0 else if (seconds++ == STEADY) break
+                delay(1.seconds)
+            }
             true
         }
         return if (found5g == true) confirm(slot) else giveUp(slot, goBackTo)
@@ -158,6 +162,9 @@ class NetworkMode(
     }
 
     private companion object {
+        // How many seconds 5G must last. The first readings can still be from before the switch.
+        const val STEADY = 5
+
         // Tune these two together after trying more phones. The gap leaves time to restore before the timer does.
         val CHECK = 25.seconds
         val TIMER = 30.seconds

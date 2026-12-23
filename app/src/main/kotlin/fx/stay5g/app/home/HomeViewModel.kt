@@ -76,7 +76,9 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 store.setUnconfirmed(slot)
                 store.setMayBeOn(slot, true)
             }
-            val result = if (on) phone.stayOn5g(slot) else phone.automatic(slot)
+            var result = if (on) phone.stayOn5g(slot) else phone.automatic(slot)
+            // An earlier check was cut short, so its timer may still have to undo it.
+            if (result == SwitchResult.NeedsSetup && unconfirmedBefore == slot) result = SwitchResult.LostControl
             when (result) {
                 SwitchResult.Cancelled -> Unit
                 SwitchResult.Confirmed -> settle(slot, held = true, Notice.Confirmed)
@@ -135,7 +137,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 if (!held) notice = Notice.SwitchUndone
                 if (!held || timerIsOver) store.setUnconfirmed(null) else lookAgainLater()
             }
-            if (held == false) store.setMayBeOn(slot, false)
+            if (held != null) store.setMayBeOn(slot, held)
             val warn = held ?: store.mayBeOn(slot)
             current.update { it.copy(held = held, notice = notice, showCallWarning = warn) }
         }

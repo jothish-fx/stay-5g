@@ -59,6 +59,18 @@ class HomeScreenTest {
         assertEquals(listOf<HomeAction>(HomeAction.OpenHiddenScreen(ModeChoice.FiveGOnly)), sent)
     }
 
+    @Test fun `the steps name the only SIM when it is in the second slot`() {
+        show(HomeState(sims = listOf(Sim(1, "Jio")), slot = 1))
+        tap("Set 5G only")
+        compose.onNodeWithText("Choose “Phone 1” at the top. That’s Jio.").assertExists()
+    }
+
+    @Test fun `the steps stay general when the SIMs are unknown`() {
+        show(HomeState(needsPhonePermission = true))
+        tap("Set 5G only")
+        compose.onNodeWithText("Choose your SIM at the top. The first slot is “Phone 0”.").assertExists()
+    }
+
     @Test fun `the call warning shows with the way back`() {
         show(HomeState(showCallWarning = true))
         compose.onNodeWithText("Calls may not work, including emergency calls.").assertIsDisplayed()

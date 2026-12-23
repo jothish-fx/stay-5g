@@ -106,6 +106,7 @@ fun HomeScreen(
     sheet?.let { purpose ->
         HiddenScreenSheet(
             purpose,
+            state.sims.find { it.slot == state.slot },
             onOpen = {
                 sheet = null
                 onAction(HomeAction.OpenHiddenScreen(purpose))
