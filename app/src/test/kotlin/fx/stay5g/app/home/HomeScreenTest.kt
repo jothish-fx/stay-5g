@@ -54,6 +54,11 @@ class HomeScreenTest {
         compose.onNodeWithText("5G only didn’t take effect. This SIM may need 4G too.").assertExists()
     }
 
+    @Test fun `going back to automatic isn't called a failure`() {
+        show(HomeState(Connection.FiveGWith4g, showCallWarning = true, notice = Notice.ConfirmAutomatic))
+        compose.onNodeWithText("take effect", substring = true).assertDoesNotExist()
+    }
+
     @Test fun `asks whether 4G was turned back on`() {
         show(HomeState(showCallWarning = true, notice = Notice.ConfirmAutomatic))
         tap("Yes")
