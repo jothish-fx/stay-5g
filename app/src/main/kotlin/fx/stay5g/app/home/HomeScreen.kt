@@ -248,41 +248,49 @@ private fun Results(
             )
         }
     }
-    AnimatedVisibility(
-        state.showCallWarning,
-        enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
-        exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec()),
-    ) { CautionNote(stringResource(R.string.call_warning)) }
+    val enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec())
+    val exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec())
+    AnimatedVisibility(state.blocked5g && !state.checking, enter = enter, exit = exit) {
+        Message(R.string.blocked_5g) {
+            TextButton({ onAction(HomeAction.Allow5g) }) { Text(stringResource(R.string.allow_5g)) }
+        }
+    }
+    AnimatedVisibility(state.showCallWarning, enter = enter, exit = exit) { CautionNote(stringResource(R.string.call_warning)) }
 }
 
 @Composable
-private fun NoticeCard(notice: Notice, onDismiss: () -> Unit, action: Pair<Int, () -> Unit>?) = Surface(
+private fun NoticeCard(notice: Notice, onDismiss: () -> Unit, action: Pair<Int, () -> Unit>?) = Message(
+    when (notice) {
+        Notice.Confirmed -> R.string.confirmed
+        Notice.NeedsPermission -> R.string.needs_permission
+        Notice.NeedsSetup -> R.string.needs_setup
+        Notice.Ignored -> R.string.ignored
+        Notice.NoService -> R.string.no_5g_service
+        Notice.LostControl -> R.string.lost_control
+        Notice.Unreadable -> R.string.unreadable
+        Notice.SwitchUndone -> R.string.switch_undone
+        Notice.NoHiddenScreen -> R.string.no_hidden_screen
+        Notice.Allowed5g -> R.string.allowed_5g
+        Notice.StillBlocked -> R.string.still_blocked
+    },
+) {
+    TextButton(onDismiss) { Text(stringResource(R.string.ok)) }
+    if (action != null) TextButton(action.second) { Text(stringResource(action.first)) }
+}
+
+@Composable
+private fun Message(@StringRes text: Int, buttons: @Composable () -> Unit) = Surface(
     Modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.large,
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     Column(Modifier.padding(start = Space.medium, top = Space.medium, end = Space.small, bottom = Space.small)) {
         Text(
-            stringResource(
-                when (notice) {
-                    Notice.Confirmed -> R.string.confirmed
-                    Notice.NeedsPermission -> R.string.needs_permission
-                    Notice.NeedsSetup -> R.string.needs_setup
-                    Notice.Ignored -> R.string.ignored
-                    Notice.NoService -> R.string.no_5g_service
-                    Notice.LostControl -> R.string.lost_control
-                    Notice.Unreadable -> R.string.unreadable
-                    Notice.SwitchUndone -> R.string.switch_undone
-                    Notice.NoHiddenScreen -> R.string.no_hidden_screen
-                },
-            ),
+            stringResource(text),
             Modifier.padding(end = Space.small).semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyLarge,
         )
-        FlowRow(Modifier.align(Alignment.End)) {
-            TextButton(onDismiss) { Text(stringResource(R.string.ok)) }
-            if (action != null) TextButton(action.second) { Text(stringResource(action.first)) }
-        }
+        FlowRow(Modifier.align(Alignment.End)) { buttons() }
     }
 }
 

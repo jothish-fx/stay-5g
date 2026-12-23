@@ -42,6 +42,18 @@ class HomeScreenTest {
         assertEquals(listOf<HomeAction>(HomeAction.StayOn5g), sent)
     }
 
+    @Test fun `blocked 5G has a button to allow it`() {
+        show(HomeState(route = Route.OneTap, held = false, blocked5g = true))
+        compose.onNodeWithText("Your phone is blocking 5G to save battery.").assertExists()
+        tap("Allow 5G")
+        assertEquals(listOf<HomeAction>(HomeAction.Allow5g), sent)
+    }
+
+    @Test fun `no button when 5G isn't blocked`() {
+        show(HomeState(route = Route.OneTap, held = false))
+        compose.onNodeWithText("Allow 5G").assertDoesNotExist()
+    }
+
     @Test fun `a check can be stopped with Automatic`() {
         show(HomeState(route = Route.OneTap, held = false, checking = true))
         compose.onNodeWithText("5G only").assertIsOn()

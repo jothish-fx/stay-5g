@@ -2,6 +2,7 @@ package fx.stay5g.app.home
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import fx.stay5g.app.Store
+import fx.stay5g.app.home.HomeAction.Allow5g
 import fx.stay5g.app.home.HomeAction.Automatic
 import fx.stay5g.app.home.HomeAction.OpenHiddenScreen
 import fx.stay5g.app.home.HomeAction.PermissionResult
@@ -61,6 +62,39 @@ class HomeViewModelTest {
         phone.shizuku.value = ShizukuState.NotRunning
         assertEquals(Route.HiddenScreen, model.state.value.route)
         assertNull(model.state.value.held)
+    }
+
+    @Test fun `5G blocked to save battery can be allowed again, for the picked SIM`() = test {
+        phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        val model = open()
+        assertFalse(model.state.value.blocked5g)
+        model.onAction(PickSim(1))
+        phone.blocks5g = true
+        model.onAction(Returned)
+        assertTrue(model.state.value.blocked5g)
+        model.onAction(Allow5g)
+        assertEquals(1, phone.slotsUsed.last())
+        assertFalse(model.state.value.blocked5g)
+        assertEquals(Notice.Allowed5g, model.state.value.notice)
+    }
+
+    @Test fun `a phone that keeps 5G blocked says so`() = test {
+        phone.blocks5g = true
+        phone.keepsBlocking = true
+        val model = open()
+        model.onAction(Allow5g)
+        assertTrue(model.state.value.blocked5g)
+        assertEquals(Notice.StillBlocked, model.state.value.notice)
+    }
+
+    @Test fun `blocked 5G is only offered while Shizuku is ready`() = test {
+        phone.blocks5g = true
+        val model = open()
+        assertTrue(model.state.value.blocked5g)
+        phone.shizuku.value = ShizukuState.NotRunning
+        assertFalse(model.state.value.blocked5g)
+        model.onAction(Allow5g)
+        assertEquals(Notice.NeedsSetup, model.state.value.notice)
     }
 
     @Test fun `checking shows until the result`() = test {

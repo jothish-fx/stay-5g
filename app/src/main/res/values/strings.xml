@@ -40,6 +40,10 @@
     <string name="unreadable">We couldn’t read your phone’s current setting, so we changed nothing.</string>
     <string name="switch_undone">The last switch wasn’t confirmed, so your phone went back to its old setting.</string>
     <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap instead.</string>
+    <string name="blocked_5g">Your phone is blocking 5G to save battery.</string>
+    <string name="allow_5g">Allow 5G</string>
+    <string name="allowed_5g">5G is allowed until battery saver turns on again.</string>
+    <string name="still_blocked">We couldn’t allow 5G. Your phone is still blocking it.</string>
     <string name="ok">OK</string>
     <string name="allow_phone_access">Allow phone access</string>
     <string name="use_network_screen">Use network screen</string>
@@ -68,7 +72,7 @@
     <string name="setup_start_more">Open Shizuku, choose “Start via Wireless debugging” and follow its guide. You need to start it again each time your phone restarts.</string>
     <string name="open_shizuku">Open Shizuku</string>
     <string name="setup_allow">Allow Stay 5G</string>
-    <string name="setup_allow_more">Stay 5G uses this access only to read and change your network mode.</string>
+    <string name="setup_allow_more">Stay 5G uses this access only to read and change which networks your phone may use.</string>
     <string name="allow">Allow</string>
     <string name="setup_ready">One-tap is ready</string>
     <string name="setup_ready_more">Switch from the home screen, any time.</string>

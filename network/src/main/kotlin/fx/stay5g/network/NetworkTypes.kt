@@ -8,6 +8,10 @@ package fx.stay5g.network
 value class NetworkTypes(val mask: Long) {
     val isFiveGOnly get() = mask == FiveGOnly.mask
 
+    val allows5g get() = mask and FiveGOnly.mask != 0L
+
+    fun with5g() = NetworkTypes(mask or FiveGOnly.mask)
+
     fun toBinary(): String = mask.toString(2)
 
     companion object {

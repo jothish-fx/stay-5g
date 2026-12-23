@@ -34,4 +34,12 @@ class NetworkTypesTest {
         assertEquals(20, all.split("|").size)
         assertNull(NetworkTypes.parse(all))
     }
+
+    /** The two numbers are a Pixel 7's battery rule with battery saver on and off. */
+    @Test fun `adding 5G to a battery rule keeps the rest of it`() {
+        val saving = NetworkTypes(130_047)
+        assertFalse(saving.allows5g)
+        assertEquals(NetworkTypes(654_335), saving.with5g())
+        assertTrue(saving.with5g().allows5g)
+    }
 }

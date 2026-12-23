@@ -17,15 +17,15 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -54,7 +54,9 @@ fun StayApp(app: StayApplication) {
     // A second tap during the transition must not open the screen twice.
     val open: (NavKey) -> Unit = { if (backStack.last() != it) backStack.add(it) }
     val askPermission = rememberPhonePermission { home.onAction(HomeAction.PermissionResult) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { home.onAction(HomeAction.Returned) }
+    // Focus also returns when the notification shade closes, where battery saver is often switched.
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(focused) { if (focused) home.onAction(HomeAction.Returned) }
 
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()

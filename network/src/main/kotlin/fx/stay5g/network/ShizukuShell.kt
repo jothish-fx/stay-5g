@@ -69,10 +69,24 @@ class ShizukuShell(private val context: Context) : Shell {
         if (state.value == ShizukuState.NotAllowed) Shizuku.requestPermission(0)
     }
 
-    override suspend fun run(command: String): ShellResult? = withContext(Dispatchers.IO) {
+    override suspend fun run(command: String): ShellResult? =
+        ask { it.run(command) }?.let { (exitCode, output) -> ShellResult(exitCode.toInt(), output) }
+
+    /** What the phone allows this SIM while saving battery. Null when it can't be read. */
+    suspend fun batteryRule(slot: Int): NetworkTypes? {
+        val id = subscriptionId(context, slot) ?: return null
+        return ask { it.batteryRule(id) }?.takeIf { it >= 0 }?.let(::NetworkTypes)
+    }
+
+    /** The phone writes this rule again whenever battery saver turns on or off. Null when the shell can't be reached. */
+    suspend fun setBatteryRule(slot: Int, types: NetworkTypes): Boolean? {
+        val id = subscriptionId(context, slot) ?: return null
+        return ask { it.setBatteryRule(id, types.mask) }
+    }
+
+    private suspend fun <T : Any> ask(question: (IShellService) -> T): T? = withContext(Dispatchers.IO) {
         try {
-            val (exitCode, output) = connect()?.run(command) ?: return@withContext null
-            ShellResult(exitCode.toInt(), output)
+            connect()?.let(question)
         } catch (_: RemoteException) {
             service = null
             null

@@ -17,17 +17,20 @@ data class HomeState(
     val sims: List<Sim> = emptyList(),
     val slot: Int = 0,
     val needsPhonePermission: Boolean = false,
+    /** The phone's own battery rule leaves out 5G. */
+    val blocked5g: Boolean = false,
 )
 
 enum class Route { OneTap, HiddenScreen }
 
 enum class Notice {
-    Confirmed, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen
+    Confirmed, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen, Allowed5g, StillBlocked
 }
 
 sealed interface HomeAction {
     data object StayOn5g : HomeAction
     data object Automatic : HomeAction
+    data object Allow5g : HomeAction
     data class OpenHiddenScreen(val purpose: ModeChoice) : HomeAction
 
     /** The app came to the front. */

@@ -6,4 +6,9 @@ interface IShellService {
 
     /** Returns the exit code, then what the command printed. */
     String[] run(String command) = 1;
+
+    /** The network types left by the phone's own battery rule, or -1 when it can't be read. */
+    long batteryRule(int subscriptionId) = 2;
+
+    boolean setBatteryRule(int subscriptionId, long networkTypes) = 3;
 }

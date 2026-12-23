@@ -16,6 +16,8 @@ class FakePhone : Phone {
     var simList = listOf(Sim(0, "Jio"))
     var mode: NetworkTypes? = NetworkTypes.Everything
     var hasHiddenScreen = true
+    var blocks5g = false
+    var keepsBlocking = false
     val slotsUsed = mutableListOf<Int>()
     private var check: CompletableDeferred<SwitchResult>? = null
 
@@ -31,6 +33,15 @@ class FakePhone : Phone {
     override suspend fun isFiveGOnly(slot: Int): Boolean? {
         slotsUsed += slot
         return mode?.takeIf { shizuku.value == ShizukuState.Ready }?.isFiveGOnly
+    }
+
+    override suspend fun is5gBlocked(slot: Int) = blocks5g.takeIf { shizuku.value == ShizukuState.Ready }
+
+    override suspend fun allow5g(slot: Int): Boolean? {
+        if (shizuku.value != ShizukuState.Ready) return null
+        slotsUsed += slot
+        if (!keepsBlocking) blocks5g = false
+        return !blocks5g
     }
 
     override suspend fun stayOn5g(slot: Int): SwitchResult {

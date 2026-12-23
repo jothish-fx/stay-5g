@@ -49,6 +49,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         when (action) {
             HomeAction.StayOn5g -> switch(on = true)
             HomeAction.Automatic -> switch(on = false)
+            HomeAction.Allow5g -> allow5g()
             is HomeAction.OpenHiddenScreen -> openHiddenScreen(action.purpose)
             HomeAction.Returned -> {
                 phone.refreshShizuku()
@@ -130,7 +131,9 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             current.update { it.copy(needsPhonePermission = needsPermission, sims = sims, slot = slot) }
 
             // Without phone access, the SIM's slot is only a guess.
-            val held = if (needsPermission || current.value.route != Route.OneTap) null else phone.isFiveGOnly(slot)
+            val canAsk = !needsPermission && current.value.route == Route.OneTap
+            val held = if (canAsk) phone.isFiveGOnly(slot) else null
+            val blocked = canAsk && phone.is5gBlocked(slot) == true
             var notice = current.value.notice
             if (held != true && notice == Notice.Confirmed) notice = null
             if (held != null && store.unconfirmed() == slot) {
@@ -139,7 +142,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             }
             if (held != null) store.setMayBeOn(slot, held)
             val warn = held ?: store.mayBeOn(slot)
-            current.update { it.copy(held = held, notice = notice, showCallWarning = warn) }
+            current.update { it.copy(held = held, blocked5g = blocked, notice = notice, showCallWarning = warn) }
         }
     }
 
@@ -161,6 +164,23 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         val slot = current.value.slot
         current.update { it.copy(notice = null, showCallWarning = on) }
         viewModelScope.launch { store.setMayBeOn(slot, on) }
+    }
+
+    private fun allow5g() {
+        val slot = current.value.slot
+        viewModelScope.launch {
+            val allowed = phone.allow5g(slot)
+            current.update {
+                it.copy(
+                    blocked5g = it.blocked5g && allowed != true,
+                    notice = when (allowed) {
+                        true -> Notice.Allowed5g
+                        false -> Notice.StillBlocked
+                        null -> Notice.NeedsSetup
+                    },
+                )
+            }
+        }
     }
 
     private fun pickSim(slot: Int) {

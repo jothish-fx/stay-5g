@@ -21,3 +21,6 @@ fun canReadPhone(context: Context) =
 internal fun subscriptions(context: Context): List<SubscriptionInfo> =
     if (!canReadPhone(context)) emptyList()
     else context.getSystemService(SubscriptionManager::class.java).activeSubscriptionInfoList.orEmpty()
+
+internal fun subscriptionId(context: Context, slot: Int): Int? =
+    subscriptions(context).find { it.simSlotIndex == slot }?.subscriptionId
