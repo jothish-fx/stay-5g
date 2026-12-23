@@ -42,7 +42,7 @@
     <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap instead.</string>
     <string name="blocked_5g">Your phone is blocking 5G to save battery.</string>
     <string name="allow_5g">Allow 5G</string>
-    <string name="allowed_5g">5G is allowed until battery saver turns on again.</string>
+    <string name="allowed_5g">5G is allowed until your phone blocks it again.</string>
     <string name="still_blocked">We couldn’t allow 5G. Your phone is still blocking it.</string>
     <string name="ok">OK</string>
     <string name="allow_phone_access">Allow phone access</string>

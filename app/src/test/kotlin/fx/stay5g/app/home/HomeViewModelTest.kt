@@ -16,6 +16,7 @@ import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -85,6 +86,39 @@ class HomeViewModelTest {
         model.onAction(Allow5g)
         assertTrue(model.state.value.blocked5g)
         assertEquals(Notice.StillBlocked, model.state.value.notice)
+    }
+
+    @Test fun `5G blocked again replaces the message that it is allowed`() = test {
+        phone.blocks5g = true
+        val model = open()
+        model.onAction(Allow5g)
+        model.onAction(Returned)
+        assertEquals(Notice.Allowed5g, model.state.value.notice)
+        phone.blocks5g = true
+        model.onAction(Returned)
+        assertTrue(model.state.value.blocked5g)
+        assertNull(model.state.value.notice)
+    }
+
+    @Test fun `an older reading can't undo what allowing 5G showed`() = test {
+        phone.blocks5g = true
+        val model = open()
+        val slow = CompletableDeferred<Unit>().also { phone.slowRead = it }
+        model.onAction(Returned)
+        phone.slowRead = null
+        model.onAction(Allow5g)
+        slow.complete(Unit)
+        assertFalse(model.state.value.blocked5g)
+        assertEquals(Notice.Allowed5g, model.state.value.notice)
+    }
+
+    @Test fun `coming back keeps the message about a missing hidden screen`() = test {
+        phone.shizuku.value = ShizukuState.NotRunning
+        phone.hasHiddenScreen = false
+        val model = open()
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        model.onAction(Returned)
+        assertEquals(Notice.NoHiddenScreen, model.state.value.notice)
     }
 
     @Test fun `blocked 5G is only offered while Shizuku is ready`() = test {

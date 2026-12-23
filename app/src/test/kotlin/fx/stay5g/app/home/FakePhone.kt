@@ -18,6 +18,9 @@ class FakePhone : Phone {
     var hasHiddenScreen = true
     var blocks5g = false
     var keepsBlocking = false
+
+    /** Holds back the answer to a read that has already happened. */
+    var slowRead: CompletableDeferred<Unit>? = null
     val slotsUsed = mutableListOf<Int>()
     private var check: CompletableDeferred<SwitchResult>? = null
 
@@ -35,7 +38,7 @@ class FakePhone : Phone {
         return mode?.takeIf { shizuku.value == ShizukuState.Ready }?.isFiveGOnly
     }
 
-    override suspend fun is5gBlocked(slot: Int) = blocks5g.takeIf { shizuku.value == ShizukuState.Ready }
+    override suspend fun is5gBlocked(slot: Int) = blocks5g.takeIf { shizuku.value == ShizukuState.Ready }.also { slowRead?.await() }
 
     override suspend fun allow5g(slot: Int): Boolean? {
         if (shizuku.value != ShizukuState.Ready) return null

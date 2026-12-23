@@ -136,6 +136,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             val blocked = canAsk && phone.is5gBlocked(slot) == true
             var notice = current.value.notice
             if (held != true && notice == Notice.Confirmed) notice = null
+            if (blocked && notice == Notice.Allowed5g || !blocked && notice == Notice.StillBlocked) notice = null
             if (held != null && store.unconfirmed() == slot) {
                 if (!held) notice = Notice.SwitchUndone
                 if (!held || timerIsOver) store.setUnconfirmed(null) else lookAgainLater()
@@ -180,6 +181,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                     },
                 )
             }
+            // Also ends a look that read the rule before it changed.
+            look()
         }
     }
 
