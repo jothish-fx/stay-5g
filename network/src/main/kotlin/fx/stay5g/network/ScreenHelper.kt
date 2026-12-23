@@ -14,6 +14,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -122,6 +124,9 @@ class ScreenHelper : AccessibilityService() {
         /** Whether the person turned it on in the phone's accessibility settings. */
         val isOn: StateFlow<Boolean> = on.asStateFlow()
 
-        suspend fun pick(slot: Int, fiveGOnly: Boolean): Picked = helper?.pick(slot, fiveGOnly) ?: Picked.No
+        private val oneAtATime = Mutex()
+
+        /** Waits until a cancelled one has closed the screen, or it could close this one's. */
+        suspend fun pick(slot: Int, fiveGOnly: Boolean): Picked = oneAtATime.withLock { helper?.pick(slot, fiveGOnly) ?: Picked.No }
     }
 }

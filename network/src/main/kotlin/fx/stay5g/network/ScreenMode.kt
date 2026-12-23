@@ -84,7 +84,7 @@ class ScreenMode(
 
     suspend fun automatic(slot: Int): SwitchResult {
         if (isInCall()) return SwitchResult.InCall
-        return when (pick(slot, false)) {
+        return when (pickAutomatic(slot)) {
             Picked.Yes -> SwitchResult.Restored
             Picked.No -> SwitchResult.ScreenFailed
             Picked.Unsure -> SwitchResult.ScreenUnsure
@@ -95,10 +95,13 @@ class ScreenMode(
     private suspend fun switchBack(slot: Int): Boolean {
         repeat(TRIES) {
             while (isLocked() || isInCall()) delay(1.seconds)
-            if (pick(slot, false) == Picked.Yes) return true
+            if (pickAutomatic(slot) == Picked.Yes) return true
         }
         return false
     }
+
+    /** A phone refuses this during a call, but its screen shows the new choice all the same. */
+    private suspend fun pickAutomatic(slot: Int) = pick(slot, false).let { if (it == Picked.Yes && isInCall()) Picked.Unsure else it }
 
     private companion object { const val TRIES = 3 }
 }

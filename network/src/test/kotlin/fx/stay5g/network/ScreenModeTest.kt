@@ -158,4 +158,19 @@ class ScreenModeTest {
         assertEquals(SwitchResult.Restored, mode().automatic(0))
         assertFalse(asked.last())
     }
+
+    /** Phones refuse the change then, but their screen shows it all the same. */
+    @Test fun `a call that starts while switching back isn't taken for success`() = runTest {
+        picked = { inCall = true; Picked.Yes }
+        assertEquals(SwitchResult.ScreenUnsure, mode().automatic(0))
+        inCall = false
+        picked = { on -> if (!on && asked.size == 3) inCall = true; Picked.Yes }
+        val mode = mode(after = null)
+        val result = async { mode.stayOn5g(0) }
+        advanceTimeBy(60_000)
+        assertTrue(result.isActive)
+        inCall = false
+        assertEquals(SwitchResult.NoService, result.await())
+        assertEquals(listOf(true, false, false), asked.drop(1))
+    }
 }
