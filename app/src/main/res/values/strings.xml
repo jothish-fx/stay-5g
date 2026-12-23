@@ -47,9 +47,10 @@
     <!-- Hidden screen sheet -->
     <string name="sheet_title_5g">Set 5G only</string>
     <string name="sheet_title_automatic">Back to automatic</string>
-    <string name="sheet_step_sim">Choose your SIM.</string>
+    <string name="sheet_step_sim">Choose your SIM at the top. The first one is “Phone 0”.</string>
     <string name="sheet_step_find">Find “Set preferred network type”.</string>
-    <string name="sheet_step_nr">Choose “NR only”. NR is another name for 5G.</string>
+    <!-- Android's screen can wrongly show "NR only" when everything is allowed, and then ignores it being chosen. -->
+    <string name="sheet_step_nr">Choose “NR only”. NR means 5G. If it already says that, choose “NR/LTE” first, then “NR only”.</string>
     <string name="sheet_step_all">Choose the longest option that starts with “NR/LTE”.</string>
     <string name="sheet_step_return">Come back here.</string>
     <string name="open_network_screen">Open network screen</string>
