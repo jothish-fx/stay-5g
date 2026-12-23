@@ -16,6 +16,9 @@ class FakePhone : Phone {
     var allowed = true
     var simList = listOf(Sim(0, "Jio"))
     var mode: NetworkTypes? = NetworkTypes.Everything
+
+    /** For SIMs in another mode than [mode]. */
+    val modes = mutableMapOf<Int, NetworkTypes>()
     var hasHiddenScreen = true
     var hiddenScreensOpened = 0
     var inCall = false
@@ -29,6 +32,9 @@ class FakePhone : Phone {
 
     /** Holds back the answer to a read that has already happened. */
     var slowRead: CompletableDeferred<Unit>? = null
+
+    /** Holds back the answer of [automatic] after the mode has changed. */
+    var slowAutomatic: CompletableDeferred<Unit>? = null
     val slotsUsed = mutableListOf<Int>()
     private var check: CompletableDeferred<SwitchResult>? = null
 
@@ -46,7 +52,7 @@ class FakePhone : Phone {
 
     override suspend fun isFiveGOnly(slot: Int): Boolean? {
         slotsUsed += slot
-        return mode?.takeIf { shizuku.value == ShizukuState.Ready }?.isFiveGOnly
+        return (modes[slot] ?: mode)?.takeIf { shizuku.value == ShizukuState.Ready }?.isFiveGOnly
     }
 
     override suspend fun is5gBlocked(slot: Int) = blocks5g.takeIf { shizuku.value == ShizukuState.Ready }.also { slowRead?.await() }
@@ -78,6 +84,10 @@ class FakePhone : Phone {
         slotsUsed += slot
         check?.complete(SwitchResult.Cancelled)
         if (shizuku.value != ShizukuState.Ready) return SwitchResult.NeedsSetup
+        slowAutomatic?.let {
+            mode = NetworkTypes.FiveGAnd4g
+            it.await()
+        }
         automaticResult?.let { return it }
         mode = NetworkTypes.Everything
         return SwitchResult.Restored

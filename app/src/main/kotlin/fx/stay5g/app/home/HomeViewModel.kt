@@ -82,7 +82,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     /**
      * For the Quick Settings tile. Switches to the other mode, after reading which one the phone has now.
      *
-     * True when the app should open: to show the check, which needs the app in front, or what is missing.
+     * True when the app should open: to show the check, which needs the app in front, or what went wrong.
      */
     suspend fun toggle(): Boolean {
         look()
@@ -90,7 +90,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         val now = current.value
         if (now.checking || now.held == true) {
             switch(on = false)
-            return false
+            switching?.join()
+            return current.value.held != false
         }
         if (now.held == false) switch(on = true)
         return true
@@ -109,6 +110,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         val slot = current.value.slot
         current.update { it.copy(checking = on, notice = null, showCallWarning = on || it.showCallWarning) }
         switching = viewModelScope.launch {
+            store.setSlot(slot)
             val unconfirmedBefore = store.unconfirmed(slot)
             val mayBeOnBefore = store.mayBeOn(slot)
             var stillBlocked = false
@@ -116,9 +118,11 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 // Saved first, so the next start can explain what happened if the app dies during the check.
                 store.setUnconfirmed(slot, true)
                 store.setMayBeOn(slot, true)
-                // Asking for 5G only means wanting 5G more than the battery it costs.
-                stillBlocked = phone.is5gBlocked(slot) == true && phone.allow5g(slot) != true
-                current.update { it.copy(blocked5g = stillBlocked) }
+                // Asking for 5G only means wanting 5G more than the battery it costs. During a call, nothing will change.
+                if (!phone.isInCall()) {
+                    stillBlocked = phone.is5gBlocked(slot) == true && phone.allow5g(slot) != true
+                    current.update { it.copy(blocked5g = stillBlocked) }
+                }
             }
             var result = if (on) phone.stayOn5g(slot) else phone.automatic(slot)
             // An earlier check was cut short, so its timer may still have to undo it.
@@ -173,20 +177,21 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         current.update { it.copy(checking = false, held = held, notice = notice, showCallWarning = held == true) }
     }
 
-    /** Reads the SIMs and mode again. A running check reports its own result, so it is left alone. */
+    /** Reads the SIMs and mode again. A running switch reports its own result, and goes through other modes on its way. */
     private fun look() {
-        if (current.value.checking) return
+        if (switching?.isActive == true) return
         looking?.cancel()
         looking = viewModelScope.launch {
             val needsPermission = !phone.canRead()
             val sims = phone.sims()
-            val saved = store.slot()
-            val slot = if (sims.isEmpty() || sims.any { it.slot == saved }) saved else sims.first().slot
-            if (slot != saved) store.setSlot(slot)
+            // Not saved, because a SIM can be gone for a moment.
+            val wanted = store.slot() ?: phone.dataSlot()
+            val slot = if (sims.isEmpty() || sims.any { it.slot == wanted }) wanted else sims.first().slot
             current.update { it.copy(needsPhonePermission = needsPermission, sims = sims, slot = slot) }
 
             // Without phone access, the SIM's slot is only a guess.
             val canAsk = !needsPermission && current.value.route == Route.OneTap
+            val alsoOn = sims.find { it.slot != slot && (if (canAsk) phone.isFiveGOnly(it.slot) else null) ?: store.mayBeOn(it.slot) }
             val reported = if (canAsk) phone.isFiveGOnly(slot) else null
             val unfinished = store.unconfirmed(slot)
             val unconfirmed = reported != null && unfinished
@@ -217,7 +222,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             }
             if (held != null) store.setMayBeOn(slot, held)
             val warn = held ?: store.mayBeOn(slot)
-            current.update { it.copy(held = held, blocked5g = blocked, callsOver5g = calls, notice = notice, showCallWarning = warn) }
+            current.update { it.copy(alsoOn = alsoOn, held = held, blocked5g = blocked, callsOver5g = calls, notice = notice, showCallWarning = warn) }
         }
     }
 
@@ -247,7 +252,10 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         val slot = current.value.slot
         // When it may have been on already, choosing nothing doesn't mean it's off.
         current.update { it.copy(notice = Notice.Confirm5gOnly.takeIf { _ -> !it.showCallWarning }, showCallWarning = true, floating = purpose) }
-        viewModelScope.launch { store.setMayBeOn(slot, true) }
+        viewModelScope.launch {
+            store.setSlot(slot)
+            store.setMayBeOn(slot, true)
+        }
     }
 
     private fun allow5g() {

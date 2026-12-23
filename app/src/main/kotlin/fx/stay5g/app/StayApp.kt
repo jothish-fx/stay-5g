@@ -51,7 +51,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class LicenceText(val licence: Licence) : NavKey
 
 @Composable
-fun StayApp(app: StayApplication) {
+fun StayApp(app: StayApplication, asked: Int) {
     // Only an activity's context may open other apps.
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -61,6 +61,7 @@ fun StayApp(app: StayApplication) {
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     // A second tap during the transition must not open the screen twice.
     val open: (NavKey) -> Unit = { if (backStack.last() != it) backStack.add(it) }
+    LaunchedEffect(asked) { if (asked > 0) backStack.removeAll { it != Home } }
     val askPermission = rememberPhonePermission {
         home.onAction(HomeAction.PermissionResult)
         speed.look()
@@ -101,6 +102,7 @@ fun StayApp(app: StayApplication) {
                         if (activity?.float() == true) context.openLink(SPEED_TEST) else speed.stop(cannotFloat = true)
                     },
                     onStop = speed::stop,
+                    onClear = speed::clear,
                     askPermission,
                     back,
                 )

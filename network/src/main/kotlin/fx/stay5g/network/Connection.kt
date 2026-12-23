@@ -85,7 +85,8 @@ class PhoneConnection(private val context: Context) {
             awaitClose()
             return@callbackFlow
         }
-        // Android calls it straight away with the signal it has now.
+        // Android stays silent until it knows a signal, such as in airplane mode, and the screen waits for an answer.
+        send(false)
         val callback = SignalCallback { trySend(isWeak(it)) }
         phone.registerTelephonyCallback(context.mainExecutor, callback)
         awaitClose { phone.unregisterTelephonyCallback(callback) }

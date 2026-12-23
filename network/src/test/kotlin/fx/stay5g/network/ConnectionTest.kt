@@ -1,10 +1,13 @@
 package fx.stay5g.network
 
+import android.Manifest.permission.READ_PHONE_STATE
 import android.app.Application
 import android.telephony.CellInfo
 import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NONE
 import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED
 import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA
+import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import android.telephony.TelephonyManager.NETWORK_TYPE_HSPAP
 import android.telephony.TelephonyManager.NETWORK_TYPE_LTE
 import android.telephony.TelephonyManager.NETWORK_TYPE_NR
@@ -17,6 +20,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSubscriptionManager
 
 @RunWith(RobolectricTestRunner::class)
 class ConnectionTest {
@@ -56,5 +61,18 @@ class ConnectionTest {
     @Test fun `a signal is weak only when the phone measured one`() {
         assertEquals(listOf(true, true, false), listOf(0, 1, 2).map { isWeak(it, dbm = -112) })
         assertEquals(false, isWeak(0, dbm = CellInfo.UNAVAILABLE))
+    }
+
+    /** Android stays silent until it has a signal, such as in airplane mode. The screen waits for the first answer. */
+    @Test fun `weak 5G has an answer before Android reports a signal`() = runTest {
+        shadowOf(context).grantPermissions(READ_PHONE_STATE)
+        val sim = ShadowSubscriptionManager.SubscriptionInfoBuilder.newBuilder().setId(1).setSimSlotIndex(0).buildSubscriptionInfo()
+        shadowOf(context.getSystemService(SubscriptionManager::class.java)).setActiveSubscriptionInfos(sim)
+        val phone = context.getSystemService(TelephonyManager::class.java)
+        shadowOf(phone).setTelephonyManagerForSubscriptionId(1, phone)
+        PhoneConnection(context).weak5g(0).test {
+            assertEquals(false, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

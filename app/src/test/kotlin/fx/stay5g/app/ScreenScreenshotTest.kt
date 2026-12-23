@@ -100,7 +100,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
             "floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.FiveGOnly, Sim(1, "Jio eSIM")) } },
             "floating-back" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.Automatic, null) } },
             "setup" to { SetupScreen(ShizukuState.NotRunning, {}, {}) },
-            "speed" to { SpeedScreen(SpeedState(results = speeds), {}, {}, {}, {}) },
+            "speed" to { SpeedScreen(SpeedState(results = speeds), {}, {}, {}, {}, {}) },
             "speed-floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingSpeed(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000))) } },
             "about" to { AboutScreen({}, {}, {}) },
         )
@@ -109,11 +109,13 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
         private val lightOnly: Map<String, @Composable () -> Unit> =
             mapOf<String, @Composable () -> Unit>(
                 "weak" to home(oneTap.copy(Connection.Standalone5g, held = true, showCallWarning = true, weak5g = true, callsOver5g = true)),
-                "speed-empty" to { SpeedScreen(SpeedState(needsPhonePermission = true, cannotFloat = true), {}, {}, {}, {}) },
-                "speed-measuring" to { SpeedScreen(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000), results = mapOf(Side.Standalone5g to Speed(412_000_000))), {}, {}, {}, {}) },
+                "other-sim" to home(oneTap.copy(Connection.FourG, sims = twoSims, slot = 1, alsoOn = twoSims[0])),
+                "speed-next" to { SpeedScreen(SpeedState(results = speeds - Side.With4g), {}, {}, {}, {}, {}) },
+                "speed-empty" to { SpeedScreen(SpeedState(needsPhonePermission = true, cannotFloat = true), {}, {}, {}, {}, {}) },
+                "speed-measuring" to { SpeedScreen(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000), results = mapOf(Side.Standalone5g to Speed(412_000_000))), {}, {}, {}, {}, {}) },
                 "speed-wifi" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingSpeed(SpeedState(measuring = true, onWifi = true)) } },
                 "no-way-to-switch" to home(HomeState(Connection.FourG, canSetUpOneTap = false, notice = Notice.NoHiddenScreen)),
-            ) + Notice.entries.associate { "notice-$it" to home(oneTap.copy(notice = it)) } +
+            ) + (Notice.entries - Notice.Confirmed).associate { "notice-$it" to home(oneTap.copy(notice = it)) } +
                 ShizukuState.entries.associate { "setup-$it" to { SetupScreen(it, {}, {}) } }
 
         private val screens = main + lightOnly

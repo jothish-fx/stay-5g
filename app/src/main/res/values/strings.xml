@@ -29,6 +29,7 @@
     <string name="set_five_g_only">Set 5G only</string>
     <string name="call_warning">Calls may not work, including emergency calls.</string>
     <string name="call_warning_off">Calls over 5G is off, so calls may not work, including emergency calls. Turn it on below.</string>
+    <string name="call_warning_other">%1$s may still be on 5G only, so calls on that SIM may not work.</string>
     <string name="calls_over_5g">Calls over 5G</string>
     <string name="calls_over_5g_on">On. This works where your network supports it.</string>
     <string name="calls_over_5g_off">Off. On 5G only, your calls may fail.</string>
@@ -36,13 +37,13 @@
     <string name="set_up_one_tap">Set up one-tap</string>
 
     <!-- Results -->
-    <string name="confirmed">Your phone is on 5G only.</string>
+    <string name="confirmed">Your phone is on 5G only. If you lose 5G later, come back and choose Automatic. It won’t switch back by itself.</string>
     <string name="needs_permission">Allow phone access first, so we can check that 5G works and switch back if it doesn’t.</string>
     <string name="needs_setup">Shizuku isn’t running, so nothing changed.</string>
     <string name="ignored">Your phone ignored the change. Try its own network screen.</string>
     <string name="no_5g_service">No 5G-only service here, so we switched you back.</string>
     <string name="lost_control">We couldn’t finish. If 5G only was turned on, your phone should switch back by itself in about 30 seconds. With the screen off or during a call, it can take longer.</string>
-    <string name="unreadable">We couldn’t read your phone’s current setting, so we changed nothing.</string>
+    <string name="unreadable">We couldn’t read your phone’s current setting, so we didn’t switch.</string>
     <string name="switch_undone">The last switch wasn’t confirmed, so your phone went back to its old setting.</string>
     <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap instead.</string>
     <string name="no_way_to_switch">This phone has no hidden network screen, and one-tap needs Android 12 or later.</string>
@@ -82,7 +83,7 @@
     <string name="floating_sim">Your SIM, at the top</string>
     <string name="floating_this_sim">Phone %1$d (%2$s)</string>
     <string name="floating_find">Preferred network type</string>
-    <string name="floating_nr">NR only</string>
+    <string name="floating_nr">“NR/LTE”, then “NR only”</string>
     <string name="floating_all">Longest “NR/LTE…”</string>
     <string name="floating_return">Come back to Stay 5G</string>
 
@@ -115,6 +116,9 @@
     <string name="mbps">%1$s Mbps</string>
     <string name="speed_before">Turn off Wi-Fi first. A test can use several hundred MB. This opens fast.com, where “Show more info” also tests the upload. Any other speed test works too.</string>
     <string name="speed_start">Open a speed test</string>
+    <string name="speed_clear">Clear results</string>
+    <string name="speed_next_4g">Next, choose Automatic on the home screen and test again in the same place. If your phone stays on standalone 5G even then, there’s nothing to compare.</string>
+    <string name="speed_next_5g">Next, choose 5G only on the home screen and test again in the same place.</string>
     <string name="speed_stop">Stop measuring</string>
     <string name="speed_now">Down %1$s Mbps\nUp %2$s Mbps</string>
     <string name="speed_on_wifi">This is Wi-Fi.\nTurn it off first.</string>
@@ -125,7 +129,7 @@
     <string name="tile_checking">Checking…</string>
     <string name="tile_unknown">Open app</string>
     <string name="tile_title">Quick Settings</string>
-    <string name="tile_text">Switch from the notification shade, without opening Stay 5G first.</string>
+    <string name="tile_text">Switch from the notification shade. It needs Shizuku to be running. Otherwise, the tile only opens Stay 5G.</string>
     <string name="tile_add">Add tile</string>
 
     <!-- About -->

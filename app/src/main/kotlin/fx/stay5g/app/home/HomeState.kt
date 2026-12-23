@@ -18,6 +18,8 @@ data class HomeState(
     val showCallWarning: Boolean = false,
     val sims: List<Sim> = emptyList(),
     val slot: Int = 0,
+    /** Another SIM that is, or may still be, on 5G only. */
+    val alsoOn: Sim? = null,
     val needsPhonePermission: Boolean = false,
     /** The phone's own battery rule leaves out 5G. */
     val blocked5g: Boolean = false,

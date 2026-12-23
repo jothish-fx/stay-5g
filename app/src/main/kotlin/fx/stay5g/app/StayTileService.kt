@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -44,14 +45,18 @@ class StayTileService : TileService() {
         val (tileState, words) = tileFor(state)
         tile.state = tileState
         tile.subtitle = getString(words)
+        // With two SIMs, a tap must not leave you guessing which one it changes.
+        val sim = state.sims.find { it.slot == state.slot }?.name.takeIf { state.sims.size > 1 }
+        tile.label = if (sim.isNullOrBlank()) getString(R.string.app_name) else sim
         tile.updateTile()
     }
 
     @Suppress("DEPRECATION")
     @SuppressLint("StartActivityAndCollapseDeprecated") // Its replacement needs Android 14.
     private fun openApp() {
-        // The launcher's own intent brings an open app forward as it was.
-        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
+        // Brings an open app forward and tells it, so that it goes to Home.
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
         } else {

@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,13 +75,16 @@ import fx.stay5g.designsystem.R as DesignR
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    state: HomeState,
+    latest: HomeState,
     onAction: (HomeAction) -> Unit,
     onAskPermission: () -> Unit,
     onSetup: () -> Unit,
     onSpeed: () -> Unit,
     onAbout: () -> Unit,
 ) {
+    // The phone can leave 5G again before the message about it is gone.
+    val on4g = latest.connection == Connection.FourG || latest.connection == Connection.FiveGWith4g
+    val state = if (on4g && latest.notice == Notice.Confirmed) latest.copy(notice = null) else latest
     var sheet by rememberSaveable { mutableStateOf<ModeChoice?>(null) }
     ResultHaptics(state)
 
@@ -274,6 +278,9 @@ private fun Results(
     }
     AnimatedVisibility(state.showCallWarning, enter = enter, exit = exit) {
         CautionNote(stringResource(if (state.callsOver5g == false) R.string.call_warning_off else R.string.call_warning))
+    }
+    state.alsoOn?.let { sim ->
+        CautionNote(stringResource(R.string.call_warning_other, sim.name.ifBlank { stringResource(R.string.sim_number, sim.slot + 1) }))
     }
 }
 

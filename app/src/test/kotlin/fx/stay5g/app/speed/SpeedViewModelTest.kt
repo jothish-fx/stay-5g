@@ -104,15 +104,57 @@ class SpeedViewModelTest {
         assertEquals(mapOf(Side.With4g to mbps(80, 20), Side.Standalone5g to mbps(300, 30)), again.state.value.results)
     }
 
-    @Test fun `a new measurement replaces the old one, even when it is slower`() = test {
+    @Test fun `slower traffic later doesn't replace a result`() = test {
         val model = open()
         model.start()
         run(80, 20)
         model.stop()
         go(0, 0)
         model.start()
-        run(40, 10)
-        assertEquals(mbps(40, 10), model.state.value.results[Side.With4g])
+        go(2, 0)
+        go(0, 2)
+        go(90, 1)
+        assertEquals(mbps(90, 20), model.state.value.results[Side.With4g])
+    }
+
+    @Test fun `a short trip to 4G doesn't lose the result on 5G`() = test {
+        phone.connections.value = Connection.Standalone5g
+        val model = open()
+        model.start()
+        go(400, 1)
+        phone.connections.value = Connection.FourG
+        go(0, 0)
+        phone.connections.value = Connection.Standalone5g
+        go(50, 1)
+        assertEquals(mbps(400, 0), model.state.value.results[Side.Standalone5g])
+    }
+
+    @Test fun `next to no upload is no result`() = test {
+        val model = open()
+        model.start()
+        go(80, 1)
+        go(0, 0)
+        up += 0.5
+        go(0, 0)
+        assertEquals(mbps(80, 0), model.state.value.results[Side.With4g])
+    }
+
+    @Test fun `results can be cleared, for this SIM`() = test {
+        val model = open()
+        model.start()
+        run(80, 20)
+        model.stop()
+        phone.usesDataOf = 1
+        model.start()
+        run(30, 5)
+        model.stop()
+        model.clear()
+        assertTrue(model.state.value.results.isEmpty())
+        model.look()
+        assertTrue(model.state.value.results.isEmpty())
+        phone.usesDataOf = 0
+        model.look()
+        assertEquals(mapOf(Side.With4g to mbps(80, 20)), model.state.value.results)
     }
 
     @Test fun `next to no traffic is no measurement`() = test {

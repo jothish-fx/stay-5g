@@ -215,4 +215,20 @@ class HomeScreenTest {
         state = state.copy(connection = Connection.FourG)
         compose.onNodeWithText("weak", substring = true).assertDoesNotExist()
     }
+
+    @Test fun `the other SIM on 5G only is named`() {
+        show(HomeState(Connection.FourG, Route.OneTap, held = false, alsoOn = Sim(0, "Jio")))
+        compose.onNodeWithText("Jio", substring = true).assertExists()
+    }
+
+    @Test fun `on 5G only isn't claimed while the phone is on 4G`() {
+        show(HomeState(Connection.FourG, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true))
+        compose.onNodeWithText("Your phone is on 5G only.", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("5G only didn’t take effect.", substring = true).assertExists()
+    }
+
+    @Test fun `the result says that nothing switches back later`() {
+        show(HomeState(Connection.Standalone5g, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true))
+        compose.onNodeWithText("won’t switch back by itself", substring = true).assertExists()
+    }
 }

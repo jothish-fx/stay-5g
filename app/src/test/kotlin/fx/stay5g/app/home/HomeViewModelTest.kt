@@ -661,4 +661,86 @@ class HomeViewModelTest {
         phone.weak.value = false
         assertFalse(model.state.value.weak5g)
     }
+
+    @Test fun `the tile opens the app when switching back didn't work`() = test {
+        phone.mode = NetworkTypes.FiveGOnly
+        phone.automaticResult = SwitchResult.Retrying
+        val model = open()
+        assertTrue(model.toggle())
+        assertEquals(Notice.Retrying, model.state.value.notice)
+    }
+
+    @Test fun `starts with the SIM that has mobile data, until the person picks one`() = test {
+        phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        phone.usesDataOf = 1
+        val model = open()
+        assertEquals(1, model.state.value.slot)
+        model.onAction(PickSim(0))
+        model.onAction(Returned)
+        assertEquals(0, model.state.value.slot)
+    }
+
+    @Test fun `keeps the SIM it switched, wherever mobile data goes next`() = test {
+        phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        phone.usesDataOf = 1
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.finishCheck(SwitchResult.Confirmed)
+        phone.usesDataOf = 0
+        model.onAction(Returned)
+        assertEquals(1, model.state.value.slot)
+    }
+
+    @Test fun `a picked SIM that is gone for a while is used again when it's back`() = test {
+        store.setSlot(1)
+        val model = open()
+        assertEquals(0, model.state.value.slot)
+        phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        model.onAction(Returned)
+        assertEquals(1, model.state.value.slot)
+    }
+
+    @Test fun `the other SIM on 5G only isn't forgotten`() = test {
+        phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        phone.modes[0] = NetworkTypes.FiveGOnly
+        val model = open()
+        assertNull(model.state.value.alsoOn)
+        model.onAction(PickSim(1))
+        assertEquals(Sim(0, "Jio"), model.state.value.alsoOn)
+        assertFalse(model.state.value.showCallWarning)
+        phone.modes.clear()
+        model.onAction(Returned)
+        assertNull(model.state.value.alsoOn)
+    }
+
+    @Test fun `the other SIM is remembered without Shizuku too`() = test {
+        phone.shizuku.value = ShizukuState.NotRunning
+        phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        store.setMayBeOn(0, true)
+        store.setSlot(1)
+        assertEquals(Sim(0, "Jio"), open().state.value.alsoOn)
+    }
+
+    @Test fun `coming back during a switch to automatic doesn't take its steps for the result`() = test {
+        phone.mode = NetworkTypes.FiveGOnly
+        val model = open()
+        val slow = CompletableDeferred<Unit>().also { phone.slowAutomatic = it }
+        phone.automaticResult = SwitchResult.Retrying
+        model.onAction(Automatic)
+        model.onAction(Returned)
+        assertTrue(model.state.value.showCallWarning)
+        assertTrue(store.mayBeOn(0))
+        slow.complete(Unit)
+        assertEquals(Notice.Retrying, model.state.value.notice)
+    }
+
+    @Test fun `a call leaves the battery saver's block alone`() = test {
+        phone.blocks5g = true
+        phone.inCall = true
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.finishCheck(SwitchResult.InCall)
+        assertTrue(phone.blocks5g)
+        assertTrue(model.state.value.blocked5g)
+    }
 }

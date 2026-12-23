@@ -18,7 +18,8 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
     override suspend fun load(slot: Int) = read(goBackTo(slot))?.let(::NetworkTypes)
     override suspend fun save(slot: Int, types: NetworkTypes) = write { it[goBackTo(slot)] = types.mask }
 
-    suspend fun slot(): Int = read(SLOT) ?: 0
+    /** The SIM to switch. Null until the person picked or switched one. */
+    suspend fun slot(): Int? = read(SLOT)
     suspend fun setSlot(slot: Int) = write { it[SLOT] = slot }
 
     /** Whether a switch to 5G only was started but never confirmed. */
@@ -35,6 +36,9 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
     suspend fun setSpeed(slot: Int, side: Side, speed: Speed) = write {
         it[speedKey(slot, side, "down")] = speed.down
         it[speedKey(slot, side, "up")] = speed.up
+    }
+    suspend fun clearSpeeds(slot: Int) = write {
+        for (side in Side.entries) for (way in listOf("down", "up")) it.remove(speedKey(slot, side, way))
     }
 
     private suspend fun <T> read(key: Preferences.Key<T>): T? = data.data.first()[key]

@@ -2,7 +2,7 @@ Stay 5G keeps your phone on 5G only, and tells you whether it really worked.
 
 <b>Two ways to switch</b>
 • Through your phone's hidden network screen. Stay 5G opens it, and a small window shows the steps on top of it.
-• With one tap, using Shizuku (Android 12 and later). If 5G doesn't work where you are, your phone switches back by itself.
+• With one tap, using Shizuku (Android 12 and later). If 5G isn't there when you switch, your phone switches back by itself.
 
 <b>More</b>
 • A Quick Settings tile (with Shizuku).
@@ -11,7 +11,7 @@ Stay 5G keeps your phone on 5G only, and tells you whether it really worked.
 • Compare your speed on standalone 5G and with 4G.
 
 <b>Know this first</b>
-On 5G only, calls may not work, including emergency calls. You need a carrier with standalone 5G. Not every phone or carrier allows 5G only.
+On 5G only, calls may not work, including emergency calls. If you lose 5G later, you have no mobile service until you switch back yourself. You need a carrier with standalone 5G. Not every phone or carrier allows 5G only.
 
 <b>Private</b>
 No ads, no accounts, no tracking and no internet access.

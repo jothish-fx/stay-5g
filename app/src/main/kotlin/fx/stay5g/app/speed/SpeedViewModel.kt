@@ -76,6 +76,14 @@ class SpeedViewModel(private val phone: Phone, private val store: Store, private
         }
     }
 
+    /** Forgets the results of the SIM that has mobile data now. */
+    fun clear() {
+        viewModelScope.launch {
+            store.clearSpeeds(phone.dataSlot())
+            look()
+        }
+    }
+
     fun stop() = stop(cannotFloat = false)
 
     fun stop(cannotFloat: Boolean) {
@@ -85,7 +93,8 @@ class SpeedViewModel(private val phone: Phone, private val store: Store, private
     }
 
     private suspend fun measure(slot: Int, side: Side?) {
-        var best = Speed()
+        // The fastest moment counts, however many tests it takes. So background traffic can't replace a real result.
+        var best = side?.let { store.speed(slot, it) } ?: Speed()
         val samples = ArrayDeque<Traffic>()
         while (true) {
             samples += traffic()
@@ -95,13 +104,14 @@ class SpeedViewModel(private val phone: Phone, private val store: Store, private
                 val onWifi = now.down < LEAST && bitsPerSecond(samples.first(), samples.last()) { it.allDown } >= LEAST
                 _state.update { it.copy(now = now, onWifi = onWifi) }
                 // A download also sends a little back, to confirm what arrived. That says nothing about the upload speed.
-                val up = if (now.up > now.down) now.up else 0
-                val better = Speed(maxOf(best.down, now.down), maxOf(best.up, up))
-                if (side != null && better != best && better.down >= LEAST) {
+                val up = now.up.takeIf { it >= LEAST && it > now.down } ?: 0
+                val down = now.down.takeIf { it >= LEAST } ?: 0
+                val better = Speed(maxOf(best.down, down), maxOf(best.up, up))
+                if (side != null && better != best) {
+                    best = better
                     _state.update { it.copy(results = it.results + (side to better)) }
                     store.setSpeed(slot, side, better)
                 }
-                best = better
             }
             delay(1.seconds)
         }
