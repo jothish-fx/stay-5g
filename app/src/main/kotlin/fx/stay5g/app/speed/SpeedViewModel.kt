@@ -30,17 +30,24 @@ enum class Side { Standalone5g, With4g }
 data class SpeedState(
     val measuring: Boolean = false,
     val now: Speed = Speed(),
+    /** Data flows, but not over mobile, so there is nothing to measure. */
+    val onWifi: Boolean = false,
     val results: Map<Side, Speed> = emptyMap(),
     val needsPhonePermission: Boolean = false,
     /** The phone didn't let the app float over the speed test. */
     val cannotFloat: Boolean = false,
 )
 
-/** Bytes that went over mobile since the phone started, at a moment in milliseconds. */
-class Traffic(val down: Long, val up: Long, val at: Long)
+/** Bytes that went over mobile since the phone started, at a moment in milliseconds. [allDown] includes Wi-Fi. */
+class Traffic(val down: Long, val up: Long, val allDown: Long, val at: Long)
 
 /** The phone counts this for every app together, and any app may read it. */
-fun mobileTraffic() = Traffic(TrafficStats.getMobileRxBytes(), TrafficStats.getMobileTxBytes(), SystemClock.elapsedRealtime())
+fun mobileTraffic() = Traffic(
+    TrafficStats.getMobileRxBytes(),
+    TrafficStats.getMobileTxBytes(),
+    TrafficStats.getTotalRxBytes(),
+    SystemClock.elapsedRealtime(),
+)
 
 /**
  * Measures how fast mobile data goes while the person runs a speed test of their choice in another app.
@@ -62,7 +69,7 @@ class SpeedViewModel(private val phone: Phone, private val store: Store, private
 
     fun start() {
         measuring?.cancel()
-        _state.update { it.copy(measuring = true, now = Speed(), cannotFloat = false) }
+        _state.update { it.copy(measuring = true, now = Speed(), onWifi = false, cannotFloat = false) }
         measuring = viewModelScope.launch {
             val slot = phone.dataSlot()
             phone.connection(slot).map(::sideOf).distinctUntilChanged().collectLatest { side -> measure(slot, side) }
@@ -85,7 +92,8 @@ class SpeedViewModel(private val phone: Phone, private val store: Store, private
             if (samples.size > WINDOW) {
                 samples.removeFirst()
                 val now = speedBetween(samples.first(), samples.last())
-                _state.update { it.copy(now = now) }
+                val onWifi = now.down < LEAST && bitsPerSecond(samples.first(), samples.last()) { it.allDown } >= LEAST
+                _state.update { it.copy(now = now, onWifi = onWifi) }
                 // A download also sends a little back, to confirm what arrived. That says nothing about the upload speed.
                 val up = if (now.up > now.down) now.up else 0
                 val better = Speed(maxOf(best.down, now.down), maxOf(best.up, up))
@@ -99,10 +107,11 @@ class SpeedViewModel(private val phone: Phone, private val store: Store, private
         }
     }
 
-    private fun speedBetween(first: Traffic, last: Traffic): Speed {
-        val milliseconds = (last.at - first.at).coerceAtLeast(1)
-        return Speed((last.down - first.down) * 8_000 / milliseconds, (last.up - first.up) * 8_000 / milliseconds)
-    }
+    private fun speedBetween(first: Traffic, last: Traffic) =
+        Speed(bitsPerSecond(first, last) { it.down }, bitsPerSecond(first, last) { it.up })
+
+    private fun bitsPerSecond(first: Traffic, last: Traffic, bytes: (Traffic) -> Long) =
+        (bytes(last) - bytes(first)) * 8_000 / (last.at - first.at).coerceAtLeast(1)
 
     private companion object {
         /** Seconds in one reading. Newer phones refresh the counts only once a second, so shorter ones would jump. */

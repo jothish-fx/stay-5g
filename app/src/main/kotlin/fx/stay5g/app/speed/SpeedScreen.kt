@@ -40,7 +40,7 @@ fun SpeedScreen(state: SpeedState, onStart: () -> Unit, onStop: () -> Unit, onAs
         if (state.cannotFloat) Text(stringResource(R.string.speed_cannot_float), style = MaterialTheme.typography.bodyLarge)
         when {
             state.measuring -> {
-                Text(speedWords(state.now), style = MaterialTheme.typography.headlineSmallEmphasized)
+                Text(speedWords(state), style = MaterialTheme.typography.headlineSmallEmphasized)
                 FilledTonalButton(onStop, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.speed_stop)) }
             }
             state.needsPhonePermission -> {
@@ -78,7 +78,7 @@ private fun Comparison(@StringRes title: Int, results: Map<Side, Speed>, of: (Sp
 @Composable
 fun FloatingSpeed(state: SpeedState) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.primaryContainer) {
     Text(
-        speedWords(state.now),
+        speedWords(state),
         Modifier.padding(Space.small).wrapContentHeight(),
         autoSize = TextAutoSize.StepBased(minFontSize = 4.sp, maxFontSize = 24.sp),
         lineHeight = 1.4.em,
@@ -87,7 +87,9 @@ fun FloatingSpeed(state: SpeedState) = Surface(Modifier.fillMaxSize(), color = M
 }
 
 @Composable
-private fun speedWords(speed: Speed) = stringResource(R.string.speed_now, megabits(speed.down), megabits(speed.up))
+private fun speedWords(state: SpeedState) =
+    if (state.onWifi) stringResource(R.string.speed_on_wifi)
+    else stringResource(R.string.speed_now, megabits(state.now.down), megabits(state.now.up))
 
 /** One decimal, but only where it says something. */
 internal fun megabits(bits: Long): String {

@@ -10,7 +10,7 @@ Keeps your phone on 5G, and tells you honestly whether it worked. No root, no ad
 - **One tap, with [Shizuku](https://github.com/RikkaApps/Shizuku):** switches for you on Android 12 and later. A timer inside the phone switches back by itself unless 5G lasts for a few seconds, within about 30 seconds of switching.
 - **Calls over 5G (VoNR), with Shizuku:** shows whether it's on and turns it on or off, even on phones that hide the setting. It needs a network that supports it, and Android 13 or later.
 - **Quick Settings tile, with Shizuku:** switches from the notification shade. Without Shizuku, it opens the app.
-- **Compare speed:** run any speed test in your browser, and Stay 5G measures your mobile data and keeps the result for standalone 5G and for 4G. The app itself has no internet access.
+- **Compare speed:** run any speed test in your browser, and Stay 5G measures your mobile data and keeps the fastest moment for standalone 5G and for 4G. The app itself has no internet access.
 
 On 5G only, calls may not work, including emergency calls. It needs a carrier with standalone 5G.
 

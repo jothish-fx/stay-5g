@@ -111,6 +111,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
                 "weak" to home(oneTap.copy(Connection.Standalone5g, held = true, showCallWarning = true, weak5g = true, callsOver5g = true)),
                 "speed-empty" to { SpeedScreen(SpeedState(needsPhonePermission = true, cannotFloat = true), {}, {}, {}, {}) },
                 "speed-measuring" to { SpeedScreen(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000), results = mapOf(Side.Standalone5g to Speed(412_000_000))), {}, {}, {}, {}) },
+                "speed-wifi" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingSpeed(SpeedState(measuring = true, onWifi = true)) } },
                 "no-way-to-switch" to home(HomeState(Connection.FourG, canSetUpOneTap = false, notice = Notice.NoHiddenScreen)),
             ) + Notice.entries.associate { "notice-$it" to home(oneTap.copy(notice = it)) } +
                 ShizukuState.entries.associate { "setup-$it" to { SetupScreen(it, {}, {}) } }

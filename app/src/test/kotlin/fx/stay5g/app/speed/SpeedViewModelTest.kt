@@ -38,6 +38,7 @@ class SpeedViewModelTest {
     private var downRate = 0
     private var upRate = 0
     private var since = 0L
+    private var wifi = false
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -56,7 +57,8 @@ class SpeedViewModelTest {
         down += downRate * (currentTime - since) / 1000.0
         up += upRate * (currentTime - since) / 1000.0
         since = currentTime
-        return Traffic((down * 1_000_000 / 8).toLong(), (up * 1_000_000 / 8).toLong(), currentTime)
+        val bytes = (down * 1_000_000 / 8).toLong()
+        return if (wifi) Traffic(0, 0, bytes, currentTime) else Traffic(bytes, (up * 1_000_000 / 8).toLong(), bytes, currentTime)
     }
 
     private fun TestScope.go(down: Int, up: Int, seconds: Int = 5) {
@@ -154,6 +156,24 @@ class SpeedViewModelTest {
         model.stop()
         run(80, 20)
         assertTrue(model.state.value.results.isEmpty())
+    }
+
+    @Test fun `says when the test runs over Wi-Fi`() = test {
+        wifi = true
+        val model = open()
+        model.start()
+        go(230, 5)
+        assertTrue(model.state.value.onWifi)
+        assertTrue(model.state.value.results.isEmpty())
+    }
+
+    @Test fun `a test over mobile isn't on Wi-Fi`() = test {
+        val model = open()
+        model.start()
+        go(230, 5)
+        assertFalse(model.state.value.onWifi)
+        go(0, 0)
+        assertFalse(model.state.value.onWifi)
     }
 
     @Test fun `what a download sends back is no upload`() = test {

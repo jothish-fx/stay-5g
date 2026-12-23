@@ -106,7 +106,7 @@
 
     <!-- Speed comparison -->
     <string name="speed_title">Compare speed</string>
-    <string name="speed_intro">Run a speed test in your browser. Stay 5G floats over it, measures your mobile data and keeps the result for each connection.</string>
+    <string name="speed_intro">Run a speed test in your browser. Stay 5G floats over it, measures your mobile data and keeps the fastest moment for each connection. That can be a bit above the test’s own result.</string>
     <string name="speed_download">Download</string>
     <string name="speed_upload">Upload</string>
     <string name="speed_standalone">On standalone 5G</string>
@@ -117,6 +117,7 @@
     <string name="speed_start">Open a speed test</string>
     <string name="speed_stop">Stop measuring</string>
     <string name="speed_now">Down %1$s Mbps\nUp %2$s Mbps</string>
+    <string name="speed_on_wifi">This is Wi-Fi.\nTurn it off first.</string>
     <string name="speed_permission">Allow phone access first, so we know which connection you measured.</string>
     <string name="speed_cannot_float">Your phone didn’t let Stay 5G float over the test. Allow picture-in-picture for it in your phone’s settings, then try again.</string>
 
