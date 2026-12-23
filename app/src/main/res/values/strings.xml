@@ -96,7 +96,7 @@
     <string name="helper">Tap helper</string>
     <string name="helper_text">Makes the choices on your phone’s network screen for you. No Wi-Fi, computer or other app needed, even after a restart. Your phone has to be unlocked, and you’ll see that screen for a few seconds.</string>
     <string name="helper_privacy">It’s an accessibility service, so Android will show a warning. It acts only when you switch, and only on that screen. The screen also shows your number and IMEI, which Stay 5G doesn’t save or send. Some banking apps may not run while it’s on.</string>
-    <string name="helper_blocked">Can’t turn it on? Open App info, tap the three dots and choose “Allow restricted settings”. If Android’s Advanced Protection is on, it stays blocked.</string>
+    <string name="helper_blocked">Look for “Stay 5G tap helper”. On Samsung phones it’s under “Installed apps”. Leave its shortcut off, because using it turns the helper off. Can’t turn it on? Open App info, tap the three dots and choose “Allow restricted settings”. If Android’s Advanced Protection is on, it stays blocked.</string>
     <string name="helper_turn_on">Turn on</string>
     <string name="helper_turn_off">Turn off</string>
     <string name="app_info">App info</string>
