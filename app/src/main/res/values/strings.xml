@@ -100,8 +100,15 @@
     <string name="setup_allow_more">Stay 5G uses this access only to read and change which networks your phone may use, and whether calls may use 5G.</string>
     <string name="allow">Allow</string>
     <string name="setup_ready">One-tap is ready</string>
-    <string name="setup_ready_more">Switch from the home screen, any time.</string>
+    <string name="setup_ready_more">Switch from the home screen, any time, or from a tile in Quick Settings.</string>
     <string name="step_done">Done</string>
+
+    <!-- Quick Settings tile. Very little room. -->
+    <string name="tile_checking">Checking…</string>
+    <string name="tile_unknown">Open app</string>
+    <string name="tile_title">Quick Settings</string>
+    <string name="tile_text">Switch from the notification shade, without opening Stay 5G first.</string>
+    <string name="tile_add">Add tile</string>
 
     <!-- About -->
     <string name="version">Version %1$s</string>

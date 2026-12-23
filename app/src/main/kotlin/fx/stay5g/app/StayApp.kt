@@ -27,7 +27,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -38,7 +37,6 @@ import fx.stay5g.app.about.LicenceScreen
 import fx.stay5g.app.home.FloatingSteps
 import fx.stay5g.app.home.HomeAction
 import fx.stay5g.app.home.HomeScreen
-import fx.stay5g.app.home.HomeViewModel
 import fx.stay5g.app.setup.SetupScreen
 import kotlinx.serialization.Serializable
 
@@ -49,7 +47,7 @@ import kotlinx.serialization.Serializable
 
 @Composable
 fun StayApp(app: StayApplication) {
-    val home = viewModel(viewModelStoreOwner = app) { HomeViewModel(app.phone, app.store) }
+    val home = app.home
     val backStack = rememberNavBackStack(Home)
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     // A second tap during the transition must not open the screen twice.

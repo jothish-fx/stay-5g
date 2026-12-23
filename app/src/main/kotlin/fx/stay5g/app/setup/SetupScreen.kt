@@ -29,6 +29,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import fx.stay5g.app.Page
 import fx.stay5g.app.R
+import fx.stay5g.app.canOfferTile
+import fx.stay5g.app.offerTile
 import fx.stay5g.app.openLink
 import fx.stay5g.designsystem.Space
 import fx.stay5g.designsystem.StayTheme
@@ -70,6 +72,9 @@ fun SetupScreen(state: ShizukuState, onAllow: () -> Unit, onBack: () -> Unit) =
                 )
                 Text(stringResource(R.string.setup_ready_more), style = MaterialTheme.typography.bodyLarge)
             }
+        }
+        if (state == ShizukuState.Ready && canOfferTile) {
+            Button(context::offerTile, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.tile_add)) }
         }
     }
 

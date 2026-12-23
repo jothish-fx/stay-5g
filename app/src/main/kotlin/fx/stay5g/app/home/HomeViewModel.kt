@@ -79,6 +79,23 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         }
     }
 
+    /**
+     * For the Quick Settings tile. Switches to the other mode, after reading which one the phone has now.
+     *
+     * True when the app should open: to show the check, which needs the app in front, or what is missing.
+     */
+    suspend fun toggle(): Boolean {
+        look()
+        looking?.join()
+        val now = current.value
+        if (now.checking || now.held == true) {
+            switch(on = false)
+            return false
+        }
+        if (now.held == false) switch(on = true)
+        return true
+    }
+
     private fun switch(on: Boolean) {
         // Without it, the SIM's slot is only a guess.
         if (!phone.canRead()) {

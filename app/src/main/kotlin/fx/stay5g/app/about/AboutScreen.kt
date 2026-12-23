@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import fx.stay5g.app.Page
 import fx.stay5g.app.R
+import fx.stay5g.app.canOfferTile
+import fx.stay5g.app.offerTile
 import fx.stay5g.designsystem.Space
 import fx.stay5g.designsystem.StayTheme
 
@@ -33,6 +35,10 @@ fun AboutScreen(onLicence: (Licence) -> Unit, onBack: () -> Unit) = Page(stringR
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     Text(stringResource(R.string.version, version), style = MaterialTheme.typography.titleMedium)
+    if (canOfferTile) {
+        Section(R.string.tile_title, R.string.tile_text)
+        FilledTonalButton(context::offerTile, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.tile_add)) }
+    }
     Section(R.string.privacy, R.string.privacy_text)
     Section(R.string.open_source, R.string.open_source_text)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.small)) {

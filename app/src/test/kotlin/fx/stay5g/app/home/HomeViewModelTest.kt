@@ -611,4 +611,45 @@ class HomeViewModelTest {
         phone.shizuku.value = ShizukuState.Unsupported
         assertFalse(open().state.value.canSetUpOneTap)
     }
+
+    @Test fun `the tile turns 5G only on and opens the app to show the check`() = test {
+        val model = open()
+        assertTrue(model.toggle())
+        assertTrue(model.state.value.checking)
+        phone.finishCheck(SwitchResult.Confirmed)
+        assertEquals(true, model.state.value.held)
+    }
+
+    @Test fun `the tile goes back to automatic without opening the app`() = test {
+        phone.mode = NetworkTypes.FiveGOnly
+        val model = open()
+        assertFalse(model.toggle())
+        assertEquals(false, model.state.value.held)
+    }
+
+    @Test fun `the tile stops a check`() = test {
+        val model = open()
+        model.toggle()
+        assertFalse(model.toggle())
+        assertFalse(model.state.value.checking)
+        assertEquals(false, model.state.value.held)
+    }
+
+    @Test fun `the tile acts on the mode the phone has now, not the one it had`() = test {
+        val model = open()
+        phone.mode = NetworkTypes.FiveGOnly
+        assertFalse(model.toggle())
+        assertEquals(NetworkTypes.Everything, phone.mode)
+    }
+
+    @Test fun `the tile only opens the app when it can't read the mode`() = test {
+        phone.shizuku.value = ShizukuState.NotRunning
+        val model = open()
+        assertTrue(model.toggle())
+        phone.shizuku.value = ShizukuState.Ready
+        phone.allowed = false
+        assertTrue(model.toggle())
+        assertEquals(NetworkTypes.Everything, phone.mode)
+        assertNull(model.state.value.notice)
+    }
 }
