@@ -1,5 +1,8 @@
 package fx.stay5g.app.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsOff
@@ -55,8 +58,14 @@ class HomeScreenTest {
     }
 
     @Test fun `going back to automatic isn't called a failure`() {
-        show(HomeState(Connection.FiveGWith4g, showCallWarning = true, notice = Notice.ConfirmAutomatic))
-        compose.onNodeWithText("take effect", substring = true).assertDoesNotExist()
+        var notice by mutableStateOf(Notice.ConfirmAutomatic)
+        compose.setContent {
+            StayTheme { HomeScreen(HomeState(Connection.FourG, showCallWarning = true, notice = notice), {}, {}, {}, {}) }
+        }
+        listOf(Notice.ConfirmAutomatic, Notice.Retrying, Notice.Unfinished).forEach {
+            notice = it
+            compose.onNodeWithText("take effect", substring = true).assertDoesNotExist()
+        }
     }
 
     @Test fun `asks whether 4G was turned back on`() {

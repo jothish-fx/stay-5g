@@ -172,8 +172,8 @@ private fun Status(state: HomeState, shape: Dp, onAskPermission: () -> Unit) {
         val more = when {
             state.checking -> R.string.checking_more
             state.needsPhonePermission -> R.string.unknown_permission
-            // The warning shows while 5G only is meant to be on. While the person is asked what they chose, it may not be.
-            state.showCallWarning && state.notice != Notice.Confirm5gOnly && state.notice != Notice.ConfirmAutomatic && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) ->
+            // The warning shows while 5G only is meant to be on, but a notice can be about leaving it.
+            state.showCallWarning && state.notice == null && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) ->
                 R.string.not_in_effect
             else -> words.more
         }
