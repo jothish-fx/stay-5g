@@ -1,6 +1,9 @@
+@file:SuppressLint("InlinedApi") // Older phones never send these numbers.
+
 package fx.stay5g.network
 
 import android.annotation.SuppressLint
+import android.annotation.TargetApi
 import android.content.Context
 import android.os.Build
 import android.telephony.NetworkRegistrationInfo
@@ -14,7 +17,6 @@ import android.telephony.TelephonyManager
 import android.telephony.TelephonyManager.NETWORK_TYPE_LTE
 import android.telephony.TelephonyManager.NETWORK_TYPE_NR
 import android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN
-import android.annotation.TargetApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -92,6 +94,7 @@ class PhoneConnection(private val context: Context) {
             listenBeforeAndroid12(phone, changed)
         }
 
+    @SuppressLint("UseRequiresApi") // Not worth a library.
     @TargetApi(Build.VERSION_CODES.S)
     private class Callback(private val changed: (Int?) -> Unit) :
         TelephonyCallback(), TelephonyCallback.ServiceStateListener, TelephonyCallback.DisplayInfoListener {
@@ -105,6 +108,7 @@ class PhoneConnection(private val context: Context) {
             @Deprecated("Deprecated in Java")
             override fun onServiceStateChanged(state: ServiceState?) = changed(null)
 
+            @SuppressLint("NewApi") // Only called where it exists.
             @Deprecated("Deprecated in Java")
             override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) = changed(info.overrideNetworkType)
         }

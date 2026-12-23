@@ -9,6 +9,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -26,7 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w360dp-h700dp-xhdpi")
 class ComponentScreenshotTest {
     /** Animations are off, or the checking shape would turn forever. */
-    @get:Rule val compose = createComposeRule(object : MotionDurationScale { override val scaleFactor = 0f })
+    @get:Rule val compose = createComposeRule(ComposeUiTestConfig(effectContext = object : MotionDurationScale { override val scaleFactor = 0f }))
 
     private fun capture(name: String, content: @Composable () -> Unit) {
         compose.setContent {

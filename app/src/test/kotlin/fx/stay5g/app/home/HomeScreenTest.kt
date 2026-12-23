@@ -1,6 +1,7 @@
 package fx.stay5g.app.home
 
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsDisplayed
@@ -23,7 +24,7 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "w360dp-h800dp-xhdpi")
 class HomeScreenTest {
     /** Animations are off, or the checking shape would turn forever and the test would wait for it. */
-    @get:Rule val compose = createComposeRule(object : MotionDurationScale { override val scaleFactor = 0f })
+    @get:Rule val compose = createComposeRule(ComposeUiTestConfig(effectContext = object : MotionDurationScale { override val scaleFactor = 0f }))
     private val sent = mutableListOf<HomeAction>()
     private var asked = 0
     private var setups = 0

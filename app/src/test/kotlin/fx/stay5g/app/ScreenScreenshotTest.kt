@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -32,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenScreenshotTest(private val look: String, private val screen: String) {
 
     /** Animations are off, or the checking shape would turn forever. */
-    @get:Rule val compose = createComposeRule(object : MotionDurationScale { override val scaleFactor = 0f })
+    @get:Rule val compose = createComposeRule(ComposeUiTestConfig(effectContext = object : MotionDurationScale { override val scaleFactor = 0f }))
 
     @Test fun picture() {
         RuntimeEnvironment.setQualifiers(looks.getValue(look))
