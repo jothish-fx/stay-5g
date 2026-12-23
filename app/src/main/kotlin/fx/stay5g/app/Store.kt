@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import fx.stay5g.app.speed.Side
+import fx.stay5g.app.speed.Speed
 import fx.stay5g.network.NetworkTypes
 import fx.stay5g.network.RestoreStore
 import kotlinx.coroutines.flow.first
@@ -27,6 +29,14 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
     suspend fun mayBeOn(slot: Int): Boolean = read(mayBeOnKey(slot)) ?: false
     suspend fun setMayBeOn(slot: Int, on: Boolean) = write { it[mayBeOnKey(slot)] = on }
 
+    suspend fun speed(slot: Int, side: Side): Speed? = read(speedKey(slot, side, "down"))?.let {
+        Speed(it, read(speedKey(slot, side, "up")) ?: 0)
+    }
+    suspend fun setSpeed(slot: Int, side: Side, speed: Speed) = write {
+        it[speedKey(slot, side, "down")] = speed.down
+        it[speedKey(slot, side, "up")] = speed.up
+    }
+
     private suspend fun <T> read(key: Preferences.Key<T>): T? = data.data.first()[key]
     private suspend fun write(change: (MutablePreferences) -> Unit) { data.edit { change(it) } }
 
@@ -34,6 +44,7 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
         val SLOT = intPreferencesKey("slot")
         fun goBackTo(slot: Int) = longPreferencesKey("go_back_to_$slot")
         fun unconfirmedKey(slot: Int) = booleanPreferencesKey("unconfirmed_$slot")
+        fun speedKey(slot: Int, side: Side, way: String) = longPreferencesKey("speed_${slot}_${side}_$way")
         fun mayBeOnKey(slot: Int) = booleanPreferencesKey("may_be_on_$slot")
     }
 }

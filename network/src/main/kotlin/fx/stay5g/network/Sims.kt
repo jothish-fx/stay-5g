@@ -4,8 +4,10 @@ import android.Manifest.permission.READ_PHONE_STATE
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
+import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 
 /** A SIM or eSIM that is switched on. [slot] is what the phone's commands use, starting at 0. */
 data class Sim(val slot: Int, val name: String)
@@ -24,3 +26,11 @@ internal fun subscriptions(context: Context): List<SubscriptionInfo> =
 
 internal fun subscriptionId(context: Context, slot: Int): Int? =
     subscriptions(context).find { it.simSlotIndex == slot }?.subscriptionId
+
+/** The slot that mobile data goes through. The first one when there is no SIM. */
+fun dataSlot(): Int {
+    // Some phones move data to the other SIM for a while, such as during a call.
+    val active = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) SubscriptionManager.getActiveDataSubscriptionId() else INVALID_SUBSCRIPTION_ID
+    val id = if (active != INVALID_SUBSCRIPTION_ID) active else SubscriptionManager.getDefaultDataSubscriptionId()
+    return SubscriptionManager.getSlotIndex(id).coerceAtLeast(0)
+}

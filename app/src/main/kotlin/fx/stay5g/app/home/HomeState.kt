@@ -23,6 +23,8 @@ data class HomeState(
     val blocked5g: Boolean = false,
     /** Whether calls may use 5G. Null when it can't be read. */
     val callsOver5g: Boolean? = null,
+    /** The 5G signal is there, but only just. */
+    val weak5g: Boolean = false,
     /** The steps to keep in a small window over the hidden screen. */
     val floating: ModeChoice? = null,
 )

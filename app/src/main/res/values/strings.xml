@@ -11,6 +11,7 @@
     <string name="short_unknown">\?</string>
     <string name="standalone_5g">On standalone 5G</string>
     <string name="standalone_5g_more">Your phone isn’t using 4G at all.</string>
+    <string name="weak_5g">The 5G signal is weak here, so calls and data may drop.</string>
     <string name="five_g_with_4g">On 5G with 4G</string>
     <string name="five_g_with_4g_more">Your phone still depends on 4G here.</string>
     <string name="four_g">On 4G</string>
@@ -103,6 +104,22 @@
     <string name="setup_ready_more">Switch from the home screen, any time, or from a tile in Quick Settings.</string>
     <string name="step_done">Done</string>
 
+    <!-- Speed comparison -->
+    <string name="speed_title">Compare speed</string>
+    <string name="speed_intro">Run a speed test in your browser. Stay 5G floats over it, measures your mobile data and keeps the result for each connection.</string>
+    <string name="speed_download">Download</string>
+    <string name="speed_upload">Upload</string>
+    <string name="speed_standalone">On standalone 5G</string>
+    <string name="speed_with_4g">With 4G</string>
+    <string name="speed_none">Not measured yet</string>
+    <string name="mbps">%1$s Mbps</string>
+    <string name="speed_before">Turn off Wi-Fi first. A test can use several hundred MB. This opens fast.com, but any speed test works.</string>
+    <string name="speed_start">Open a speed test</string>
+    <string name="speed_stop">Stop measuring</string>
+    <string name="speed_now">Down %1$s Mbps\nUp %2$s Mbps</string>
+    <string name="speed_permission">Allow phone access first, so we know which connection you measured.</string>
+    <string name="speed_cannot_float">Your phone didn’t let Stay 5G float over the test. Allow picture-in-picture for it in your phone’s settings, then try again.</string>
+
     <!-- Quick Settings tile. Very little room. -->
     <string name="tile_checking">Checking…</string>
     <string name="tile_unknown">Open app</string>
@@ -114,6 +131,9 @@
     <string name="version">Version %1$s</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. It has no internet access, so nothing it reads can leave your phone.</string>
+    <string name="report">Report your phone</string>
+    <string name="report_text">Tell others what works on your phone. The report has your phone’s model and settings, never your number or SIM names. You see it before you share it.</string>
+    <string name="report_share">Share report</string>
     <string name="open_source">Open source</string>
     <string name="open_source_text">Stay 5G is free software under the GNU General Public License, version 3. It comes with no warranty.\n\nIt is built with Kotlin, Jetpack Compose, Material Icons and other AndroidX libraries (Apache License 2.0), and the Shizuku API (MIT License, © RikkaW).</string>
     <string name="gpl">GNU GPL v3</string>

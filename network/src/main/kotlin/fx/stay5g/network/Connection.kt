@@ -9,8 +9,11 @@ import android.os.Build
 import android.telephony.NetworkRegistrationInfo
 import android.telecom.TelecomManager
 import android.telephony.AccessNetworkConstants
+import android.telephony.CellInfo
+import android.telephony.CellSignalStrengthNr
 import android.telephony.PhoneStateListener
 import android.telephony.ServiceState
+import android.telephony.SignalStrength
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NONE
@@ -34,6 +37,9 @@ internal fun connectionFrom(registered: Boolean, dataType: Int, override: Int): 
     dataType == NETWORK_TYPE_UNKNOWN -> Connection.Unknown
     else -> Connection.Older
 }
+
+/** [level] goes from 0 to 4 and follows the carrier's own limits. It is also 0 when nothing was measured. */
+internal fun isWeak(level: Int, dbm: Int) = level <= 1 && dbm != CellInfo.UNAVAILABLE
 
 private val fiveGOverrides = setOf(
     TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA,
@@ -70,6 +76,30 @@ class PhoneConnection(private val context: Context) {
         }
         awaitClose(stop)
     }.conflate().distinctUntilChanged()
+
+    /** Whether standalone 5G is hanging by a thread. Always false before Android 12. */
+    fun weak5g(slot: Int): Flow<Boolean> = callbackFlow {
+        val phone = phone(slot)
+        if (phone == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            send(false)
+            awaitClose()
+            return@callbackFlow
+        }
+        // Android calls it straight away with the signal it has now.
+        val callback = SignalCallback { trySend(isWeak(it)) }
+        phone.registerTelephonyCallback(context.mainExecutor, callback)
+        awaitClose { phone.unregisterTelephonyCallback(callback) }
+    }.conflate().distinctUntilChanged()
+
+    private fun isWeak(signal: SignalStrength) =
+        signal.getCellSignalStrengths(CellSignalStrengthNr::class.java).any { isWeak(it.level, it.dbm) }
+
+    @SuppressLint("UseRequiresApi") // Not worth a library.
+    @TargetApi(Build.VERSION_CODES.S)
+    private class SignalCallback(private val changed: (SignalStrength) -> Unit) :
+        TelephonyCallback(), TelephonyCallback.SignalStrengthsListener {
+        override fun onSignalStrengthsChanged(signal: SignalStrength) = changed(signal)
+    }
 
     private fun phone(slot: Int): TelephonyManager? =
         subscriptions(context).find { it.simSlotIndex == slot }?.let {

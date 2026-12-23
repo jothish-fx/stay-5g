@@ -1,6 +1,7 @@
 package fx.stay5g.network
 
 import android.app.Application
+import android.telephony.CellInfo
 import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NONE
 import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED
 import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA
@@ -50,5 +51,10 @@ class ConnectionTest {
         }
         assertNull(phone.isOnStandalone5g(0))
         assertEquals(emptyList<Sim>(), activeSims(context))
+    }
+
+    @Test fun `a signal is weak only when the phone measured one`() {
+        assertEquals(listOf(true, true, false), listOf(0, 1, 2).map { isWeak(it, dbm = -112) })
+        assertEquals(false, isWeak(0, dbm = CellInfo.UNAVAILABLE))
     }
 }

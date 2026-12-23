@@ -36,8 +36,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     val state: StateFlow<HomeState> = current
         .map { it.slot to it.needsPhonePermission }
         .distinctUntilChanged()
-        .flatMapLatest { (slot) -> phone.connection(slot) }
-        .combine(current) { connection, state -> state.copy(connection = connection) }
+        .flatMapLatest { (slot) -> combine(phone.connection(slot), phone.weak5g(slot), ::Pair) }
+        .combine(current) { (connection, weak), state -> state.copy(connection = connection, weak5g = weak) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeState())
 
     init {

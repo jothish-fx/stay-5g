@@ -12,12 +12,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakePhone : Phone {
     override val shizuku = MutableStateFlow(ShizukuState.Ready)
     val connections = MutableStateFlow(Connection.FourG)
+    val weak = MutableStateFlow(false)
     var allowed = true
     var simList = listOf(Sim(0, "Jio"))
     var mode: NetworkTypes? = NetworkTypes.Everything
     var hasHiddenScreen = true
     var hiddenScreensOpened = 0
     var inCall = false
+    var usesDataOf = 0
     var timerRunning = false
     var automaticResult: SwitchResult? = null
     var blocks5g = false
@@ -35,8 +37,10 @@ class FakePhone : Phone {
     override fun canRead() = allowed
     override fun sims() = if (allowed) simList else emptyList()
     override fun connection(slot: Int) = connections
+    override fun weak5g(slot: Int) = weak
     override fun openHiddenScreen() = hasHiddenScreen.also { hiddenScreensOpened++ }
     override fun isInCall() = inCall
+    override fun dataSlot() = usesDataOf
     override fun refreshShizuku() = Unit
     override fun requestShizukuPermission() = Unit
 

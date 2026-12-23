@@ -652,4 +652,13 @@ class HomeViewModelTest {
         assertEquals(NetworkTypes.Everything, phone.mode)
         assertNull(model.state.value.notice)
     }
+
+    @Test fun `a weak 5G signal shows as it comes and goes`() = test {
+        val model = open()
+        assertFalse(model.state.value.weak5g)
+        phone.weak.value = true
+        assertTrue(model.state.value.weak5g)
+        phone.weak.value = false
+        assertFalse(model.state.value.weak5g)
+    }
 }

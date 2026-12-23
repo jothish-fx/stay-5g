@@ -34,7 +34,7 @@ class HomeScreenTest {
     private var setups = 0
 
     private fun show(state: HomeState) = compose.setContent {
-        StayTheme { HomeScreen(state, { sent += it }, onAskPermission = { asked++ }, onSetup = { setups++ }, onAbout = {}) }
+        StayTheme { HomeScreen(state, { sent += it }, onAskPermission = { asked++ }, onSetup = { setups++ }, onSpeed = {}, onAbout = {}) }
     }
 
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
@@ -55,7 +55,7 @@ class HomeScreenTest {
 
     @Test fun `calls over 5G says whether it's on and switches`() {
         var state by mutableStateOf(HomeState(route = Route.OneTap, held = true, callsOver5g = false))
-        compose.setContent { StayTheme { HomeScreen(state, { sent += it }, {}, {}, {}) } }
+        compose.setContent { StayTheme { HomeScreen(state, { sent += it }, {}, {}, {}, {}) } }
         compose.onNodeWithText("Calls over 5G").assertIsOff()
         compose.onNodeWithText("Off.", substring = true).assertExists()
         tap("Calls over 5G")
@@ -68,7 +68,7 @@ class HomeScreenTest {
 
     @Test fun `calls over 5G is hidden when it can't be read, and waits for a check`() {
         var state by mutableStateOf(HomeState(route = Route.OneTap, held = false))
-        compose.setContent { StayTheme { HomeScreen(state, {}, {}, {}, {}) } }
+        compose.setContent { StayTheme { HomeScreen(state, {}, {}, {}, {}, {}) } }
         compose.onNodeWithText("Calls over 5G").assertDoesNotExist()
         state = state.copy(callsOver5g = true, checking = true)
         compose.onNodeWithText("Calls over 5G").assertIsNotEnabled()
@@ -82,7 +82,7 @@ class HomeScreenTest {
     @Test fun `going back to automatic isn't called a failure`() {
         var notice by mutableStateOf(Notice.ConfirmAutomatic)
         compose.setContent {
-            StayTheme { HomeScreen(HomeState(Connection.FourG, showCallWarning = true, notice = notice), {}, {}, {}, {}) }
+            StayTheme { HomeScreen(HomeState(Connection.FourG, showCallWarning = true, notice = notice), {}, {}, {}, {}, {}) }
         }
         listOf(Notice.ConfirmAutomatic, Notice.Retrying, Notice.Unfinished).forEach {
             notice = it
@@ -184,7 +184,7 @@ class HomeScreenTest {
     @Test fun `no signal on 5G only points to the way back`() {
         var notice by mutableStateOf<Notice?>(null)
         compose.setContent {
-            StayTheme { HomeScreen(HomeState(Connection.NoService, Route.OneTap, held = true, showCallWarning = true, notice = notice), {}, {}, {}, {}) }
+            StayTheme { HomeScreen(HomeState(Connection.NoService, Route.OneTap, held = true, showCallWarning = true, notice = notice), {}, {}, {}, {}, {}) }
         }
         listOf(null, Notice.Confirmed).forEach {
             notice = it
@@ -206,5 +206,13 @@ class HomeScreenTest {
         show(HomeState(canSetUpOneTap = false, notice = Notice.NoHiddenScreen))
         compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
         compose.onNodeWithText("one-tap needs Android 12", substring = true).assertExists()
+    }
+
+    @Test fun `weak 5G is only mentioned on standalone 5G`() {
+        var state by mutableStateOf(HomeState(Connection.Standalone5g, weak5g = true))
+        compose.setContent { StayTheme { HomeScreen(state, {}, {}, {}, {}, {}) } }
+        compose.onNodeWithText("The 5G signal is weak here, so calls and data may drop.").assertExists()
+        state = state.copy(connection = Connection.FourG)
+        compose.onNodeWithText("weak", substring = true).assertDoesNotExist()
     }
 }

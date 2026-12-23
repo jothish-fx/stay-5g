@@ -46,6 +46,8 @@ class ComponentScreenshotTest {
         ModeControl(ModeChoice.FiveGOnly, "Automatic", "5G only", {})
         ModeControl(null, "Back to automatic", "Set 5G only", {})
         CautionNote("Calls may not work, including emergency calls.")
+        CompareBar("On standalone 5G", "412 Mbps", 1f, highlighted = true)
+        CompareBar("With 4G", "86 Mbps", .21f, highlighted = false)
     }
 
     @Test fun light() = everyComponent("components-light")

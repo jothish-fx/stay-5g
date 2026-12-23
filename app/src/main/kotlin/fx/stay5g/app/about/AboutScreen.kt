@@ -31,7 +31,7 @@ enum class Licence(val title: Int, @RawRes val text: Int) {
 }
 
 @Composable
-fun AboutScreen(onLicence: (Licence) -> Unit, onBack: () -> Unit) = Page(stringResource(R.string.about), onBack) {
+fun AboutScreen(onReport: (version: String) -> Unit, onLicence: (Licence) -> Unit, onBack: () -> Unit) = Page(stringResource(R.string.about), onBack) {
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     Text(stringResource(R.string.version, version), style = MaterialTheme.typography.titleMedium)
@@ -40,6 +40,8 @@ fun AboutScreen(onLicence: (Licence) -> Unit, onBack: () -> Unit) = Page(stringR
         FilledTonalButton(context::offerTile, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.tile_add)) }
     }
     Section(R.string.privacy, R.string.privacy_text)
+    Section(R.string.report, R.string.report_text)
+    FilledTonalButton({ onReport(version) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.report_share)) }
     Section(R.string.open_source, R.string.open_source_text)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
         Licence.entries.forEach { licence ->
@@ -71,4 +73,4 @@ fun LicenceScreen(licence: Licence, onBack: () -> Unit) = Page(stringResource(li
 
 @PreviewLightDark
 @Composable
-private fun AboutPreview() = StayTheme { AboutScreen({}, {}) }
+private fun AboutPreview() = StayTheme { AboutScreen({}, {}, {}) }

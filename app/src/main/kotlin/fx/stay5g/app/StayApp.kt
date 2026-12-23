@@ -34,25 +34,37 @@ import androidx.navigation3.ui.NavDisplay
 import fx.stay5g.app.about.AboutScreen
 import fx.stay5g.app.about.Licence
 import fx.stay5g.app.about.LicenceScreen
-import fx.stay5g.app.home.FloatingSteps
+import fx.stay5g.app.about.sharePhoneReport
+import fx.stay5g.app.home.FloatingStepsContent
 import fx.stay5g.app.home.HomeAction
 import fx.stay5g.app.home.HomeScreen
 import fx.stay5g.app.setup.SetupScreen
+import fx.stay5g.app.speed.FloatingSpeed
+import fx.stay5g.app.speed.SPEED_TEST
+import fx.stay5g.app.speed.SpeedScreen
 import kotlinx.serialization.Serializable
 
 @Serializable data object Home : NavKey
 @Serializable data object Setup : NavKey
+@Serializable data object Speed : NavKey
 @Serializable data object About : NavKey
 @Serializable data class LicenceText(val licence: Licence) : NavKey
 
 @Composable
 fun StayApp(app: StayApplication) {
+    // Only an activity's context may open other apps.
+    val context = LocalContext.current
+    val activity = LocalActivity.current
     val home = app.home
+    val speed = app.speed
     val backStack = rememberNavBackStack(Home)
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     // A second tap during the transition must not open the screen twice.
     val open: (NavKey) -> Unit = { if (backStack.last() != it) backStack.add(it) }
-    val askPermission = rememberPhonePermission { home.onAction(HomeAction.PermissionResult) }
+    val askPermission = rememberPhonePermission {
+        home.onAction(HomeAction.PermissionResult)
+        speed.look()
+    }
     // Focus also returns when the notification shade closes, where battery saver is often switched.
     val focused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(focused) { if (focused) home.onAction(HomeAction.Returned) }
@@ -72,17 +84,43 @@ fun StayApp(app: StayApplication) {
         entryProvider = entryProvider {
             entry<Home> {
                 val state by home.state.collectAsStateWithLifecycle()
-                HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onAbout = { open(About) })
+                HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onSpeed = { open(Speed) }, onAbout = { open(About) })
             }
             entry<Setup> {
                 val state by app.phone.shizuku.collectAsStateWithLifecycle()
                 SetupScreen(state, app.phone::requestShizukuPermission, back)
             }
-            entry<About> { AboutScreen({ open(LicenceText(it)) }, back) }
+            entry<Speed> {
+                val state by speed.state.collectAsStateWithLifecycle()
+                LaunchedEffect(focused) { if (focused) speed.look() }
+                SpeedScreen(
+                    state,
+                    onStart = {
+                        speed.start()
+                        // Before the browser opens, so that a refusal can be explained here.
+                        if (activity?.float() == true) context.openLink(SPEED_TEST) else speed.stop(cannotFloat = true)
+                    },
+                    onStop = speed::stop,
+                    askPermission,
+                    back,
+                )
+            }
+            entry<About> { AboutScreen({ context.sharePhoneReport(home.state.value, it) }, { open(LicenceText(it)) }, back) }
             entry<LicenceText> { LicenceScreen(it.licence, back) }
         },
     )
-    FloatingSteps(home.state) { home.onAction(HomeAction.FloatingClosed) }
+    val steps by home.state.collectAsStateWithLifecycle()
+    val measured by speed.state.collectAsStateWithLifecycle()
+    Floating(
+        isWanted = { home.state.value.floating != null || speed.state.value.measuring },
+        onClosed = { wasOpen ->
+            home.onAction(HomeAction.FloatingClosed)
+            speed.stop(cannotFloat = !wasOpen)
+        },
+    ) {
+        val purpose = steps.floating
+        if (purpose != null) FloatingStepsContent(purpose, steps.sims.find { it.slot == steps.slot }) else FloatingSpeed(measured)
+    }
 }
 
 /** Asks for phone access, or opens the app's settings once Android no longer shows the question. */
@@ -108,7 +146,8 @@ private fun rememberPhonePermission(onResult: () -> Unit): () -> Unit {
 
 fun Context.openLink(url: String) {
     try {
-        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        // In its own task, because this one may be a small window by now.
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
         // No browser. There is nothing better to open.
     }

@@ -20,6 +20,11 @@ import fx.stay5g.app.home.HomeState
 import fx.stay5g.app.home.Notice
 import fx.stay5g.app.home.Route
 import fx.stay5g.app.setup.SetupScreen
+import fx.stay5g.app.speed.FloatingSpeed
+import fx.stay5g.app.speed.Side
+import fx.stay5g.app.speed.Speed
+import fx.stay5g.app.speed.SpeedScreen
+import fx.stay5g.app.speed.SpeedState
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.designsystem.StayTheme
 import fx.stay5g.network.Connection
@@ -33,9 +38,24 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
+private typealias Look = ParameterizedRobolectricTestRunner.Parameters
+
+// One class per part, so that they can run side by side.
+class LightScreensTest(look: String, screen: String) : ScreenScreenshotTest(look, screen) {
+    companion object { @JvmStatic @Look(name = "{0} {1}") fun pictures() = picturesOf("light") }
+}
+
+class DarkAndLargeScreensTest(look: String, screen: String) : ScreenScreenshotTest(look, screen) {
+    companion object { @JvmStatic @Look(name = "{0} {1}") fun pictures() = picturesOf("dark", "large-text") }
+}
+
+class WideScreensTest(look: String, screen: String) : ScreenScreenshotTest(look, screen) {
+    companion object { @JvmStatic @Look(name = "{0} {1}") fun pictures() = picturesOf("unfolded", "landscape") }
+}
+
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ScreenScreenshotTest(private val look: String, private val screen: String) {
+abstract class ScreenScreenshotTest(private val look: String, private val screen: String) {
 
     /** Animations are off, or the checking shape would turn forever. */
     @get:Rule val compose = createComposeRule(ComposeUiTestConfig(effectContext = object : MotionDurationScale { override val scaleFactor = 0f }))
@@ -51,6 +71,7 @@ class ScreenScreenshotTest(private val look: String, private val screen: String)
 
     companion object {
         private val twoSims = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        private val speeds = mapOf(Side.Standalone5g to Speed(412_000_000, 38_000_000), Side.With4g to Speed(86_000_000, 41_000_000))
         private val oneTap = HomeState(Connection.FiveGWith4g, Route.OneTap, held = false)
 
         private val looks = mapOf(
@@ -61,7 +82,7 @@ class ScreenScreenshotTest(private val look: String, private val screen: String)
             "landscape" to "w800dp-h360dp-land-notnight-xhdpi",
         )
 
-        private fun home(state: HomeState): @Composable () -> Unit = { HomeScreen(state, {}, {}, {}, {}) }
+        private fun home(state: HomeState): @Composable () -> Unit = { HomeScreen(state, {}, {}, {}, {}, {}) }
 
         /** Taken in every look. */
         private val main: Map<String, @Composable () -> Unit> = mapOf(
@@ -79,19 +100,25 @@ class ScreenScreenshotTest(private val look: String, private val screen: String)
             "floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.FiveGOnly, Sim(1, "Jio eSIM")) } },
             "floating-back" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.Automatic, null) } },
             "setup" to { SetupScreen(ShizukuState.NotRunning, {}, {}) },
-            "about" to { AboutScreen({}, {}) },
+            "speed" to { SpeedScreen(SpeedState(results = speeds), {}, {}, {}, {}) },
+            "speed-floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingSpeed(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000))) } },
+            "about" to { AboutScreen({}, {}, {}) },
         )
 
         /** Taken in light only. They differ from the ones above just in words. */
         private val lightOnly: Map<String, @Composable () -> Unit> =
-            Notice.entries.associate { "notice-$it" to home(oneTap.copy(notice = it)) } +
+            mapOf<String, @Composable () -> Unit>(
+                "weak" to home(oneTap.copy(Connection.Standalone5g, held = true, showCallWarning = true, weak5g = true, callsOver5g = true)),
+                "speed-empty" to { SpeedScreen(SpeedState(needsPhonePermission = true, cannotFloat = true), {}, {}, {}, {}) },
+                "speed-measuring" to { SpeedScreen(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000), results = speeds - Side.With4g), {}, {}, {}, {}) },
+                "no-way-to-switch" to home(HomeState(Connection.FourG, canSetUpOneTap = false, notice = Notice.NoHiddenScreen)),
+            ) + Notice.entries.associate { "notice-$it" to home(oneTap.copy(notice = it)) } +
                 ShizukuState.entries.associate { "setup-$it" to { SetupScreen(it, {}, {}) } }
 
         private val screens = main + lightOnly
 
-        @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = "{0} {1}")
-        fun pictures() = looks.keys.flatMap { look -> main.keys.map { arrayOf(look, it) } } +
-            lightOnly.keys.map { arrayOf("light", it) }
+        fun picturesOf(vararg looks: String) = looks.flatMap { look ->
+            (if (look == "light") screens else main).keys.map { arrayOf(look, it) }
+        }
     }
 }

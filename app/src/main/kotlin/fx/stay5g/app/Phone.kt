@@ -29,8 +29,12 @@ interface Phone {
     fun canRead(): Boolean
     fun sims(): List<Sim>
     fun connection(slot: Int): Flow<Connection>
+    fun weak5g(slot: Int): Flow<Boolean>
 
     fun isInCall(): Boolean
+
+    /** The SIM that mobile data goes through. */
+    fun dataSlot(): Int
 
     /** Null when it can't be read. */
     suspend fun isFiveGOnly(slot: Int): Boolean?
@@ -67,7 +71,9 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     override fun canRead() = canReadPhone(context)
     override fun sims() = activeSims(context)
     override fun connection(slot: Int) = connection.observe(slot)
+    override fun weak5g(slot: Int) = connection.weak5g(slot)
     override fun isInCall() = connection.isInCall()
+    override fun dataSlot() = fx.stay5g.network.dataSlot()
 
     override suspend fun isFiveGOnly(slot: Int) = mode.read(slot)?.isFiveGOnly
     override suspend fun willSwitchBack(slot: Int) = mode.timerIsRunning(slot)

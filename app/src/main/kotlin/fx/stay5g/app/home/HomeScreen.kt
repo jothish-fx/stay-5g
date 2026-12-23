@@ -78,6 +78,7 @@ fun HomeScreen(
     onAction: (HomeAction) -> Unit,
     onAskPermission: () -> Unit,
     onSetup: () -> Unit,
+    onSpeed: () -> Unit,
     onAbout: () -> Unit,
 ) {
     var sheet by rememberSaveable { mutableStateOf<ModeChoice?>(null) }
@@ -88,6 +89,7 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    IconButton(onSpeed) { Icon(painterResource(DesignR.drawable.ic_speed), stringResource(R.string.speed_title)) }
                     IconButton(onAbout) { Icon(painterResource(DesignR.drawable.ic_info), stringResource(R.string.about)) }
                 },
             )
@@ -182,6 +184,7 @@ private fun Status(state: HomeState, shape: Dp, onAskPermission: () -> Unit) {
                 R.string.not_in_effect
             state.showCallWarning && state.connection == Connection.NoService && (state.notice == null || state.notice == Notice.Confirmed) ->
                 R.string.no_signal_on_5g_only
+            state.weak5g && state.connection == Connection.Standalone5g -> R.string.weak_5g
             else -> words.more
         }
         if (more != null) {
@@ -388,6 +391,6 @@ private fun ResultHaptics(state: HomeState) {
 private fun HomePreview() = StayTheme {
     HomeScreen(
         HomeState(Connection.Standalone5g, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true),
-        {}, {}, {}, {},
+        {}, {}, {}, {}, {},
     )
 }
