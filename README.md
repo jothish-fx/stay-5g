@@ -1,0 +1,22 @@
+# Stay 5G
+
+Keeps your phone on 5G, and tells you honestly whether it worked. No root, no ads, no tracking.
+
+**Status: in development.** There is no release yet.
+
+## How it works
+
+- **Hidden network screen:** opens the screen built into Android where you can choose "NR only" yourself.
+- **One tap, with [Shizuku](https://github.com/RikkaApps/Shizuku):** switches for you on Android 12 and later. A timer inside the phone switches back by itself unless 5G is confirmed within about 30 seconds.
+
+On 5G only, calls may not work, including emergency calls. It needs a carrier with standalone 5G.
+
+## Build
+
+You need JDK 21 and Android SDK 37.
+
+    ./gradlew :app:assembleDebug testDebugUnitTest
+
+## Licence
+
+GNU General Public License v3. See [LICENSE](LICENSE).

@@ -1,0 +1,28 @@
+name: Report your phone
+description: Tell others whether Stay 5G works on your phone
+title: "[Phone] "
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out phone numbers, SIM numbers and cell IDs.
+  - type: input
+    id: model
+    attributes: { label: Phone model, placeholder: Galaxy S24 Ultra (SM-S928B) }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Android version, and One UI version on Samsung }
+    validations: { required: true }
+  - type: input
+    id: carrier
+    attributes: { label: Carrier and country }
+    validations: { required: true }
+  - type: dropdown
+    id: route
+    attributes:
+      label: What worked?
+      options: [Both, One tap only, Hidden screen only, Neither]
+    validations: { required: true }
+  - type: textarea
+    id: notes
+    attributes: { label: Anything else? }
