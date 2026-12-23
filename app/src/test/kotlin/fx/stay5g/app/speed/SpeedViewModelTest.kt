@@ -44,9 +44,12 @@ class SpeedViewModelTest {
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) {
         store = Store(PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.root.resolve("a.preferences_pb") })
-        body()
-        // Or the test would wait for it forever.
-        opened.forEach { it.stop() }
+        try {
+            body()
+        } finally {
+            // Or the test would wait for it forever.
+            opened.forEach { it.stop() }
+        }
     }
 
     private fun TestScope.traffic(): Traffic {
@@ -63,6 +66,12 @@ class SpeedViewModelTest {
         advanceTimeBy(seconds.seconds)
     }
 
+    /** A speed test: first the download, then the upload. */
+    private fun TestScope.run(down: Int, up: Int) {
+        go(down, 1)
+        go(1, up)
+    }
+
     private fun TestScope.open() = SpeedViewModel(phone, store) { traffic() }.also { opened += it }
 
     private fun mbps(down: Int, up: Int) = Speed(down * 1_000_000L, up * 1_000_000L)
@@ -71,8 +80,7 @@ class SpeedViewModelTest {
         phone.connections.value = Connection.Standalone5g
         val model = open()
         model.start()
-        go(400, 2)
-        go(1, 50)
+        run(400, 50)
         go(0, 0)
         assertEquals(mbps(0, 0), model.state.value.now)
         model.stop()
@@ -83,11 +91,11 @@ class SpeedViewModelTest {
     @Test fun `results are kept, side by side`() = test {
         val model = open()
         model.start()
-        go(80, 20)
+        run(80, 20)
         model.stop()
         phone.connections.value = Connection.Standalone5g
         model.start()
-        go(300, 30)
+        run(300, 30)
         model.stop()
         val again = open()
         again.look()
@@ -97,11 +105,11 @@ class SpeedViewModelTest {
     @Test fun `a new measurement replaces the old one, even when it is slower`() = test {
         val model = open()
         model.start()
-        go(80, 20)
+        run(80, 20)
         model.stop()
         go(0, 0)
         model.start()
-        go(40, 10)
+        run(40, 10)
         assertEquals(mbps(40, 10), model.state.value.results[Side.With4g])
     }
 
@@ -115,9 +123,9 @@ class SpeedViewModelTest {
     @Test fun `a connection that changes halfway starts over`() = test {
         val model = open()
         model.start()
-        go(80, 20)
+        run(80, 20)
         phone.connections.value = Connection.Standalone5g
-        go(30, 5)
+        run(30, 5)
         assertEquals(mapOf(Side.With4g to mbps(80, 20), Side.Standalone5g to mbps(30, 5)), model.state.value.results)
     }
 
@@ -133,7 +141,7 @@ class SpeedViewModelTest {
     @Test fun `each SIM has its own results`() = test {
         val model = open()
         model.start()
-        go(80, 20)
+        run(80, 20)
         model.stop()
         phone.usesDataOf = 1
         model.look()
@@ -144,7 +152,14 @@ class SpeedViewModelTest {
         val model = open()
         model.start()
         model.stop()
-        go(80, 20)
+        run(80, 20)
         assertTrue(model.state.value.results.isEmpty())
+    }
+
+    @Test fun `what a download sends back is no upload`() = test {
+        val model = open()
+        model.start()
+        go(400, 8)
+        assertEquals(mapOf(Side.With4g to mbps(400, 0)), model.state.value.results)
     }
 }

@@ -113,7 +113,7 @@
     <string name="speed_with_4g">With 4G</string>
     <string name="speed_none">Not measured yet</string>
     <string name="mbps">%1$s Mbps</string>
-    <string name="speed_before">Turn off Wi-Fi first. A test can use several hundred MB. This opens fast.com, but any speed test works.</string>
+    <string name="speed_before">Turn off Wi-Fi first. A test can use several hundred MB. This opens fast.com, where “Show more info” also tests the upload. Any other speed test works too.</string>
     <string name="speed_start">Open a speed test</string>
     <string name="speed_stop">Stop measuring</string>
     <string name="speed_now">Down %1$s Mbps\nUp %2$s Mbps</string>

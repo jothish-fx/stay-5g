@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Bits per second. */
+/** Bits per second. In a result, zero means not measured. */
 data class Speed(val down: Long = 0, val up: Long = 0)
 
 /** What a speed was measured on. The connection decides it, not the mode, so it also works without Shizuku. */
@@ -86,7 +86,9 @@ class SpeedViewModel(private val phone: Phone, private val store: Store, private
                 samples.removeFirst()
                 val now = speedBetween(samples.first(), samples.last())
                 _state.update { it.copy(now = now) }
-                val better = Speed(maxOf(best.down, now.down), maxOf(best.up, now.up))
+                // A download also sends a little back, to confirm what arrived. That says nothing about the upload speed.
+                val up = if (now.up > now.down) now.up else 0
+                val better = Speed(maxOf(best.down, now.down), maxOf(best.up, up))
                 if (side != null && better != best && better.down >= LEAST) {
                     _state.update { it.copy(results = it.results + (side to better)) }
                     store.setSpeed(slot, side, better)

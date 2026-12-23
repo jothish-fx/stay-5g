@@ -64,7 +64,7 @@ private fun Comparison(@StringRes title: Int, results: Map<Side, Speed>, of: (Sp
         Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLargeEmphasized)
         val most = results.values.maxOfOrNull(of)?.coerceAtLeast(1) ?: 1
         Side.entries.forEach { side ->
-            val speed = results[side]?.let(of)
+            val speed = results[side]?.let(of)?.takeIf { it > 0 }
             CompareBar(
                 stringResource(if (side == Side.Standalone5g) R.string.speed_standalone else R.string.speed_with_4g),
                 if (speed == null) stringResource(R.string.speed_none) else stringResource(R.string.mbps, megabits(speed)),

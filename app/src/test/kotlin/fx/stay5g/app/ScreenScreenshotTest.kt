@@ -110,7 +110,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
             mapOf<String, @Composable () -> Unit>(
                 "weak" to home(oneTap.copy(Connection.Standalone5g, held = true, showCallWarning = true, weak5g = true, callsOver5g = true)),
                 "speed-empty" to { SpeedScreen(SpeedState(needsPhonePermission = true, cannotFloat = true), {}, {}, {}, {}) },
-                "speed-measuring" to { SpeedScreen(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000), results = speeds - Side.With4g), {}, {}, {}, {}) },
+                "speed-measuring" to { SpeedScreen(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000), results = mapOf(Side.Standalone5g to Speed(412_000_000))), {}, {}, {}, {}) },
                 "no-way-to-switch" to home(HomeState(Connection.FourG, canSetUpOneTap = false, notice = Notice.NoHiddenScreen)),
             ) + Notice.entries.associate { "notice-$it" to home(oneTap.copy(notice = it)) } +
                 ShizukuState.entries.associate { "setup-$it" to { SetupScreen(it, {}, {}) } }
