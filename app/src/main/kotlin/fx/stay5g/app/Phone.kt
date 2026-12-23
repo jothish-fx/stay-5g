@@ -17,8 +17,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Longer than the restore timer, so once it has passed, an unconfirmed switch has been undone. */
-val UNDONE_AFTER = 35.seconds
+/** Longer than the restore timer. The phone can refuse to switch back for a while, such as during a call. */
+val USUALLY_UNDONE_AFTER = 35.seconds
 
 /** Everything the screens need from the phone. */
 interface Phone {
@@ -34,6 +34,8 @@ interface Phone {
 
     /** Null when it can't be read. */
     suspend fun isFiveGOnly(slot: Int): Boolean?
+    /** Whether an unconfirmed switch is still going to be undone. Null when it can't be read. */
+    suspend fun willSwitchBack(slot: Int): Boolean?
     suspend fun stayOn5g(slot: Int): SwitchResult
     suspend fun automatic(slot: Int): SwitchResult
 
@@ -62,6 +64,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     override fun isInCall() = connection.isInCall()
 
     override suspend fun isFiveGOnly(slot: Int) = mode.read(slot)?.isFiveGOnly
+    override suspend fun willSwitchBack(slot: Int) = mode.timerIsRunning(slot)
     override suspend fun automatic(slot: Int) = mode.automatic(slot)
 
     override suspend fun is5gBlocked(slot: Int) = shell.batteryRule(slot)?.allows5g?.not()
@@ -78,7 +81,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
         val awake = context.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "stay5g:check")
         awake.setReferenceCounted(false)
-        awake.acquire(UNDONE_AFTER.inWholeMilliseconds)
+        awake.acquire(USUALLY_UNDONE_AFTER.inWholeMilliseconds)
         val result = mode.stayOn5g(slot)
         // After losing control, the timer still has to run, so the lock is left to end by itself.
         if (result != SwitchResult.LostControl) awake.release()

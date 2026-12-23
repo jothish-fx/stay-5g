@@ -81,6 +81,10 @@ class NetworkMode(
             ?.takeIf { it.exitCode == 0 }
             ?.let { NetworkTypes.parse(it.output) }
 
+    /** Whether a timer is still going to put the old setting back. Null when the shell can't be reached. */
+    suspend fun timerIsRunning(slot: Int): Boolean? =
+        shell.run("pgrep -f '[s]tay5g-restore-$slot'")?.let { it.exitCode == 0 }
+
     suspend fun stayOn5g(slot: Int): SwitchResult = replacingCurrent { switchTo5g(slot) }
 
     suspend fun automatic(slot: Int): SwitchResult = replacingCurrent {
@@ -157,9 +161,6 @@ class NetworkMode(
 
     // The brackets stop these from matching themselves. Without -9 the timer lingers until its sleep ends.
     private suspend fun cancelTimer(slot: Int) = shell.run("pkill -9 -f '[s]tay5g-restore-$slot'")
-
-    private suspend fun timerIsRunning(slot: Int): Boolean? =
-        shell.run("pgrep -f '[s]tay5g-restore-$slot'")?.let { it.exitCode == 0 }
 
     /** The newest request wins. Stopping a check halfway is safe, because its timer is still running. */
     private suspend fun replacingCurrent(work: suspend () -> SwitchResult): SwitchResult = coroutineScope {

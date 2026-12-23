@@ -156,6 +156,7 @@ class HomeViewModelTest {
     @Test fun `automatic during a call, after a check was cut short, still warns`() = test {
         store.setUnconfirmed(0)
         phone.mode = NetworkTypes.FiveGOnly
+        phone.timerRunning = true
         phone.automaticResult = SwitchResult.InCall
         val model = open()
         model.onAction(Automatic)
@@ -291,6 +292,7 @@ class HomeViewModelTest {
     @Test fun `reopened mid-check with 5G still set warns, then looks again`() = test {
         store.setUnconfirmed(0)
         phone.mode = NetworkTypes.FiveGOnly
+        phone.timerRunning = true
         val model = open()
         assertEquals(true, model.state.value.held)
         assertTrue(model.state.value.showCallWarning)
@@ -298,6 +300,28 @@ class HomeViewModelTest {
         advanceTimeBy(36.seconds)
         assertEquals(false, model.state.value.held)
         assertEquals(Notice.SwitchUndone, model.state.value.notice)
+    }
+
+    @Test fun `a switch back held up by a call is still explained later`() = test {
+        store.setUnconfirmed(0)
+        phone.mode = NetworkTypes.FiveGOnly
+        phone.timerRunning = true
+        val model = open()
+        advanceTimeBy(120.seconds)
+        assertEquals(0, store.unconfirmed())
+        phone.mode = NetworkTypes.Everything
+        phone.timerRunning = false
+        advanceTimeBy(36.seconds)
+        assertEquals(Notice.SwitchUndone, model.state.value.notice)
+        assertNull(store.unconfirmed())
+    }
+
+    @Test fun `5G only without a timer is there to stay`() = test {
+        store.setUnconfirmed(0)
+        phone.mode = NetworkTypes.FiveGOnly
+        val model = open()
+        assertNull(store.unconfirmed())
+        assertTrue(model.state.value.showCallWarning)
     }
 
     @Test fun `permission denied still allows the hidden screen`() = test {

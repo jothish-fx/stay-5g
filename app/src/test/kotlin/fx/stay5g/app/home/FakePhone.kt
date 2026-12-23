@@ -18,6 +18,7 @@ class FakePhone : Phone {
     var hasHiddenScreen = true
     var hiddenScreensOpened = 0
     var inCall = false
+    var timerRunning = false
     var automaticResult: SwitchResult? = null
     var blocks5g = false
     var keepsBlocking = false
@@ -50,6 +51,8 @@ class FakePhone : Phone {
         if (!keepsBlocking) blocks5g = false
         return !blocks5g
     }
+
+    override suspend fun willSwitchBack(slot: Int) = timerRunning.takeIf { shizuku.value == ShizukuState.Ready }
 
     override suspend fun stayOn5g(slot: Int): SwitchResult {
         slotsUsed += slot

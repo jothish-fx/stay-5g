@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fx.stay5g.app.Phone
 import fx.stay5g.app.Store
-import fx.stay5g.app.UNDONE_AFTER
+import fx.stay5g.app.USUALLY_UNDONE_AFTER
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.SwitchResult
@@ -121,7 +121,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     }
 
     /** Reads the SIMs and mode again. A running check reports its own result, so it is left alone. */
-    private fun look(timerIsOver: Boolean = false) {
+    private fun look() {
         if (current.value.checking) return
         looking?.cancel()
         looking = viewModelScope.launch {
@@ -141,7 +141,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             if (blocked && notice == Notice.Allowed5g || !blocked && notice == Notice.StillBlocked) notice = null
             if (held != null && store.unconfirmed() == slot) {
                 if (!held) notice = Notice.SwitchUndone
-                if (!held || timerIsOver) store.setUnconfirmed(null) else lookAgainLater()
+                if (!held || phone.willSwitchBack(slot) == false) store.setUnconfirmed(null) else lookAgainLater()
             }
             if (held != null) store.setMayBeOn(slot, held)
             val warn = held ?: store.mayBeOn(slot)
@@ -152,8 +152,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     private fun lookAgainLater() {
         lookingAgain?.cancel()
         lookingAgain = viewModelScope.launch {
-            delay(UNDONE_AFTER)
-            look(timerIsOver = true)
+            delay(USUALLY_UNDONE_AFTER)
+            look()
         }
     }
 
