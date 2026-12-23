@@ -19,6 +19,8 @@ data class HomeState(
     val needsPhonePermission: Boolean = false,
     /** The phone's own battery rule leaves out 5G. */
     val blocked5g: Boolean = false,
+    /** Whether calls may use 5G. Null when it can't be read. */
+    val callsOver5g: Boolean? = null,
     /** The steps to keep in a small window over the hidden screen. */
     val floating: ModeChoice? = null,
 )
@@ -27,13 +29,14 @@ enum class Route { OneTap, HiddenScreen }
 
 enum class Notice {
     Confirmed, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen, Allowed5g, StillBlocked, Refused, InCall,
-    Retrying, Unfinished, ConfirmAutomatic, Confirm5gOnly
+    Retrying, Unfinished, ConfirmAutomatic, Confirm5gOnly, CallsUnchanged
 }
 
 sealed interface HomeAction {
     data object StayOn5g : HomeAction
     data object Automatic : HomeAction
     data object Allow5g : HomeAction
+    data class CallsOver5g(val on: Boolean) : HomeAction
 
     /** The person says 5G only is off. */
     data object ConfirmedOff : HomeAction

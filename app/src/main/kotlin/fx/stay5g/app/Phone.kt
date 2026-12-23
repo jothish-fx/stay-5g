@@ -45,6 +45,12 @@ interface Phone {
     /** Lifts that block until battery saver turns on again. False when it stays, null when Shizuku can't be reached. */
     suspend fun allow5g(slot: Int): Boolean?
 
+    /** Whether calls may use 5G, which the phone's own settings can hide. Null when it can't be read. */
+    suspend fun callsOver5g(slot: Int): Boolean?
+
+    /** Whether it is on afterwards. Null when Shizuku can't be reached. */
+    suspend fun setCallsOver5g(slot: Int, on: Boolean): Boolean?
+
     /** False when this phone has none. */
     fun openHiddenScreen(): Boolean
 }
@@ -74,6 +80,14 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
         shell.setBatteryRule(slot, rule.with5g()) ?: return null
         // The answer also says no when the modem refuses the user's own setting, so the rule is read again.
         return shell.batteryRule(slot)?.allows5g
+    }
+
+    override suspend fun callsOver5g(slot: Int) = shell.callsOver5g(slot)
+
+    override suspend fun setCallsOver5g(slot: Int, on: Boolean): Boolean? {
+        shell.setCallsOver5g(slot, on) ?: return null
+        // Phones can accept this and still ignore it, so it is read again.
+        return shell.callsOver5g(slot)
     }
 
     /** Keeps the phone awake, because the restore timer stands still while it sleeps. */

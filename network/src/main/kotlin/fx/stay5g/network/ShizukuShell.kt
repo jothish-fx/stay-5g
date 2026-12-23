@@ -84,6 +84,18 @@ class ShizukuShell(private val context: Context) : Shell {
         return ask { it.setBatteryRule(id, types.mask) }
     }
 
+    /** Whether this SIM's calls may use 5G. Null when it can't be read. */
+    suspend fun callsOver5g(slot: Int): Boolean? {
+        val id = subscriptionId(context, slot) ?: return null
+        return ask { it.callsOver5g(id) }?.takeIf { it >= 0 }?.let { it == 1 }
+    }
+
+    /** Null when the shell can't be reached. Read it again to know whether it worked. */
+    suspend fun setCallsOver5g(slot: Int, on: Boolean): Boolean? {
+        val id = subscriptionId(context, slot) ?: return null
+        return ask { it.setCallsOver5g(id, on) }
+    }
+
     private suspend fun <T : Any> ask(question: (IShellService) -> T): T? = withContext(Dispatchers.IO) {
         try {
             connect()?.let(question)

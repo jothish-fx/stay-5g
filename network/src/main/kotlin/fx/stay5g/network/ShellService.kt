@@ -14,7 +14,7 @@ class ShellService : IShellService.Stub() {
         return arrayOf(process.waitFor().toString(), output)
     }
 
-    // Android has no command for this rule. Its hidden calls work here because Shizuku's processes aren't restricted.
+    // Android has no commands for the rest. Its hidden calls work here because Shizuku's processes aren't restricted.
     private val telephony by lazy {
         @SuppressLint("PrivateApi")
         val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "phone")
@@ -35,6 +35,15 @@ class ShellService : IShellService.Stub() {
         val caller = if (set.parameterCount > 3) arrayOf("com.android.shell") else emptyArray()
         set.invoke(telephony, subscriptionId, REASON_POWER, networkTypes, *caller) as Boolean
     }.getOrDefault(false)
+
+    // Called VoNR in Android, since version 13.
+    override fun callsOver5g(subscriptionId: Int): Int = runCatching {
+        if (telephony.javaClass.getMethod("isVoNrEnabled", INT).invoke(telephony, subscriptionId) as Boolean) 1 else 0
+    }.getOrDefault(-1)
+
+    override fun setCallsOver5g(subscriptionId: Int, on: Boolean): Boolean = runCatching {
+        telephony.javaClass.getMethod("setVoNrEnabled", INT, Boolean::class.javaPrimitiveType).invoke(telephony, subscriptionId, on)
+    }.isSuccess
 
     override fun destroy(): Unit = exitProcess(0)
 

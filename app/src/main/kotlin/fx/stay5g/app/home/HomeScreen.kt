@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -31,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -43,12 +45,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -96,6 +100,7 @@ fun HomeScreen(
                 SimPicker(state, onAction)
                 Results(state, onAction, onAskPermission, onSetup, onUseHiddenScreen = { sheet = it })
                 Controls(state, onAction, onUseHiddenScreen = { sheet = it })
+                CallsOver5g(state, onAction)
                 if (state.route == Route.HiddenScreen) {
                     TextButton(onSetup) { Text(stringResource(R.string.set_up_one_tap)) }
                 }
@@ -284,6 +289,7 @@ private fun NoticeCard(notice: Notice, onDismiss: () -> Unit, action: Pair<Int, 
         Notice.Unfinished -> R.string.unfinished
         Notice.ConfirmAutomatic -> R.string.confirm_automatic
         Notice.Confirm5gOnly -> R.string.confirm_5g_only
+        Notice.CallsUnchanged -> R.string.calls_unchanged
     },
 ) {
     val dismiss = when (notice) {
@@ -331,6 +337,30 @@ private fun Controls(state: HomeState, onAction: (HomeAction) -> Unit, onUseHidd
             }
         },
     )
+}
+
+@Composable
+private fun CallsOver5g(state: HomeState, onAction: (HomeAction) -> Unit) {
+    val on = state.callsOver5g ?: return
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .toggleable(on, enabled = !state.checking, role = Role.Switch) { onAction(HomeAction.CallsOver5g(it)) }
+            .padding(Space.medium),
+        Arrangement.spacedBy(Space.medium),
+        Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.calls_over_5g), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(if (on) R.string.calls_over_5g_on else R.string.calls_over_5g_off),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        Switch(on, onCheckedChange = null, enabled = !state.checking)
+    }
 }
 
 /** One vibration when a check ends. Rotating the phone doesn't repeat it. */

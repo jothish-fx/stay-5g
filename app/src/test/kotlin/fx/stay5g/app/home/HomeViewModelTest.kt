@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import fx.stay5g.app.Store
 import fx.stay5g.app.home.HomeAction.Allow5g
 import fx.stay5g.app.home.HomeAction.Automatic
+import fx.stay5g.app.home.HomeAction.CallsOver5g
 import fx.stay5g.app.home.HomeAction.OpenHiddenScreen
 import fx.stay5g.app.home.HomeAction.PermissionResult
 import fx.stay5g.app.home.HomeAction.PickSim
@@ -129,6 +130,67 @@ class HomeViewModelTest {
         assertFalse(model.state.value.blocked5g)
         model.onAction(Allow5g)
         assertEquals(Notice.NeedsSetup, model.state.value.notice)
+    }
+
+    @Test fun `calls over 5G shows what the phone says, each time the app returns`() = test {
+        val model = open()
+        assertEquals(false, model.state.value.callsOver5g)
+        phone.calls5g = true
+        model.onAction(Returned)
+        assertEquals(true, model.state.value.callsOver5g)
+        // A restart can turn it off again.
+        phone.calls5g = false
+        model.onAction(Returned)
+        assertEquals(false, model.state.value.callsOver5g)
+    }
+
+    @Test fun `calls over 5G can be turned on and off, for the picked SIM`() = test {
+        phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        val model = open()
+        model.onAction(PickSim(1))
+        model.onAction(CallsOver5g(true))
+        assertEquals(true, phone.calls5g)
+        assertEquals(true, model.state.value.callsOver5g)
+        model.onAction(CallsOver5g(false))
+        assertEquals(false, model.state.value.callsOver5g)
+        assertNull(model.state.value.notice)
+        assertEquals(1, phone.slotsUsed.last())
+    }
+
+    @Test fun `a phone that keeps calls over 5G off says so`() = test {
+        phone.refusesCalls5g = true
+        val model = open()
+        model.onAction(CallsOver5g(true))
+        assertEquals(false, model.state.value.callsOver5g)
+        assertEquals(Notice.CallsUnchanged, model.state.value.notice)
+        phone.refusesCalls5g = false
+        model.onAction(CallsOver5g(true))
+        assertNull(model.state.value.notice)
+    }
+
+    @Test fun `calls over 5G is unknown without Shizuku, phone access or a phone that has it`() = test {
+        phone.calls5g = null
+        val model = open()
+        assertNull(model.state.value.callsOver5g)
+        phone.calls5g = true
+        phone.allowed = false
+        model.onAction(Returned)
+        assertNull(model.state.value.callsOver5g)
+        phone.allowed = true
+        model.onAction(Returned)
+        assertEquals(true, model.state.value.callsOver5g)
+        phone.shizuku.value = ShizukuState.NotRunning
+        assertNull(model.state.value.callsOver5g)
+        model.onAction(CallsOver5g(false))
+        assertEquals(Notice.NeedsSetup, model.state.value.notice)
+    }
+
+    @Test fun `calls over 5G isn't changed during a call`() = test {
+        val model = open()
+        phone.inCall = true
+        model.onAction(CallsOver5g(true))
+        assertEquals(false, phone.calls5g)
+        assertEquals(Notice.InCall, model.state.value.notice)
     }
 
     @Test fun `checking shows until the result`() = test {

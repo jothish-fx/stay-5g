@@ -11,4 +11,10 @@ interface IShellService {
     long batteryRule(int subscriptionId) = 2;
 
     boolean setBatteryRule(int subscriptionId, long networkTypes) = 3;
+
+    /** 1 when calls may use 5G, 0 when not, or -1 when it can't be read. */
+    int callsOver5g(int subscriptionId) = 4;
+
+    /** False when the phone has no such setting. */
+    boolean setCallsOver5g(int subscriptionId, boolean on) = 5;
 }

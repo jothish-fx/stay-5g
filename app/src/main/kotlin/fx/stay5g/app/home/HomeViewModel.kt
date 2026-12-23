@@ -50,6 +50,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             HomeAction.StayOn5g -> switch(on = true)
             HomeAction.Automatic -> switch(on = false)
             HomeAction.Allow5g -> allow5g()
+            is HomeAction.CallsOver5g -> setCallsOver5g(action.on)
             HomeAction.ConfirmedOff -> {
                 val slot = current.value.slot
                 viewModelScope.launch { settle(slot, held = null, notice = null) }
@@ -160,6 +161,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             // Until the timer is done, the phone may report a mode its modem hasn't accepted.
             val held = if (timerRuns) true else reported
             val blocked = canAsk && phone.is5gBlocked(slot) == true
+            val calls = if (canAsk) phone.callsOver5g(slot) else null
             var notice = current.value.notice
             if (held != true && notice == Notice.Confirmed) notice = null
             if (held != null && (notice == Notice.ConfirmAutomatic || notice == Notice.Confirm5gOnly)) notice = null
@@ -177,7 +179,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             }
             if (held != null) store.setMayBeOn(slot, held)
             val warn = held ?: store.mayBeOn(slot)
-            current.update { it.copy(held = held, blocked5g = blocked, notice = notice, showCallWarning = warn) }
+            current.update { it.copy(held = held, blocked5g = blocked, callsOver5g = calls, notice = notice, showCallWarning = warn) }
         }
     }
 
@@ -225,6 +227,29 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 )
             }
             // Also ends a look that read the rule before it changed.
+            look()
+        }
+    }
+
+    private fun setCallsOver5g(on: Boolean) {
+        if (phone.isInCall()) {
+            current.update { it.copy(notice = Notice.InCall) }
+            return
+        }
+        val slot = current.value.slot
+        viewModelScope.launch {
+            val now = phone.setCallsOver5g(slot, on)
+            current.update {
+                it.copy(
+                    callsOver5g = now,
+                    notice = when (now) {
+                        on -> it.notice.takeIf { notice -> notice != Notice.CallsUnchanged }
+                        null -> Notice.NeedsSetup
+                        else -> Notice.CallsUnchanged
+                    },
+                )
+            }
+            // Also ends a look that read the setting before it changed.
             look()
         }
     }

@@ -22,6 +22,8 @@ class FakePhone : Phone {
     var automaticResult: SwitchResult? = null
     var blocks5g = false
     var keepsBlocking = false
+    var calls5g: Boolean? = false
+    var refusesCalls5g = false
 
     /** Holds back the answer to a read that has already happened. */
     var slowRead: CompletableDeferred<Unit>? = null
@@ -50,6 +52,14 @@ class FakePhone : Phone {
         slotsUsed += slot
         if (!keepsBlocking) blocks5g = false
         return !blocks5g
+    }
+
+    override suspend fun callsOver5g(slot: Int) = calls5g?.takeIf { shizuku.value == ShizukuState.Ready }
+
+    override suspend fun setCallsOver5g(slot: Int, on: Boolean): Boolean? {
+        slotsUsed += slot
+        if (!refusesCalls5g) calls5g = on
+        return callsOver5g(slot)
     }
 
     override suspend fun willSwitchBack(slot: Int) = timerRunning.takeIf { shizuku.value == ShizukuState.Ready }

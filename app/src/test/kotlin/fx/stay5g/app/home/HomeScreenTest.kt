@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsDisplayed
@@ -50,6 +51,27 @@ class HomeScreenTest {
         compose.onNodeWithText("Your phone is blocking 5G to save battery.").assertExists()
         tap("Allow 5G")
         assertEquals(listOf<HomeAction>(HomeAction.Allow5g), sent)
+    }
+
+    @Test fun `calls over 5G says whether it's on and switches`() {
+        var state by mutableStateOf(HomeState(route = Route.OneTap, held = true, callsOver5g = false))
+        compose.setContent { StayTheme { HomeScreen(state, { sent += it }, {}, {}, {}) } }
+        compose.onNodeWithText("Calls over 5G").assertIsOff()
+        compose.onNodeWithText("Off.", substring = true).assertExists()
+        tap("Calls over 5G")
+        state = state.copy(callsOver5g = true)
+        compose.onNodeWithText("Calls over 5G").assertIsOn()
+        compose.onNodeWithText("On.", substring = true).assertExists()
+        tap("Calls over 5G")
+        assertEquals(listOf<HomeAction>(HomeAction.CallsOver5g(true), HomeAction.CallsOver5g(false)), sent)
+    }
+
+    @Test fun `calls over 5G is hidden when it can't be read, and waits for a check`() {
+        var state by mutableStateOf(HomeState(route = Route.OneTap, held = false))
+        compose.setContent { StayTheme { HomeScreen(state, {}, {}, {}, {}) } }
+        compose.onNodeWithText("Calls over 5G").assertDoesNotExist()
+        state = state.copy(callsOver5g = true, checking = true)
+        compose.onNodeWithText("Calls over 5G").assertIsNotEnabled()
     }
 
     @Test fun `4G after choosing 5G only is explained`() {
