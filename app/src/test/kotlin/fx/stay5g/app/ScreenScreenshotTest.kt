@@ -1,14 +1,19 @@
 package fx.stay5g.app
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import fx.stay5g.app.about.AboutScreen
+import fx.stay5g.app.home.FloatingStepsContent
 import fx.stay5g.app.home.HiddenScreenSteps
 import fx.stay5g.app.home.HomeScreen
 import fx.stay5g.app.home.HomeState
@@ -69,6 +74,8 @@ class ScreenScreenshotTest(private val look: String, private val screen: String)
             "no-permission" to home(HomeState(needsPhonePermission = true)),
             "sheet" to { HiddenScreenSteps(ModeChoice.FiveGOnly, Sim(1, "Jio")) {} },
             "sheet-back" to { HiddenScreenSteps(ModeChoice.Automatic, Sim(1, "Jio")) {} },
+            "floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.FiveGOnly, Sim(1, "Jio eSIM")) } },
+            "floating-back" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.Automatic, null) } },
             "setup" to { SetupScreen(ShizukuState.NotRunning, {}, {}) },
             "about" to { AboutScreen({}, {}) },
         )

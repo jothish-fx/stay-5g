@@ -19,6 +19,8 @@ data class HomeState(
     val needsPhonePermission: Boolean = false,
     /** The phone's own battery rule leaves out 5G. */
     val blocked5g: Boolean = false,
+    /** The steps to keep in a small window over the hidden screen. */
+    val floating: ModeChoice? = null,
 )
 
 enum class Route { OneTap, HiddenScreen }
@@ -42,4 +44,5 @@ sealed interface HomeAction {
     data class PickSim(val slot: Int) : HomeAction
     data object PermissionResult : HomeAction
     data object DismissNotice : HomeAction
+    data object FloatingClosed : HomeAction
 }

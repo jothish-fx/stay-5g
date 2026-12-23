@@ -11,11 +11,15 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Stay5g"
-        tools:ignore="DataExtractionRules">
+        tools:ignore="DataExtractionRules,PictureInPictureIssue">
+
+        <!-- Picture-in-picture is only for the steps over the phone's network screen, never when going home, so it isn't entered automatically. -->
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:exported="true"
+            android:supportsPictureInPicture="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -35,6 +35,7 @@ import androidx.navigation3.ui.NavDisplay
 import fx.stay5g.app.about.AboutScreen
 import fx.stay5g.app.about.Licence
 import fx.stay5g.app.about.LicenceScreen
+import fx.stay5g.app.home.FloatingSteps
 import fx.stay5g.app.home.HomeAction
 import fx.stay5g.app.home.HomeScreen
 import fx.stay5g.app.home.HomeViewModel
@@ -83,6 +84,7 @@ fun StayApp(app: StayApplication) {
             entry<LicenceText> { LicenceScreen(it.licence, back) }
         },
     )
+    FloatingSteps(home.state) { home.onAction(HomeAction.FloatingClosed) }
 }
 
 /** Asks for phone access, or opens the app's settings once Android no longer shows the question. */

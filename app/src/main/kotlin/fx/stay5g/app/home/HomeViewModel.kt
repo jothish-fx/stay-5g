@@ -64,6 +64,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 current.update { it.copy(notice = it.notice.takeIf { notice -> notice != Notice.NeedsPermission }) }
                 look()
             }
+            HomeAction.FloatingClosed -> current.update { it.copy(floating = null) }
             HomeAction.DismissNotice -> current.update { it.copy(notice = null) }
         }
     }
@@ -200,11 +201,11 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         // Whether the setting was really changed there can't be known, so this goes by what was asked for.
         // Going back to automatic only counts once the person says it's done, or the warning could go too early.
         if (purpose == ModeChoice.Automatic) {
-            current.update { it.copy(notice = Notice.ConfirmAutomatic.takeIf { _ -> it.showCallWarning }) }
+            current.update { it.copy(notice = Notice.ConfirmAutomatic.takeIf { _ -> it.showCallWarning }, floating = purpose) }
             return
         }
         val slot = current.value.slot
-        current.update { it.copy(notice = null, showCallWarning = true) }
+        current.update { it.copy(notice = null, showCallWarning = true, floating = purpose) }
         viewModelScope.launch { store.setMayBeOn(slot, true) }
     }
 

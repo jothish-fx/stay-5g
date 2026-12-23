@@ -68,6 +68,14 @@
     <string name="sheet_step_return">Come back here.</string>
     <string name="open_network_screen">Open network screen</string>
 
+    <!-- The same steps in a tiny window over that screen. Keep them very short. -->
+    <string name="floating_sim">Your SIM, at the top</string>
+    <string name="floating_this_sim">Phone %1$d (%2$s)</string>
+    <string name="floating_find">Preferred network type</string>
+    <string name="floating_nr">NR only</string>
+    <string name="floating_all">Longest “NR/LTE…”</string>
+    <string name="floating_return">Tap twice to come back</string>
+
     <!-- One-tap setup -->
     <string name="setup_title">One-tap setup</string>
     <string name="setup_intro">Android doesn’t let apps change the network mode. Shizuku, a free app, can lend Stay 5G that access. You need Wi-Fi, but no root and no computer.</string>

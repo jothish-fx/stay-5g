@@ -295,6 +295,24 @@ class HomeViewModelTest {
         assertTrue(phone.slotsUsed.isEmpty())
     }
 
+    @Test fun `the steps float only once the hidden screen has opened`() = test {
+        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.hasHiddenScreen = false
+        val model = open()
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        assertNull(model.state.value.floating)
+        phone.hasHiddenScreen = true
+        listOf(ModeChoice.FiveGOnly, ModeChoice.Automatic).forEach {
+            model.onAction(OpenHiddenScreen(it))
+            assertEquals(it, model.state.value.floating)
+        }
+        // Focus comes back for a moment while the sheet closes.
+        model.onAction(Returned)
+        assertEquals(ModeChoice.Automatic, model.state.value.floating)
+        model.onAction(HomeAction.FloatingClosed)
+        assertNull(model.state.value.floating)
+    }
+
     @Test fun `no hidden screen says so and warns of nothing`() = test {
         phone.shizuku.value = ShizukuState.NotInstalled
         phone.hasHiddenScreen = false
