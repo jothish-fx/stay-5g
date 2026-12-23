@@ -58,6 +58,12 @@ enum class SwitchResult {
     /** Phones refuse to switch during a call. */
     InCall,
 
+    /** The phone's network screen couldn't be used. Nothing changed. */
+    ScreenFailed,
+
+    /** Something on the phone's network screen went wrong halfway, so 5G only may be on. */
+    ScreenUnsure,
+
     /** A newer request took over. */
     Cancelled,
 }
@@ -123,15 +129,7 @@ class NetworkMode(
             cancelTimer(slot)
             return SwitchResult.Ignored
         }
-        val found5g = withTimeoutOrNull(CHECK) {
-            var seconds = 0
-            while (true) {
-                if (isOnStandalone5g(slot) != true) seconds = 0 else if (seconds++ == STEADY) break
-                delay(1.seconds)
-            }
-            true
-        }
-        return if (found5g == true) confirm(slot) else giveUp(slot, goBackTo, SwitchResult.NoService)
+        return if (standalone5gLasts { isOnStandalone5g(slot) }) confirm(slot) else giveUp(slot, goBackTo, SwitchResult.NoService)
     }
 
     /** Stops the timer first and reads the mode last, so a timer that just fired can't be missed. */
@@ -196,11 +194,22 @@ class NetworkMode(
     }
 
     private companion object {
-        // How many seconds 5G must last. The first readings can still be from before the switch.
-        const val STEADY = 5
-
-        // Tune these two together after trying more phones. The gap leaves time to restore before the timer does.
-        val CHECK = 25.seconds
         val TIMER = 30.seconds
     }
 }
+
+// How many seconds 5G must last. The first readings can still be from before the switch.
+private const val STEADY = 5
+
+// Tune this together with TIMER after trying more phones. The gap leaves time to restore before the timer does.
+private val CHECK = 25.seconds
+
+/** Whether standalone 5G appears in time, and stays for a few seconds. */
+internal suspend fun standalone5gLasts(isOn: suspend () -> Boolean?): Boolean = withTimeoutOrNull(CHECK) {
+    var seconds = 0
+    while (true) {
+        if (isOn() != true) seconds = 0 else if (seconds++ == STEADY) break
+        delay(1.seconds)
+    }
+    true
+} == true

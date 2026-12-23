@@ -9,7 +9,7 @@ import fx.stay5g.network.Sim
 data class HomeState(
     val connection: Connection = Connection.Unknown,
     val route: Route = Route.HiddenScreen,
-    /** One-tap needs Android 12. */
+    /** Shizuku needs Android 12. */
     val canSetUpOneTap: Boolean = true,
     /** Whether the phone is on 5G only. Null when it can't be read. */
     val held: Boolean? = null,
@@ -29,13 +29,25 @@ data class HomeState(
     val weak5g: Boolean = false,
     /** The steps to keep in a small window over the hidden screen. */
     val floating: ModeChoice? = null,
-)
+) {
+    /** What to show as chosen. With the tap helper that is the last choice made here, because nothing can read the phone's mode. */
+    val isOn: Boolean? get() = held ?: showCallWarning.takeIf { route == Route.Helper }
+}
 
-enum class Route { OneTap, HiddenScreen }
+enum class Route {
+    /** Through Shizuku. */
+    OneTap,
+
+    /** The tap helper chooses on the hidden screen. */
+    Helper,
+
+    /** The person chooses there. */
+    HiddenScreen,
+}
 
 enum class Notice {
     Confirmed, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen, Allowed5g, StillBlocked, Refused, InCall,
-    Retrying, Unfinished, ConfirmAutomatic, Confirm5gOnly, CallsUnchanged
+    Retrying, Unfinished, ConfirmAutomatic, Confirm5gOnly, CallsUnchanged, ScreenFailed, ScreenUnsure
 }
 
 sealed interface HomeAction {

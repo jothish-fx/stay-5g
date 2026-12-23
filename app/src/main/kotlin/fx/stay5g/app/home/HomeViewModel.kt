@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val phone: Phone, private val store: Store) : ViewModel() {
@@ -28,6 +29,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     private var looking: Job? = null
     private var lookingAgain: Job? = null
     private var switching: Job? = null
+    private var toggling: Job? = null
 
     /** Whether the person already knows that a switch from before was never finished. */
     private var toldUnfinished = false
@@ -42,10 +44,14 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
 
     init {
         viewModelScope.launch {
-            phone.shizuku.collect { shizuku ->
+            combine(phone.shizuku, phone.helper, ::Pair).collect { (shizuku, helper) ->
                 current.update {
                     it.copy(
-                        route = if (shizuku == ShizukuState.Ready) Route.OneTap else Route.HiddenScreen,
+                        route = when {
+                            shizuku == ShizukuState.Ready -> Route.OneTap
+                            helper -> Route.Helper
+                            else -> Route.HiddenScreen
+                        },
                         canSetUpOneTap = shizuku != ShizukuState.Unsupported,
                     )
                 }
@@ -88,13 +94,27 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         look()
         looking?.join()
         val now = current.value
-        if (now.checking || now.held == true) {
+        if (now.checking || now.isOn == true) {
             switch(on = false)
             switching?.join()
             return current.value.held != false
         }
-        if (now.held == false) switch(on = true)
+        if (now.isOn == false) switch(on = true)
         return true
+    }
+
+    /** For the tile with the tap helper. The app has to come first, or it would cover the phone's network screen. */
+    fun toggleWhenShown() {
+        toggling?.cancel()
+        // Forgotten soon after, so that opening the app later doesn't switch anything.
+        toggling = viewModelScope.launch { delay(5.seconds) }
+    }
+
+    /** The app itself came to the front. */
+    fun shown() {
+        val wanted = toggling?.isActive == true
+        toggling?.cancel()
+        if (wanted) viewModelScope.launch { toggle() } else onAction(HomeAction.Returned)
     }
 
     private fun switch(on: Boolean) {
@@ -125,8 +145,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 }
             }
             var result = if (on) phone.stayOn5g(slot) else phone.automatic(slot)
-            // An earlier check was cut short, so its timer may still have to undo it.
-            if ((result == SwitchResult.NeedsSetup || result == SwitchResult.InCall) && unconfirmedBefore) result = SwitchResult.LostControl
+            // An earlier check was cut short, so its timer may still have to undo it. The tap helper has none.
+            if (current.value.route != Route.Helper && (result == SwitchResult.NeedsSetup || result == SwitchResult.InCall) && unconfirmedBefore) result = SwitchResult.LostControl
             when (result) {
                 SwitchResult.Cancelled -> Unit
                 SwitchResult.Confirmed -> settle(slot, held = true, Notice.Confirmed)
@@ -136,6 +156,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 SwitchResult.SwitchUndone -> settle(slot, held = false, Notice.SwitchUndone)
                 // Ignoring "5G only" leaves it off. Ignoring "automatic" leaves it on.
                 SwitchResult.Ignored -> settle(slot, held = !on, Notice.Ignored)
+                SwitchResult.ScreenUnsure -> settle(slot, held = true, Notice.ScreenUnsure)
                 SwitchResult.Retrying, SwitchResult.LostControl -> {
                     if (result == SwitchResult.Retrying) {
                         store.setUnconfirmed(slot, true)
@@ -150,7 +171,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                     current.update { it.copy(checking = false, held = null, notice = notice, showCallWarning = true) }
                     lookAgainLater()
                 }
-                SwitchResult.NeedsPermission, SwitchResult.NeedsSetup, SwitchResult.Unreadable, SwitchResult.InCall -> {
+                SwitchResult.NeedsPermission, SwitchResult.NeedsSetup, SwitchResult.Unreadable, SwitchResult.InCall, SwitchResult.ScreenFailed -> {
                     store.setUnconfirmed(slot, unconfirmedBefore)
                     store.setMayBeOn(slot, mayBeOnBefore)
                     current.update {
@@ -160,6 +181,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                                 SwitchResult.NeedsPermission -> Notice.NeedsPermission
                                 SwitchResult.NeedsSetup -> Notice.NeedsSetup
                                 SwitchResult.InCall -> Notice.InCall
+                                SwitchResult.ScreenFailed -> Notice.ScreenFailed
                                 else -> Notice.Unreadable
                             },
                             showCallWarning = it.held ?: mayBeOnBefore,
@@ -201,7 +223,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             val blocked = canAsk && phone.is5gBlocked(slot) == true
             val calls = if (canAsk) phone.callsOver5g(slot) else null
             var notice = current.value.notice
-            if (held != true && notice == Notice.Confirmed) notice = null
+            if (notice == Notice.Confirmed && !(held ?: (current.value.route == Route.Helper && store.mayBeOn(slot)))) notice = null
             if (held != null && (notice == Notice.ConfirmAutomatic || notice == Notice.Confirm5gOnly)) notice = null
             if (held != null && notice == Notice.Unfinished) notice = null
             if (unfinished && !canAsk && notice == null && !toldUnfinished) {

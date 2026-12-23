@@ -1,3 +1,4 @@
+• New: one-tap without Shizuku or Wi-Fi, with the optional tap helper
 • New: a Quick Settings tile
 • New: compare your speed on standalone 5G and with 4G
 • New: a hint when the 5G signal is weak

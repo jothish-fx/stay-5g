@@ -13,11 +13,17 @@ internal fun phoneReport(state: HomeState, maker: String, model: String, android
     Stay 5G: $app
     Carrier and country: 
     What worked (one tap, hidden screen, both, neither): 
-    One tap ready: ${if (state.route == Route.OneTap) "yes" else "no"}
+    One tap ready: ${state.route.words()}
     Connection: ${state.connection}
     5G only: ${state.held.words()}
     Calls over 5G: ${state.callsOver5g.words()}
 """.trimIndent()
+
+private fun Route.words() = when (this) {
+    Route.OneTap -> "with Shizuku"
+    Route.Helper -> "with the tap helper"
+    Route.HiddenScreen -> "no"
+}
 
 private fun Boolean?.words() = when (this) {
     true -> "on"

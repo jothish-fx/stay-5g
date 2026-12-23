@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakePhone : Phone {
     override val shizuku = MutableStateFlow(ShizukuState.Ready)
+    override val helper = MutableStateFlow(false)
     val connections = MutableStateFlow(Connection.FourG)
     val weak = MutableStateFlow(false)
     var allowed = true
@@ -83,7 +84,7 @@ class FakePhone : Phone {
     override suspend fun automatic(slot: Int): SwitchResult {
         slotsUsed += slot
         check?.complete(SwitchResult.Cancelled)
-        if (shizuku.value != ShizukuState.Ready) return SwitchResult.NeedsSetup
+        if (shizuku.value != ShizukuState.Ready && !helper.value) return SwitchResult.NeedsSetup
         slowAutomatic?.let {
             mode = NetworkTypes.FiveGAnd4g
             it.await()

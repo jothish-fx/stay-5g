@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -89,6 +90,8 @@ fun HomeScreen(
     ResultHaptics(state)
 
     Scaffold(
+        // Switching back by itself needs an unlocked phone.
+        if (state.checking && state.route == Route.Helper) Modifier.keepScreenOn() else Modifier,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
@@ -107,7 +110,9 @@ fun HomeScreen(
                 Results(state, onAction, onAskPermission, onSetup, onUseHiddenScreen = { sheet = it })
                 Controls(state, onAction, onUseHiddenScreen = { sheet = it })
                 CallsOver5g(state, onAction)
-                if (state.route == Route.HiddenScreen && state.canSetUpOneTap) {
+                // Without that screen, the tap helper has nothing to tap either.
+                val canSetUp = state.canSetUpOneTap || state.notice != Notice.NoHiddenScreen
+                if (state.route == Route.HiddenScreen && canSetUp) {
                     TextButton(onSetup) { Text(stringResource(R.string.set_up_one_tap)) }
                 }
             },
@@ -181,7 +186,7 @@ private fun Status(state: HomeState, shape: Dp, onAskPermission: () -> Unit) {
             style = MaterialTheme.typography.headlineMediumEmphasized,
         )
         val more = when {
-            state.checking -> R.string.checking_more
+            state.checking -> if (state.route == Route.Helper) R.string.checking_more_helper else R.string.checking_more
             state.needsPhonePermission -> R.string.unknown_permission
             // The warning shows while 5G only is meant to be on, but a notice can be about leaving it.
             state.showCallWarning && state.notice == null && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) ->
@@ -258,10 +263,10 @@ private fun Results(
                     Notice.NeedsPermission -> R.string.allow_phone_access to onAskPermission
                     Notice.NeedsSetup, Notice.NoHiddenScreen -> (R.string.set_up_one_tap to onSetup).takeIf { state.canSetUpOneTap }
                     // The phone kept its mode, so what was asked for is the other one.
-                    Notice.Ignored -> R.string.use_network_screen to {
-                        onUseHiddenScreen(if (state.held == true) ModeChoice.Automatic else ModeChoice.FiveGOnly)
+                    Notice.Ignored, Notice.ScreenFailed -> R.string.use_network_screen to {
+                        onUseHiddenScreen(if (state.isOn == true) ModeChoice.Automatic else ModeChoice.FiveGOnly)
                     }
-                    Notice.Unfinished -> R.string.use_network_screen to { onUseHiddenScreen(ModeChoice.Automatic) }
+                    Notice.Unfinished, Notice.ScreenUnsure -> R.string.use_network_screen to { onUseHiddenScreen(ModeChoice.Automatic) }
                     Notice.ConfirmAutomatic -> R.string.yes to { onAction(HomeAction.ConfirmedOff) }
                     Notice.Confirm5gOnly -> R.string.no to { onAction(HomeAction.ConfirmedOff) }
                     else -> null
@@ -303,6 +308,8 @@ private fun textFor(notice: Notice) = when (notice) {
     Notice.ConfirmAutomatic -> R.string.confirm_automatic
     Notice.Confirm5gOnly -> R.string.confirm_5g_only
     Notice.CallsUnchanged -> R.string.calls_unchanged
+    Notice.ScreenFailed -> R.string.screen_failed
+    Notice.ScreenUnsure -> R.string.screen_unsure
 }
 
 @Composable
@@ -334,12 +341,12 @@ private fun Message(@StringRes text: Int, buttons: @Composable () -> Unit) = Sur
 
 @Composable
 private fun Controls(state: HomeState, onAction: (HomeAction) -> Unit, onUseHiddenScreen: (ModeChoice) -> Unit) {
-    val oneTap = state.route == Route.OneTap || state.checking
+    val oneTap = state.route != Route.HiddenScreen || state.checking
     ModeControl(
         selected = when {
             state.checking -> ModeChoice.FiveGOnly
-            state.held == null -> null
-            state.held -> ModeChoice.FiveGOnly
+            state.isOn == null -> null
+            state.isOn == true -> ModeChoice.FiveGOnly
             else -> ModeChoice.Automatic
         },
         automatic = stringResource(if (oneTap) R.string.automatic else R.string.back_to_automatic),

@@ -1,11 +1,14 @@
 package fx.stay5g.app
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.os.PowerManager
 import fx.stay5g.network.Connection
 import fx.stay5g.network.NetworkMode
 import fx.stay5g.network.PhoneConnection
 import fx.stay5g.network.RestoreStore
+import fx.stay5g.network.ScreenHelper
+import fx.stay5g.network.ScreenMode
 import fx.stay5g.network.ShizukuShell
 import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.Sim
@@ -25,6 +28,9 @@ interface Phone {
     val shizuku: StateFlow<ShizukuState>
     fun refreshShizuku()
     fun requestShizukuPermission()
+
+    /** Whether the tap helper can make the choices on the hidden screen. */
+    val helper: StateFlow<Boolean>
 
     fun canRead(): Boolean
     fun sims(): List<Sim>
@@ -62,11 +68,13 @@ interface Phone {
 class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     private val shell = ShizukuShell(context)
     private val connection = PhoneConnection(context)
+    private val byScreen = ScreenMode(ScreenHelper.Access::pick, ::isLocked, connection::isInCall, connection::isOnStandalone5g)
     private val mode = NetworkMode(shell, store, connection::isInCall, connection::isOnStandalone5g)
 
     override val shizuku = shell.state
     override fun refreshShizuku() = shell.refresh()
     override fun requestShizukuPermission() = shell.requestPermission()
+    override val helper = ScreenHelper.Access.isOn
 
     override fun canRead() = canReadPhone(context)
     override fun sims() = activeSims(context)
@@ -77,7 +85,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     override suspend fun isFiveGOnly(slot: Int) = mode.read(slot)?.isFiveGOnly
     override suspend fun willSwitchBack(slot: Int) = mode.timerIsRunning(slot)
-    override suspend fun automatic(slot: Int) = mode.automatic(slot)
+    override suspend fun automatic(slot: Int) = if (usesHelper()) byScreen.automatic(slot) else mode.automatic(slot)
 
     override suspend fun is5gBlocked(slot: Int) = shell.batteryRule(slot)?.allows5g?.not()
 
@@ -98,6 +106,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     /** Keeps the phone awake, because the restore timer stands still while it sleeps. */
     override suspend fun stayOn5g(slot: Int): SwitchResult {
+        if (usesHelper()) return byScreen.stayOn5g(slot)
         val awake = context.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "stay5g:check")
         awake.setReferenceCounted(false)
@@ -107,4 +116,9 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     }
 
     override fun openHiddenScreen() = openHiddenScreen(context)
+
+    private fun usesHelper() = shizuku.value != ShizukuState.Ready && helper.value
+
+    private fun isLocked() = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
+        !context.getSystemService(PowerManager::class.java).isInteractive
 }

@@ -31,10 +31,11 @@ enum class Licence(val title: Int, @RawRes val text: Int) {
 }
 
 @Composable
-fun AboutScreen(onReport: (version: String) -> Unit, onLicence: (Licence) -> Unit, onBack: () -> Unit) = Page(stringResource(R.string.about), onBack) {
+fun AboutScreen(onReport: (version: String) -> Unit, onLicence: (Licence) -> Unit, onSetup: () -> Unit, onBack: () -> Unit) = Page(stringResource(R.string.about), onBack) {
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     Text(stringResource(R.string.version, version), style = MaterialTheme.typography.titleMedium)
+    FilledTonalButton(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.setup_title)) }
     if (canOfferTile) {
         Section(R.string.tile_title, R.string.tile_text)
         FilledTonalButton(context::offerTile, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.tile_add)) }
@@ -73,4 +74,4 @@ fun LicenceScreen(licence: Licence, onBack: () -> Unit) = Page(stringResource(li
 
 @PreviewLightDark
 @Composable
-private fun AboutPreview() = StayTheme { AboutScreen({}, {}, {}) }
+private fun AboutPreview() = StayTheme { AboutScreen({}, {}, {}, {}) }

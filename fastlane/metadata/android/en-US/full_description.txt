@@ -1,11 +1,12 @@
 Stay 5G keeps your phone on 5G only, and tells you whether it really worked.
 
-<b>Two ways to switch</b>
+<b>Three ways to switch</b>
 • Through your phone's hidden network screen. Stay 5G opens it, and a small window shows the steps on top of it.
+• With one tap, using the tap helper. This optional accessibility service makes the choices on that screen for you, only when you switch. No Wi-Fi, computer or other app needed. It can read that screen, which also shows your number and IMEI, but saves and sends nothing.
 • With one tap, using Shizuku (Android 12 and later). If 5G isn't there when you switch, your phone switches back by itself.
 
 <b>More</b>
-• A Quick Settings tile (with Shizuku).
+• A Quick Settings tile (with one-tap).
 • Turn calls over 5G (VoNR) on or off, even on phones that hide the setting (Android 13 and later, with Shizuku).
 • Allow 5G again when battery saver blocks it (with Shizuku).
 • Compare your speed on standalone 5G and with 4G.

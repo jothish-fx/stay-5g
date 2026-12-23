@@ -12,6 +12,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import fx.stay5g.app.home.HomeAction
 import fx.stay5g.app.home.HomeState
+import fx.stay5g.app.home.Route
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -38,7 +39,14 @@ class StayTileService : TileService() {
         super.onDestroy()
     }
 
-    override fun onClick() = unlockAndRun { scope.launch { if (home.toggle()) openApp() } }
+    override fun onClick() = unlockAndRun {
+        if (home.state.value.route == Route.Helper) {
+            home.toggleWhenShown()
+            openApp()
+        } else {
+            scope.launch { if (home.toggle()) openApp() }
+        }
+    }
 
     private fun show(state: HomeState) {
         val tile = qsTile ?: return
@@ -65,11 +73,11 @@ class StayTileService : TileService() {
     }
 }
 
-/** The tile's state and words. It looks on only when the phone said so itself. */
+/** The tile's state and words. Without the tap helper, it looks on only when the phone said so itself. */
 internal fun tileFor(state: HomeState): Pair<Int, Int> = when {
     state.checking -> Tile.STATE_INACTIVE to R.string.tile_checking
-    state.held == true -> Tile.STATE_ACTIVE to R.string.five_g_only
-    state.held == false -> Tile.STATE_INACTIVE to R.string.automatic
+    state.isOn == true -> Tile.STATE_ACTIVE to R.string.five_g_only
+    state.isOn == false -> Tile.STATE_INACTIVE to R.string.automatic
     else -> Tile.STATE_INACTIVE to R.string.tile_unknown
 }
 

@@ -1,5 +1,8 @@
 package fx.stay5g.app.setup
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -42,14 +46,16 @@ private const val PLAY = "https://play.google.com/store/apps/details?id=${Shizuk
 private const val GITHUB = "https://github.com/RikkaApps/Shizuku/releases"
 
 @Composable
-fun SetupScreen(state: ShizukuState, onAllow: () -> Unit, onBack: () -> Unit) =
+fun SetupScreen(state: ShizukuState, helper: Boolean, onAllow: () -> Unit, onBack: () -> Unit) =
     Page(stringResource(R.string.setup_title), onBack) {
-        if (state == ShizukuState.Unsupported) {
-            Text(stringResource(R.string.setup_unsupported), style = MaterialTheme.typography.bodyLarge)
-            return@Page
-        }
         val context = LocalContext.current
         Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge)
+        TapHelper(helper)
+        if ((helper || state == ShizukuState.Ready) && canOfferTile) {
+            Button(context::offerTile, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.tile_add)) }
+        }
+        Way(R.string.shizuku, if (state == ShizukuState.Unsupported) R.string.setup_unsupported else R.string.setup_shizuku)
+        if (state == ShizukuState.Unsupported) return@Page
         Step(1, state, ShizukuState.NotInstalled, R.string.setup_install, R.string.setup_install_more) {
             Button({ context.openLink(PLAY) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.google_play)) }
             FilledTonalButton({ context.openLink(GITHUB) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.github)) }
@@ -73,10 +79,47 @@ fun SetupScreen(state: ShizukuState, onAllow: () -> Unit, onBack: () -> Unit) =
                 Text(stringResource(R.string.setup_ready_more), style = MaterialTheme.typography.bodyLarge)
             }
         }
-        if (state == ShizukuState.Ready && canOfferTile) {
-            Button(context::offerTile, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.tile_add)) }
+    }
+
+@Composable
+private fun TapHelper(on: Boolean) {
+    val context = LocalContext.current
+    Way(R.string.helper, R.string.helper_text)
+    Text(stringResource(R.string.helper_privacy), style = MaterialTheme.typography.bodyLarge)
+    if (on) {
+        Text(
+            stringResource(R.string.helper_on),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+        )
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
+        val open = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        if (on) {
+            FilledTonalButton(open, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.helper_turn_off)) }
+        } else {
+            Button(open, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.helper_turn_on)) }
+            FilledTonalButton(
+                {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                    )
+                },
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(R.string.app_info)) }
         }
     }
+    if (!on) {
+        Text(stringResource(R.string.helper_blocked), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun Way(title: Int, text: Int) = Column(verticalArrangement = Arrangement.spacedBy(Space.small)) {
+    Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmallEmphasized)
+    Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
+}
 
 /** Shows its help only while it is the step to do. [waitingFor] is the state this step gets you out of. */
 @Composable
@@ -119,4 +162,4 @@ private fun Step(
 
 @PreviewLightDark
 @Composable
-private fun SetupPreview() = StayTheme { SetupScreen(ShizukuState.NotRunning, {}, {}) }
+private fun SetupPreview() = StayTheme { SetupScreen(ShizukuState.NotRunning, helper = false, {}, {}) }

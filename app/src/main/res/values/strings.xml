@@ -21,6 +21,7 @@
     <string name="unknown_permission">Allow phone access to see what you’re connected to.</string>
     <string name="checking">Checking for 5G</string>
     <string name="checking_more">If it doesn’t work here, we’ll switch you back.</string>
+    <string name="checking_more_helper">Keep your phone unlocked. If 5G doesn’t work here, we’ll open the network screen again and switch you back.</string>
 
     <!-- Mode control -->
     <string name="automatic">Automatic</string>
@@ -56,8 +57,10 @@
     <string name="not_in_effect">5G only didn’t take effect. This SIM may need 4G too.</string>
     <string name="no_signal_on_5g_only">5G only finds no signal here. Go back to automatic to use 4G.</string>
     <string name="retrying">Your phone won’t switch back yet, maybe because of a call. It will keep trying for up to an hour.</string>
-    <string name="unfinished">We couldn’t check that 4G is back on. Start Shizuku again, or use your phone’s network screen.</string>
+    <string name="unfinished">We couldn’t check that 4G is back on. Choose Automatic again to be sure.</string>
     <string name="calls_unchanged">Your phone didn’t accept that, so calls over 5G didn’t change.</string>
+    <string name="screen_failed">We couldn’t choose on your phone’s network screen, so nothing changed. You can choose there yourself.</string>
+    <string name="screen_unsure">We couldn’t finish on your phone’s network screen, so 5G only may be on. Choose Automatic, or check that screen yourself.</string>
     <string name="confirm_automatic">Did you choose an option that starts with “NR/LTE”?</string>
     <string name="confirm_5g_only">Did you choose “NR only”?</string>
     <string name="yes">Yes</string>
@@ -89,8 +92,18 @@
 
     <!-- One-tap setup -->
     <string name="setup_title">One-tap setup</string>
-    <string name="setup_intro">Android doesn’t let apps change the network mode. Shizuku, a free app, can lend Stay 5G that access. You need Wi-Fi, but no root and no computer.</string>
-    <string name="setup_unsupported">One-tap needs Android 12 or later. You can still set 5G only through your phone’s own network screen.</string>
+    <string name="setup_intro">Android doesn’t let apps change the network mode. There are two ways around that, and neither needs root. You can set up both.</string>
+    <string name="helper">Tap helper</string>
+    <string name="helper_text">Makes the choices on your phone’s network screen for you. No Wi-Fi, computer or other app needed, even after a restart. Your phone has to be unlocked, and you’ll see that screen for a few seconds.</string>
+    <string name="helper_privacy">It’s an accessibility service, so Android will show a warning. It acts only when you switch, and only on that screen. The screen also shows your number and IMEI, which Stay 5G doesn’t save or send. Some banking apps may not run while it’s on.</string>
+    <string name="helper_blocked">Can’t turn it on? Open App info, tap the three dots and choose “Allow restricted settings”. If Android’s Advanced Protection is on, it stays blocked.</string>
+    <string name="helper_turn_on">Turn on</string>
+    <string name="helper_turn_off">Turn off</string>
+    <string name="app_info">App info</string>
+    <string name="helper_on">Tap helper is on</string>
+    <string name="shizuku">Shizuku</string>
+    <string name="setup_shizuku">A free app that lends Stay 5G the access it needs. It switches without showing the network screen, reads the real mode, and unlocks “Calls over 5G” and “Allow 5G”. Starting it needs Wi-Fi, each time your phone restarts. After that it works without Wi-Fi. When both are ready, Stay 5G uses Shizuku.</string>
+    <string name="setup_unsupported">Shizuku’s one-tap needs Android 12 or later.</string>
     <string name="setup_install">Install Shizuku</string>
     <string name="setup_install_more">If Google Play says it doesn’t work with your phone, get it from GitHub.</string>
     <string name="google_play">Google Play</string>
@@ -101,7 +114,7 @@
     <string name="setup_allow">Allow Stay 5G</string>
     <string name="setup_allow_more">Stay 5G uses this access only to read and change which networks your phone may use, and whether calls may use 5G.</string>
     <string name="allow">Allow</string>
-    <string name="setup_ready">One-tap is ready</string>
+    <string name="setup_ready">Shizuku is ready</string>
     <string name="setup_ready_more">Switch from the home screen, any time, or from a tile in Quick Settings.</string>
     <string name="step_done">Done</string>
 
@@ -129,13 +142,13 @@
     <string name="tile_checking">Checking…</string>
     <string name="tile_unknown">Open app</string>
     <string name="tile_title">Quick Settings</string>
-    <string name="tile_text">Switch from the notification shade. It needs Shizuku to be running. Otherwise, the tile only opens Stay 5G.</string>
+    <string name="tile_text">Switch from the notification shade. It needs one-tap. Otherwise, the tile only opens Stay 5G.</string>
     <string name="tile_add">Add tile</string>
 
     <!-- About -->
     <string name="version">Version %1$s</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. It has no internet access, so nothing it reads can leave your phone.</string>
+    <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. It has no internet access, so nothing it reads can leave your phone. The tap helper is off until you turn it on.</string>
     <string name="report">Report your phone</string>
     <string name="report_text">Tell others what works on your phone. The report has your phone’s model and settings, never your number or SIM names. You see it before you share it.</string>
     <string name="report_share">Share report</string>

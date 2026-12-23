@@ -68,7 +68,7 @@ fun StayApp(app: StayApplication, asked: Int) {
     }
     // Focus also returns when the notification shade closes, where battery saver is often switched.
     val focused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(focused) { if (focused) home.onAction(HomeAction.Returned) }
+    LaunchedEffect(focused) { if (focused) home.shown() }
 
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -89,7 +89,8 @@ fun StayApp(app: StayApplication, asked: Int) {
             }
             entry<Setup> {
                 val state by app.phone.shizuku.collectAsStateWithLifecycle()
-                SetupScreen(state, app.phone::requestShizukuPermission, back)
+                val helper by app.phone.helper.collectAsStateWithLifecycle()
+                SetupScreen(state, helper, app.phone::requestShizukuPermission, back)
             }
             entry<Speed> {
                 val state by speed.state.collectAsStateWithLifecycle()
@@ -107,7 +108,7 @@ fun StayApp(app: StayApplication, asked: Int) {
                     back,
                 )
             }
-            entry<About> { AboutScreen({ context.sharePhoneReport(home.state.value, it) }, { open(LicenceText(it)) }, back) }
+            entry<About> { AboutScreen({ context.sharePhoneReport(home.state.value, it) }, { open(LicenceText(it)) }, { open(Setup) }, back) }
             entry<LicenceText> { LicenceScreen(it.licence, back) }
         },
     )

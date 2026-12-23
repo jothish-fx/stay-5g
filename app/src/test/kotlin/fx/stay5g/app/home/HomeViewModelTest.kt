@@ -743,4 +743,109 @@ class HomeViewModelTest {
         assertTrue(phone.blocks5g)
         assertTrue(model.state.value.blocked5g)
     }
+
+    private fun TestScope.openWithHelper(): HomeViewModel {
+        phone.shizuku.value = ShizukuState.NotRunning
+        phone.helper.value = true
+        return open()
+    }
+
+    @Test fun `the tap helper gives one-tap without Shizuku, and Shizuku goes first`() = test {
+        val model = openWithHelper()
+        assertEquals(Route.Helper, model.state.value.route)
+        phone.shizuku.value = ShizukuState.Ready
+        assertEquals(Route.OneTap, model.state.value.route)
+        phone.shizuku.value = ShizukuState.NotRunning
+        phone.helper.value = false
+        assertEquals(Route.HiddenScreen, model.state.value.route)
+    }
+
+    @Test fun `with the tap helper, the last choice stays shown after coming back`() = test {
+        val model = openWithHelper()
+        assertEquals(false, model.state.value.isOn)
+        model.onAction(StayOn5g)
+        phone.finishCheck(SwitchResult.Confirmed)
+        model.onAction(Returned)
+        assertEquals(true, model.state.value.isOn)
+        assertEquals(Notice.Confirmed, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+        model.onAction(Automatic)
+        model.onAction(Returned)
+        assertEquals(false, model.state.value.isOn)
+        assertNull(model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `failing on the network screen keeps what was known`() = test {
+        val model = openWithHelper()
+        model.onAction(StayOn5g)
+        phone.finishCheck(SwitchResult.ScreenFailed)
+        assertEquals(Notice.ScreenFailed, model.state.value.notice)
+        assertEquals(false, model.state.value.isOn)
+        assertFalse(model.state.value.checking)
+        assertFalse(store.unconfirmed(0))
+        assertFalse(store.mayBeOn(0))
+
+        store.setMayBeOn(0, true)
+        phone.automaticResult = SwitchResult.ScreenFailed
+        model.onAction(Automatic)
+        assertEquals(Notice.ScreenFailed, model.state.value.notice)
+        assertEquals(true, model.state.value.isOn)
+        assertTrue(store.mayBeOn(0))
+    }
+
+    @Test fun `not knowing how it ended warns as if 5G only is on`() = test {
+        val model = openWithHelper()
+        model.onAction(StayOn5g)
+        phone.finishCheck(SwitchResult.ScreenUnsure)
+        model.onAction(Returned)
+        assertEquals(Notice.ScreenUnsure, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+        assertFalse(model.state.value.checking)
+        assertTrue(store.mayBeOn(0))
+    }
+
+    /** No timer in the phone is there to help, so it must not promise one. */
+    @Test fun `with the tap helper, a check cut short never promises to switch back`() = test {
+        val model = openWithHelper()
+        store.setUnconfirmed(0, true)
+        store.setMayBeOn(0, true)
+        phone.automaticResult = SwitchResult.InCall
+        model.onAction(Automatic)
+        assertEquals(Notice.InCall, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+        assertTrue(store.unconfirmed(0))
+    }
+
+    @Test fun `the tile switches both ways with the tap helper, once the app is in front`() = test {
+        val model = openWithHelper()
+        model.toggleWhenShown()
+        // The tile itself also asks for a fresh look, before the app is there.
+        model.onAction(Returned)
+        assertFalse(model.state.value.checking)
+        model.shown()
+        assertTrue(model.state.value.checking)
+        phone.finishCheck(SwitchResult.Confirmed)
+        assertEquals(true, model.state.value.isOn)
+        model.shown()
+        assertEquals(true, model.state.value.isOn)
+        model.toggleWhenShown()
+        model.shown()
+        assertEquals(false, model.state.value.isOn)
+    }
+
+    @Test fun `a tile tap that never reached the app is forgotten`() = test {
+        val model = openWithHelper()
+        model.toggleWhenShown()
+        advanceTimeBy(6.seconds)
+        model.shown()
+        assertFalse(model.state.value.checking)
+    }
+
+    @Test fun `choosing by hand still asks what was chosen while the tap helper is on`() = test {
+        val model = openWithHelper()
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        model.onAction(Returned)
+        assertEquals(Notice.Confirm5gOnly, model.state.value.notice)
+    }
 }

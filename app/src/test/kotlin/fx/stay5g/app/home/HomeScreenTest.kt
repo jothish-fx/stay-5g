@@ -231,4 +231,29 @@ class HomeScreenTest {
         show(HomeState(Connection.Standalone5g, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true))
         compose.onNodeWithText("won’t switch back by itself", substring = true).assertExists()
     }
+
+    @Test fun `the tap helper switches straight away and keeps the choice shown`() {
+        show(HomeState(route = Route.Helper, showCallWarning = true))
+        compose.onNodeWithText("5G only").assertIsOn()
+        tap("Automatic")
+        assertEquals(listOf<HomeAction>(HomeAction.Automatic), sent)
+        compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
+    }
+
+    @Test fun `the tap helper's check asks to keep the phone unlocked`() {
+        show(HomeState(route = Route.Helper, checking = true, showCallWarning = true))
+        compose.onNodeWithText("Keep your phone unlocked.", substring = true).assertExists()
+    }
+
+    @Test fun `phones too old for Shizuku can still set up one-tap`() {
+        show(HomeState(canSetUpOneTap = false))
+        tap("Set up one-tap")
+        assertEquals(1, setups)
+    }
+
+    @Test fun `failing on the network screen offers to do it by hand`() {
+        show(HomeState(route = Route.Helper, notice = Notice.ScreenFailed))
+        tap("Use network screen")
+        compose.onNodeWithText("Set 5G only").assertExists()
+    }
 }
