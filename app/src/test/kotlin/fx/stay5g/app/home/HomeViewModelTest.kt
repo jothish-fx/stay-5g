@@ -1,0 +1,211 @@
+package fx.stay5g.app.home
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import fx.stay5g.app.Store
+import fx.stay5g.app.home.HomeAction.Automatic
+import fx.stay5g.app.home.HomeAction.OpenHiddenScreen
+import fx.stay5g.app.home.HomeAction.PermissionResult
+import fx.stay5g.app.home.HomeAction.PickSim
+import fx.stay5g.app.home.HomeAction.Returned
+import fx.stay5g.app.home.HomeAction.StayOn5g
+import fx.stay5g.designsystem.ModeChoice
+import fx.stay5g.network.Connection
+import fx.stay5g.network.NetworkTypes
+import fx.stay5g.network.ShizukuState
+import fx.stay5g.network.Sim
+import fx.stay5g.network.SwitchResult
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelTest {
+    @get:Rule val folder = TemporaryFolder()
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val phone = FakePhone()
+    private lateinit var store: Store
+
+    @Before fun setUp() = Dispatchers.setMain(dispatcher)
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) {
+        store = Store(PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.root.resolve("a.preferences_pb") })
+        body()
+    }
+
+    private fun TestScope.open() = HomeViewModel(phone, store).also { model ->
+        backgroundScope.launch { model.state.collect {} }
+        model.onAction(Returned)
+    }
+
+    @Test fun `Shizuku ready gives one-tap`() = test {
+        val model = open()
+        assertEquals(Route.OneTap, model.state.value.route)
+        assertEquals(false, model.state.value.held)
+        phone.shizuku.value = ShizukuState.NotRunning
+        assertEquals(Route.HiddenScreen, model.state.value.route)
+        assertNull(model.state.value.held)
+    }
+
+    @Test fun `checking shows until the result`() = test {
+        val model = open()
+        model.onAction(StayOn5g)
+        assertTrue(model.state.value.checking)
+        phone.finishCheck(SwitchResult.Confirmed)
+        assertFalse(model.state.value.checking)
+        assertEquals(true, model.state.value.held)
+        assertEquals(Notice.Confirmed, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+    }
+
+    @Test fun `automatic works while checking`() = test {
+        val model = open()
+        model.onAction(StayOn5g)
+        model.onAction(Automatic)
+        assertFalse(model.state.value.checking)
+        assertEquals(false, model.state.value.held)
+        assertNull(model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `ignored offers the hidden screen`() = test {
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.mode = NetworkTypes.Everything
+        phone.finishCheck(SwitchResult.Ignored)
+        assertEquals(false, model.state.value.held)
+        assertEquals(Notice.Ignored, model.state.value.notice)
+    }
+
+    @Test fun `losing control warns, then explains once the phone has switched back`() = test {
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.shizuku.value = ShizukuState.NotRunning
+        phone.finishCheck(SwitchResult.LostControl)
+        assertEquals(Notice.LostControl, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+        phone.mode = NetworkTypes.Everything
+        phone.shizuku.value = ShizukuState.Ready
+        assertEquals(Notice.SwitchUndone, model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `Shizuku stopping just before a tap is explained`() = test {
+        val model = open()
+        model.onAction(StayOn5g)
+        phone.mode = NetworkTypes.Everything
+        phone.shizuku.value = ShizukuState.NotRunning
+        phone.finishCheck(SwitchResult.NeedsSetup)
+        assertEquals(Notice.NeedsSetup, model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `hidden route never claims a mode`() = test {
+        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.connections.value = Connection.Standalone5g
+        val model = open()
+        assertFalse(model.state.value.showCallWarning)
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        model.onAction(Returned)
+        assertNull(model.state.value.held)
+        assertTrue(model.state.value.showCallWarning)
+    }
+
+    @Test fun `back to automatic clears the warning`() = test {
+        phone.shizuku.value = ShizukuState.NotInstalled
+        val model = open()
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        model.onAction(OpenHiddenScreen(ModeChoice.Automatic))
+        assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `no hidden screen says so and warns of nothing`() = test {
+        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.hasHiddenScreen = false
+        val model = open()
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        assertEquals(Notice.NoHiddenScreen, model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `still warns after a restart stops Shizuku`() = test {
+        open().onAction(StayOn5g)
+        phone.finishCheck(SwitchResult.Confirmed)
+        phone.shizuku.value = ShizukuState.NotRunning
+        assertTrue(open().state.value.showCallWarning)
+    }
+
+    @Test fun `reopened after dying mid-check explains it`() = test {
+        store.setUnconfirmed(0)
+        val model = open()
+        assertEquals(Notice.SwitchUndone, model.state.value.notice)
+        assertNull(store.unconfirmed())
+    }
+
+    @Test fun `reopened mid-check with 5G still set warns, then looks again`() = test {
+        store.setUnconfirmed(0)
+        phone.mode = NetworkTypes.FiveGOnly
+        val model = open()
+        assertEquals(true, model.state.value.held)
+        assertTrue(model.state.value.showCallWarning)
+        phone.mode = NetworkTypes.Everything
+        advanceTimeBy(36.seconds)
+        assertEquals(false, model.state.value.held)
+        assertEquals(Notice.SwitchUndone, model.state.value.notice)
+    }
+
+    @Test fun `permission denied still allows the hidden screen`() = test {
+        phone.allowed = false
+        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.connections.value = Connection.Unknown
+        val model = open()
+        assertTrue(model.state.value.needsPhonePermission)
+        assertEquals(Connection.Unknown, model.state.value.connection)
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        assertTrue(model.state.value.showCallWarning)
+    }
+
+    @Test fun `allowing phone access finds the SIMs`() = test {
+        phone.allowed = false
+        phone.simList = listOf(Sim(1, "Jio"))
+        val model = open()
+        phone.allowed = true
+        model.onAction(PermissionResult)
+        assertFalse(model.state.value.needsPhonePermission)
+        assertEquals(1, model.state.value.slot)
+    }
+
+    @Test fun `only SIM in the second slot is used`() = test {
+        phone.simList = listOf(Sim(1, "Jio"))
+        val model = open()
+        model.onAction(StayOn5g)
+        assertEquals(setOf(1), phone.slotsUsed.toSet())
+        assertEquals(1, model.state.value.sims.size)
+    }
+
+    @Test fun `picked SIM is remembered but not changed during a check`() = test {
+        phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
+        val model = open()
+        model.onAction(PickSim(1))
+        model.onAction(StayOn5g)
+        model.onAction(PickSim(0))
+        assertEquals(1, model.state.value.slot)
+        assertEquals(1, open().state.value.slot)
+    }
+}

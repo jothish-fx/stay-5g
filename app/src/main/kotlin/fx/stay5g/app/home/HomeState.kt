@@ -1,0 +1,38 @@
+package fx.stay5g.app.home
+
+import androidx.compose.runtime.Immutable
+import fx.stay5g.designsystem.ModeChoice
+import fx.stay5g.network.Connection
+import fx.stay5g.network.Sim
+
+@Immutable
+data class HomeState(
+    val connection: Connection = Connection.Unknown,
+    val route: Route = Route.HiddenScreen,
+    /** Whether the phone is on 5G only. Null when it can't be read. */
+    val held: Boolean? = null,
+    val checking: Boolean = false,
+    val notice: Notice? = null,
+    val showCallWarning: Boolean = false,
+    val sims: List<Sim> = emptyList(),
+    val slot: Int = 0,
+    val needsPhonePermission: Boolean = false,
+)
+
+enum class Route { OneTap, HiddenScreen }
+
+enum class Notice {
+    Confirmed, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen
+}
+
+sealed interface HomeAction {
+    data object StayOn5g : HomeAction
+    data object Automatic : HomeAction
+    data class OpenHiddenScreen(val purpose: ModeChoice) : HomeAction
+
+    /** The app came to the front. */
+    data object Returned : HomeAction
+    data class PickSim(val slot: Int) : HomeAction
+    data object PermissionResult : HomeAction
+    data object DismissNotice : HomeAction
+}

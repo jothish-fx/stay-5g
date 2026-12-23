@@ -1,0 +1,48 @@
+package fx.stay5g.app.home
+
+import fx.stay5g.app.Phone
+import fx.stay5g.network.Connection
+import fx.stay5g.network.NetworkTypes
+import fx.stay5g.network.ShizukuState
+import fx.stay5g.network.Sim
+import fx.stay5g.network.SwitchResult
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+
+class FakePhone : Phone {
+    override val shizuku = MutableStateFlow(ShizukuState.Ready)
+    val connections = MutableStateFlow(Connection.FourG)
+    var allowed = true
+    var simList = listOf(Sim(0, "Jio"))
+    var mode: NetworkTypes? = NetworkTypes.Everything
+    var hasHiddenScreen = true
+    val slotsUsed = mutableListOf<Int>()
+    private var check: CompletableDeferred<SwitchResult>? = null
+
+    fun finishCheck(result: SwitchResult) = check!!.complete(result)
+
+    override fun canRead() = allowed
+    override fun sims() = if (allowed) simList else emptyList()
+    override fun connection(slot: Int) = connections
+    override fun openHiddenScreen() = hasHiddenScreen
+    override fun refreshShizuku() = Unit
+    override fun requestShizukuPermission() = Unit
+
+    override suspend fun isFiveGOnly(slot: Int): Boolean? {
+        slotsUsed += slot
+        return mode?.takeIf { shizuku.value == ShizukuState.Ready }?.isFiveGOnly
+    }
+
+    override suspend fun stayOn5g(slot: Int): SwitchResult {
+        slotsUsed += slot
+        mode = NetworkTypes.FiveGOnly
+        return CompletableDeferred<SwitchResult>().also { check = it }.await()
+    }
+
+    override suspend fun automatic(slot: Int): SwitchResult {
+        slotsUsed += slot
+        check?.complete(SwitchResult.Cancelled)
+        mode = NetworkTypes.Everything
+        return SwitchResult.Restored
+    }
+}
