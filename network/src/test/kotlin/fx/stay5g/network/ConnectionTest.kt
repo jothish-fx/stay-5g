@@ -1,0 +1,54 @@
+package fx.stay5g.network
+
+import android.app.Application
+import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NONE
+import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED
+import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA
+import android.telephony.TelephonyManager.NETWORK_TYPE_HSPAP
+import android.telephony.TelephonyManager.NETWORK_TYPE_LTE
+import android.telephony.TelephonyManager.NETWORK_TYPE_NR
+import android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN
+import app.cash.turbine.test
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class ConnectionTest {
+    private val context: Application = RuntimeEnvironment.getApplication()
+
+    @Test fun `registered on NR is standalone 5G`() =
+        assertEquals(Connection.Standalone5g, connectionFrom(true, NETWORK_TYPE_NR, OVERRIDE_NETWORK_TYPE_NONE))
+
+    @Test fun `LTE with a 5G override is 5G with 4G`() {
+        assertEquals(Connection.FiveGWith4g, connectionFrom(true, NETWORK_TYPE_LTE, OVERRIDE_NETWORK_TYPE_NR_NSA))
+        assertEquals(Connection.FiveGWith4g, connectionFrom(true, NETWORK_TYPE_LTE, OVERRIDE_NETWORK_TYPE_NR_ADVANCED))
+    }
+
+    @Test fun `plain LTE is 4G and anything earlier is older`() {
+        assertEquals(Connection.FourG, connectionFrom(true, NETWORK_TYPE_LTE, OVERRIDE_NETWORK_TYPE_NONE))
+        assertEquals(Connection.Older, connectionFrom(true, NETWORK_TYPE_HSPAP, OVERRIDE_NETWORK_TYPE_NONE))
+    }
+
+    @Test fun `not registered is no service whatever the type says`() {
+        assertEquals(Connection.NoService, connectionFrom(false, NETWORK_TYPE_NR, OVERRIDE_NETWORK_TYPE_NONE))
+        assertEquals(Connection.NoService, connectionFrom(false, NETWORK_TYPE_LTE, OVERRIDE_NETWORK_TYPE_NR_NSA))
+    }
+
+    @Test fun `registered with no type is unknown`() =
+        assertEquals(Connection.Unknown, connectionFrom(true, NETWORK_TYPE_UNKNOWN, OVERRIDE_NETWORK_TYPE_NONE))
+
+    @Test fun `without the phone permission nothing is claimed`() = runTest {
+        val phone = PhoneConnection(context)
+        phone.observe(0).test {
+            assertEquals(Connection.Unknown, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertNull(phone.isOnStandalone5g(0))
+        assertEquals(emptyList<Sim>(), activeSims(context))
+    }
+}
