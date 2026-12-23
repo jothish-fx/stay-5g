@@ -8,6 +8,10 @@ import android.os.Build
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 
 /** A SIM or eSIM that is switched on. [slot] is what the phone's commands use, starting at 0. */
 data class Sim(val slot: Int, val name: String)
@@ -26,6 +30,21 @@ internal fun subscriptions(context: Context): List<SubscriptionInfo> =
 
 internal fun subscriptionId(context: Context, slot: Int): Int? =
     subscriptions(context).find { it.simSlotIndex == slot }?.subscriptionId
+
+/** Once now, and again whenever a SIM comes, goes or changes. */
+internal fun simChanges(context: Context): Flow<Unit> = callbackFlow {
+    send(Unit)
+    val manager = context.getSystemService(SubscriptionManager::class.java)
+    val listener = object : SubscriptionManager.OnSubscriptionsChangedListener() {
+        override fun onSubscriptionsChanged() {
+            trySend(Unit)
+        }
+    }
+    val listens = canReadPhone(context)
+    @Suppress("DEPRECATION") // Its replacement needs Android 11.
+    if (listens) manager.addOnSubscriptionsChangedListener(listener)
+    awaitClose { if (listens) manager.removeOnSubscriptionsChangedListener(listener) }
+}.conflate()
 
 /** The slot that mobile data goes through. The first one when there is no SIM. */
 fun dataSlot(): Int {

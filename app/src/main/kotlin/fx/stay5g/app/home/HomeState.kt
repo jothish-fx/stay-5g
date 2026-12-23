@@ -46,8 +46,20 @@ enum class Route {
 }
 
 enum class Notice {
-    Confirmed, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen, Allowed5g, StillBlocked, Refused, InCall,
+    Confirmed, SwitchedBack, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen, Allowed5g, StillBlocked, Refused, InCall,
     Retrying, Unfinished, ConfirmAutomatic, Confirm5gOnly, CallsUnchanged, ScreenFailed, ScreenUnsure
+}
+
+/** What the app does when 5G only leaves the phone without service. */
+enum class SafetyNet {
+    /** Goes back to Automatic by itself. */
+    On,
+
+    /** The same, but not before the phone is unlocked. */
+    OnWhenUnlocked,
+
+    /** Tried, and couldn't. */
+    Failed,
 }
 
 sealed interface HomeAction {

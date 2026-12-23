@@ -227,9 +227,13 @@ class HomeScreenTest {
         compose.onNodeWithText("5G only didn’t take effect.", substring = true).assertExists()
     }
 
-    @Test fun `the result says that nothing switches back later`() {
-        show(HomeState(Connection.Standalone5g, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true))
-        compose.onNodeWithText("won’t switch back by itself", substring = true).assertExists()
+    @Test fun `the result says when it switches back later, and what that needs`() {
+        var state by mutableStateOf(HomeState(Connection.Standalone5g, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true))
+        compose.setContent { StayTheme { HomeScreen(state, {}, {}, {}, {}, {}) } }
+        compose.onNodeWithText("After 3 minutes without service", substring = true).assertExists()
+        compose.onNodeWithText("unlocked", substring = true).assertDoesNotExist()
+        state = state.copy(route = Route.Helper, held = null)
+        compose.onNodeWithText("has to be unlocked", substring = true).assertExists()
     }
 
     @Test fun `the tap helper switches straight away and keeps the choice shown`() {

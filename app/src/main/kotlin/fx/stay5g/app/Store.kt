@@ -11,7 +11,10 @@ import fx.stay5g.app.speed.Side
 import fx.stay5g.app.speed.Speed
 import fx.stay5g.network.NetworkTypes
 import fx.stay5g.network.RestoreStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /** Everything the app remembers. It stays on the phone. */
 class Store(private val data: DataStore<Preferences>) : RestoreStore {
@@ -30,6 +33,11 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
     suspend fun mayBeOn(slot: Int): Boolean = read(mayBeOnKey(slot)) ?: false
     suspend fun setMayBeOn(slot: Int, on: Boolean) = write { it[mayBeOnKey(slot)] = on }
 
+    /** Every SIM that is, or may be, on 5G only. */
+    val mayBeOnSlots: Flow<Set<Int>> = data.data
+        .map { all -> SLOTS.filter { all[mayBeOnKey(it)] == true }.toSet() }
+        .distinctUntilChanged()
+
     suspend fun speed(slot: Int, side: Side): Speed? = read(speedKey(slot, side, "down"))?.let {
         Speed(it, read(speedKey(slot, side, "up")) ?: 0)
     }
@@ -45,6 +53,8 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
     private suspend fun write(change: (MutablePreferences) -> Unit) { data.edit { change(it) } }
 
     private companion object {
+        /** No phone has more. */
+        val SLOTS = 0..3
         val SLOT = intPreferencesKey("slot")
         fun goBackTo(slot: Int) = longPreferencesKey("go_back_to_$slot")
         fun unconfirmedKey(slot: Int) = booleanPreferencesKey("unconfirmed_$slot")

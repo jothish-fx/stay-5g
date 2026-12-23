@@ -38,7 +38,9 @@
     <string name="set_up_one_tap">Set up one-tap</string>
 
     <!-- Results -->
-    <string name="confirmed">Your phone is on 5G only. If you lose 5G later, come back and choose Automatic. It won’t switch back by itself.</string>
+    <string name="confirmed">Your phone is on 5G only. After 3 minutes without service, we’ll switch you back to Automatic.</string>
+    <string name="confirmed_helper">Your phone is on 5G only. After 3 minutes without service, we’ll switch you back to Automatic. Your phone has to be unlocked for that.</string>
+    <string name="switched_back">You had no service for 3 minutes, so we switched you back to Automatic.</string>
     <string name="needs_permission">Allow phone access first, so we can check that 5G works and switch back if it doesn’t.</string>
     <string name="needs_setup">Shizuku isn’t running, so nothing changed.</string>
     <string name="ignored">Your phone ignored the change. Try its own network screen.</string>
@@ -135,6 +137,12 @@
     <string name="speed_on_wifi">This is Wi-Fi.\nTurn it off first.</string>
     <string name="speed_permission">Allow phone access first, so we know which connection you measured.</string>
     <string name="speed_cannot_float">Your phone didn’t let Stay 5G float over the test. Allow picture-in-picture for it in your phone’s settings, then try again.</string>
+
+    <!-- The notification while on 5G only. Its title is "5G only". -->
+    <string name="safety_channel">While on 5G only</string>
+    <string name="safety_on">Switches back after 3 min without service.</string>
+    <string name="safety_when_unlocked">Switches back after 3 min without service, once your phone is unlocked.</string>
+    <string name="safety_failed">No service, and we couldn’t switch back. Open Stay 5G and choose Automatic.</string>
 
     <!-- Quick Settings tile. Very little room. -->
     <string name="tile_checking">Checking…</string>

@@ -62,9 +62,7 @@ class StayTileService : TileService() {
     @Suppress("DEPRECATION")
     @SuppressLint("StartActivityAndCollapseDeprecated") // Its replacement needs Android 14.
     private fun openApp() {
-        // Brings an open app forward and tells it, so that it goes to Home.
-        val intent = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val intent = openHome()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
         } else {
@@ -72,6 +70,10 @@ class StayTileService : TileService() {
         }
     }
 }
+
+/** Brings an open app forward and tells it, so that it goes to Home. */
+fun Context.openHome(): Intent = Intent(this, MainActivity::class.java)
+    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
 /** The tile's state and words. Without the tap helper, it looks on only when the phone said so itself. */
 internal fun tileFor(state: HomeState): Pair<Int, Int> = when {

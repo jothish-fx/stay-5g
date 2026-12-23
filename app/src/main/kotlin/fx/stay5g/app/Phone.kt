@@ -3,6 +3,7 @@ package fx.stay5g.app
 import android.app.KeyguardManager
 import android.content.Context
 import android.os.PowerManager
+import android.provider.Settings
 import fx.stay5g.network.Connection
 import fx.stay5g.network.NetworkMode
 import fx.stay5g.network.PhoneConnection
@@ -16,7 +17,10 @@ import fx.stay5g.network.TapHelper
 import fx.stay5g.network.activeSims
 import fx.stay5g.network.canReadPhone
 import fx.stay5g.network.openHiddenScreen
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -42,6 +46,13 @@ interface Phone {
     fun weak5g(slot: Int): Flow<Boolean>
 
     fun isInCall(): Boolean
+    fun isLocked(): Boolean
+
+    /** False in airplane mode and without that SIM, when having no service means nothing. */
+    fun canSearch(slot: Int): Boolean
+
+    /** Waits, and keeps the phone awake for it and for a moment after. Otherwise the time stands still while it sleeps. */
+    suspend fun waitAwake(time: Duration)
 
     /** The SIM that mobile data goes through. */
     fun dataSlot(): Int
@@ -117,10 +128,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     /** Keeps the phone awake, because the restore timer stands still while it sleeps. */
     override suspend fun stayOn5g(slot: Int): SwitchResult {
         if (usesHelper()) return byScreen.stayOn5g(slot)
-        val awake = context.getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "stay5g:check")
-        awake.setReferenceCounted(false)
-        awake.acquire(USUALLY_UNDONE_AFTER.inWholeMilliseconds)
+        val awake = stayAwake(USUALLY_UNDONE_AFTER)
         // After losing control, or when stopped halfway, the timer may still have to run, so the lock ends by itself.
         return mode.stayOn5g(slot).also { if (it != SwitchResult.LostControl) awake.release() }
     }
@@ -129,6 +137,26 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     private fun usesHelper() = shizuku.value != ShizukuState.Ready && helper.value
 
-    private fun isLocked() = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
+    override fun canSearch(slot: Int) = sims().any { it.slot == slot } &&
+        Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 0
+
+    override suspend fun waitAwake(time: Duration) {
+        val awake = stayAwake(time + 20.seconds)
+        try {
+            delay(time)
+        } catch (e: CancellationException) {
+            awake.release()
+            throw e
+        }
+    }
+
+    private fun stayAwake(atMost: Duration) = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "stay5g:check")
+        .apply {
+            setReferenceCounted(false)
+            acquire(atMost.inWholeMilliseconds)
+        }
+
+    override fun isLocked() = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
         !context.getSystemService(PowerManager::class.java).isInteractive
 }

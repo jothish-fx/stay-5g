@@ -21,11 +21,14 @@ import android.telephony.TelephonyManager
 import android.telephony.TelephonyManager.NETWORK_TYPE_LTE
 import android.telephony.TelephonyManager.NETWORK_TYPE_NR
 import android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 
 enum class Connection { Standalone5g, FiveGWith4g, FourG, Older, NoService, Unknown }
 
@@ -61,7 +64,15 @@ class PhoneConnection(private val context: Context) {
     /** On any SIM, ringing included. False when phone access was refused. */
     fun isInCall() = canReadPhone(context) && context.getSystemService(TelecomManager::class.java)?.isInManagedCall == true
 
-    fun observe(slot: Int): Flow<Connection> = callbackFlow {
+    /** Follows the SIM too, which can appear late, such as after a restart. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observe(slot: Int): Flow<Connection> = simChanges(context)
+        .map { subscriptionId(context, slot) }
+        .distinctUntilChanged()
+        .flatMapLatest { observeSim(slot) }
+        .distinctUntilChanged()
+
+    private fun observeSim(slot: Int): Flow<Connection> = callbackFlow {
         val phone = phone(slot)
         if (phone == null) {
             send(if (canReadPhone(context)) Connection.NoService else Connection.Unknown)

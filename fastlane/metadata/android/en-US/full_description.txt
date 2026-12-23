@@ -6,13 +6,14 @@ Stay 5G keeps your phone on 5G only, and tells you whether it really worked.
 • With one tap anywhere, when Shizuku isn’t running. Stay 5G makes the choices on the network screen for you, with no Wi-Fi or computer. You set this up once through Shizuku. It uses an accessibility service that is on only while it switches. It can read that screen, which also shows your number and IMEI, but saves and sends nothing.
 
 <b>More</b>
+• Switches back to Automatic after 3 minutes without service (with one-tap). A silent notification shows while you're on 5G only.
 • A Quick Settings tile (with one-tap).
 • Turn calls over 5G (VoNR) on or off, even on phones that hide the setting (Android 13 and later, with Shizuku).
 • Allow 5G again when battery saver blocks it (with Shizuku).
 • Compare your speed on standalone 5G and with 4G.
 
 <b>Know this first</b>
-On 5G only, calls may not work, including emergency calls. If you lose 5G later, you have no mobile service until you switch back yourself. You need a carrier with standalone 5G. Not every phone or carrier allows 5G only.
+On 5G only, calls may not work, including emergency calls. If you lose 5G later, you have no mobile service until you switch back, or for at least 3 minutes with one-tap. You need a carrier with standalone 5G. Not every phone or carrier allows 5G only.
 
 <b>Private</b>
 No ads, no accounts, no tracking and no internet access.

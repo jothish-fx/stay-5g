@@ -256,7 +256,11 @@ private fun Results(
     ) { notice ->
         if (notice != null) {
             NoticeCard(
-                if (notice == Notice.NoHiddenScreen && !state.canSetUpOneTap) R.string.no_way_to_switch else textFor(notice),
+                when {
+                    notice == Notice.NoHiddenScreen && !state.canSetUpOneTap -> R.string.no_way_to_switch
+                    notice == Notice.Confirmed && state.route == Route.Helper -> R.string.confirmed_helper
+                    else -> textFor(notice)
+                },
                 notice,
                 onDismiss = { onAction(HomeAction.DismissNotice) },
                 action = when (notice) {
@@ -291,6 +295,7 @@ private fun Results(
 
 private fun textFor(notice: Notice) = when (notice) {
     Notice.Confirmed -> R.string.confirmed
+    Notice.SwitchedBack -> R.string.switched_back
     Notice.NeedsPermission -> R.string.needs_permission
     Notice.NeedsSetup -> R.string.needs_setup
     Notice.Ignored -> R.string.ignored

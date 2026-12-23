@@ -6,7 +6,9 @@ import fx.stay5g.network.NetworkTypes
 import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
+import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakePhone : Phone {
@@ -23,6 +25,11 @@ class FakePhone : Phone {
     var hasHiddenScreen = true
     var hiddenScreensOpened = 0
     var inCall = false
+    var locked = false
+    var searching = true
+
+    /** Each SIM that was asked to go back to Automatic. */
+    val automatics = mutableListOf<Int>()
     var usesDataOf = 0
     var timerRunning = false
     var automaticResult: SwitchResult? = null
@@ -47,6 +54,9 @@ class FakePhone : Phone {
     override fun weak5g(slot: Int) = weak
     override fun openHiddenScreen() = hasHiddenScreen.also { hiddenScreensOpened++ }
     override fun isInCall() = inCall
+    override fun isLocked() = locked
+    override fun canSearch(slot: Int) = searching
+    override suspend fun waitAwake(time: Duration) = delay(time)
     override fun dataSlot() = usesDataOf
     override fun refreshOneTap() = Unit
     override suspend fun setUpHelper() = true.also { helper.value = it }
@@ -84,6 +94,7 @@ class FakePhone : Phone {
 
     override suspend fun automatic(slot: Int): SwitchResult {
         slotsUsed += slot
+        automatics += slot
         check?.complete(SwitchResult.Cancelled)
         if (shizuku.value != ShizukuState.Ready && !helper.value) return SwitchResult.NeedsSetup
         slowAutomatic?.let {

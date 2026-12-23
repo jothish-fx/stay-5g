@@ -1,8 +1,9 @@
-• New: one-tap also works when Shizuku isn’t running, such as after a restart without Wi-Fi
+• New: one-tap also works without Shizuku running, such as after a restart
+• New: switches back after 3 minutes without service
 • New: a Quick Settings tile
 • New: compare your speed on standalone 5G and with 4G
 • New: a hint when the 5G signal is weak
 • New: share a report of what works on your phone
 • With two SIMs: a warning when the other one is still on 5G only
 • 5G only now also lifts the battery saver's 5G block
-• Clearer help when 5G only finds no signal, or a switch was cut short
+• Clearer help when 5G only finds no signal

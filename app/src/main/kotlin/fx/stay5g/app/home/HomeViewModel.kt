@@ -6,14 +6,18 @@ import fx.stay5g.app.Phone
 import fx.stay5g.app.Store
 import fx.stay5g.app.USUALLY_UNDONE_AFTER
 import fx.stay5g.designsystem.ModeChoice
+import fx.stay5g.network.Connection
 import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.SwitchResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -21,7 +25,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+
+/** Long enough for a lift or a tunnel. The texts say it too. */
+private val NO_SERVICE_FOR = 3.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val phone: Phone, private val store: Store) : ViewModel() {
@@ -117,7 +125,55 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         if (wanted) viewModelScope.launch { toggle() } else onAction(HomeAction.Returned)
     }
 
-    private fun switch(on: Boolean) {
+    private val gaveUp = MutableStateFlow(false)
+
+    /** Null when no SIM is on 5G only, or when nothing here could switch it back. */
+    val safetyNet: Flow<SafetyNet?> = combine(store.mayBeOnSlots, current.map { it.route }, gaveUp) { slots, route, failed ->
+        when {
+            slots.isEmpty() || route == Route.HiddenScreen -> null
+            failed -> SafetyNet.Failed
+            route == Route.Helper -> SafetyNet.OnWhenUnlocked
+            else -> SafetyNet.On
+        }
+    }.distinctUntilChanged()
+
+    /** Goes back to Automatic after minutes without service. Only works while something runs it. */
+    suspend fun keepSafe() = combine(store.mayBeOnSlots, current) { slots, now ->
+        // A check has an end of its own.
+        slots.takeUnless { now.checking || now.route == Route.HiddenScreen }.orEmpty()
+    }.distinctUntilChanged().collectLatest { slots ->
+        coroutineScope {
+            for (slot in slots) launch {
+                phone.connection(slot).collectLatest {
+                    gaveUp.value = false
+                    if (it == Connection.NoService) switchBackLater(slot)
+                }
+            }
+        }
+    }
+
+    /** Stopped from outside as soon as there is service, or the SIM is on Automatic. */
+    private suspend fun switchBackLater(slot: Int) {
+        // With the tap helper, each try covers whatever is on the screen.
+        repeat(3) {
+            do {
+                while (!phone.canSearch(slot)) delay(10.seconds)
+                phone.waitAwake(NO_SERVICE_FOR)
+            } while (!phone.canSearch(slot))
+            while (phone.isInCall() || current.value.route == Route.Helper && phone.isLocked()) delay(1.seconds)
+            switching?.join()
+            store.setSlot(slot)
+            look()
+            looking?.join()
+            // It may have been changed outside the app.
+            if (!store.mayBeOn(slot)) return
+            switch(on = false, lostService = true)
+            switching?.join()
+        }
+        gaveUp.value = true
+    }
+
+    private fun switch(on: Boolean, lostService: Boolean = false) {
         // Without it, the SIM's slot is only a guess.
         if (!phone.canRead()) {
             current.update { it.copy(notice = Notice.NeedsPermission) }
@@ -150,7 +206,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             when (result) {
                 SwitchResult.Cancelled -> Unit
                 SwitchResult.Confirmed -> settle(slot, held = true, Notice.Confirmed)
-                SwitchResult.Restored -> settle(slot, held = false, notice = null)
+                SwitchResult.Restored -> settle(slot, held = false, Notice.SwitchedBack.takeIf { lostService })
                 SwitchResult.NoService -> settle(slot, held = false, if (stillBlocked) Notice.StillBlocked else Notice.NoService)
                 SwitchResult.Refused -> settle(slot, held = false, Notice.Refused)
                 SwitchResult.SwitchUndone -> settle(slot, held = false, Notice.SwitchUndone)

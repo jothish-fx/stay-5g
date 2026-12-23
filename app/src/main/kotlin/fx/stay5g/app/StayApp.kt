@@ -1,10 +1,13 @@
 package fx.stay5g.app
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_PHONE_STATE
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -38,10 +42,12 @@ import fx.stay5g.app.about.sharePhoneReport
 import fx.stay5g.app.home.FloatingStepsContent
 import fx.stay5g.app.home.HomeAction
 import fx.stay5g.app.home.HomeScreen
+import fx.stay5g.app.home.HomeViewModel
 import fx.stay5g.app.setup.SetupScreen
 import fx.stay5g.app.speed.FloatingSpeed
 import fx.stay5g.app.speed.SPEED_TEST
 import fx.stay5g.app.speed.SpeedScreen
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
 @Serializable data object Home : NavKey
@@ -69,6 +75,7 @@ fun StayApp(app: StayApplication, asked: Int) {
     // Focus also returns when the notification shade closes, where battery saver is often switched.
     val focused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(focused) { if (focused) home.shown() }
+    SafetyNet(home, focused)
 
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -123,6 +130,27 @@ fun StayApp(app: StayApplication, asked: Int) {
     ) {
         val purpose = steps.floating
         if (purpose != null) FloatingStepsContent(purpose, steps.sims.find { it.slot == steps.slot }) else FloatingSpeed(measured)
+    }
+}
+
+/** Starts it from the open app, because Android can refuse that later. */
+@Composable
+private fun SafetyNet(home: HomeViewModel, focused: Boolean) {
+    val context = LocalContext.current
+    val state by home.state.collectAsStateWithLifecycle()
+    val isNeeded by remember(home) { home.safetyNet.map { it != null } }.collectAsStateWithLifecycle(false)
+    LaunchedEffect(focused, isNeeded) { if (focused && isNeeded) context.startSafetyNet() }
+
+    // It works without the permission too, only unseen. Not asked during a check, where it could cover the network screen.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(RequestPermission()) {}
+    val canAsk = focused && isNeeded && !state.checking && !asked
+    LaunchedEffect(canAsk) {
+        if (canAsk && context.checkSelfPermission(POST_NOTIFICATIONS) != PERMISSION_GRANTED) {
+            asked = true
+            launcher.launch(POST_NOTIFICATIONS)
+        }
     }
 }
 
