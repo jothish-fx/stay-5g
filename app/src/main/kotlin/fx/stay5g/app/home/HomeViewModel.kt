@@ -50,7 +50,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             HomeAction.StayOn5g -> switch(on = true)
             HomeAction.Automatic -> switch(on = false)
             HomeAction.Allow5g -> allow5g()
-            HomeAction.AutomaticConfirmed -> {
+            HomeAction.ConfirmedOff -> {
                 val slot = current.value.slot
                 viewModelScope.launch { settle(slot, held = null, notice = null) }
             }
@@ -162,6 +162,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             val blocked = canAsk && phone.is5gBlocked(slot) == true
             var notice = current.value.notice
             if (held != true && notice == Notice.Confirmed) notice = null
+            if (held != null && (notice == Notice.ConfirmAutomatic || notice == Notice.Confirm5gOnly)) notice = null
             if (blocked && notice == Notice.Allowed5g || !blocked && notice == Notice.StillBlocked) notice = null
             if (timerRuns) {
                 lookAgainLater()
@@ -198,14 +199,14 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             current.update { it.copy(notice = Notice.NoHiddenScreen) }
             return
         }
-        // Whether the setting was really changed there can't be known, so this goes by what was asked for.
-        // Going back to automatic only counts once the person says it's done, or the warning could go too early.
+        // Only the person knows what they chose there, so ask. Until they answer, warn as if 5G only is on.
         if (purpose == ModeChoice.Automatic) {
             current.update { it.copy(notice = Notice.ConfirmAutomatic.takeIf { _ -> it.showCallWarning }, floating = purpose) }
             return
         }
         val slot = current.value.slot
-        current.update { it.copy(notice = null, showCallWarning = true, floating = purpose) }
+        // When it may have been on already, choosing nothing doesn't mean it's off.
+        current.update { it.copy(notice = Notice.Confirm5gOnly.takeIf { _ -> !it.showCallWarning }, showCallWarning = true, floating = purpose) }
         viewModelScope.launch { store.setMayBeOn(slot, true) }
     }
 

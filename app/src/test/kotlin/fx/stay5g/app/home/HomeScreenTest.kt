@@ -57,7 +57,15 @@ class HomeScreenTest {
     @Test fun `asks whether 4G was turned back on`() {
         show(HomeState(showCallWarning = true, notice = Notice.ConfirmAutomatic))
         tap("Yes")
-        assertEquals(listOf<HomeAction>(HomeAction.AutomaticConfirmed), sent)
+        assertEquals(listOf<HomeAction>(HomeAction.ConfirmedOff), sent)
+    }
+
+    @Test fun `asks whether 5G only was chosen before calling it a failure`() {
+        show(HomeState(Connection.FourG, showCallWarning = true, notice = Notice.Confirm5gOnly))
+        compose.onNodeWithText("take effect", substring = true).assertDoesNotExist()
+        tap("No")
+        tap("Yes")
+        assertEquals(listOf(HomeAction.ConfirmedOff, HomeAction.DismissNotice), sent)
     }
 
     @Test fun `no button when 5G isn't blocked`() {

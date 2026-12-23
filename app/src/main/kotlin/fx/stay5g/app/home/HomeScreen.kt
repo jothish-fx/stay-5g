@@ -173,7 +173,7 @@ private fun Status(state: HomeState, shape: Dp, onAskPermission: () -> Unit) {
             state.checking -> R.string.checking_more
             state.needsPhonePermission -> R.string.unknown_permission
             // The warning shows while 5G only is meant to be on.
-            state.showCallWarning && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) ->
+            state.showCallWarning && state.notice != Notice.Confirm5gOnly && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) ->
                 R.string.not_in_effect
             else -> words.more
         }
@@ -247,7 +247,8 @@ private fun Results(
                         onUseHiddenScreen(if (state.held == true) ModeChoice.Automatic else ModeChoice.FiveGOnly)
                     }
                     Notice.Unfinished -> R.string.use_network_screen to { onUseHiddenScreen(ModeChoice.Automatic) }
-                    Notice.ConfirmAutomatic -> R.string.yes to { onAction(HomeAction.AutomaticConfirmed) }
+                    Notice.ConfirmAutomatic -> R.string.yes to { onAction(HomeAction.ConfirmedOff) }
+                    Notice.Confirm5gOnly -> R.string.no to { onAction(HomeAction.ConfirmedOff) }
                     else -> null
                 },
             )
@@ -282,9 +283,15 @@ private fun NoticeCard(notice: Notice, onDismiss: () -> Unit, action: Pair<Int, 
         Notice.Retrying -> R.string.retrying
         Notice.Unfinished -> R.string.unfinished
         Notice.ConfirmAutomatic -> R.string.confirm_automatic
+        Notice.Confirm5gOnly -> R.string.confirm_5g_only
     },
 ) {
-    TextButton(onDismiss) { Text(stringResource(if (notice == Notice.ConfirmAutomatic) R.string.not_yet else R.string.ok)) }
+    val dismiss = when (notice) {
+        Notice.ConfirmAutomatic -> R.string.not_yet
+        Notice.Confirm5gOnly -> R.string.yes
+        else -> R.string.ok
+    }
+    TextButton(onDismiss) { Text(stringResource(dismiss)) }
     if (action != null) TextButton(action.second) { Text(stringResource(action.first)) }
 }
 

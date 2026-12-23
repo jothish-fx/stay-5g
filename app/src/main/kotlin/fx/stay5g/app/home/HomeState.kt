@@ -27,7 +27,7 @@ enum class Route { OneTap, HiddenScreen }
 
 enum class Notice {
     Confirmed, NeedsPermission, NeedsSetup, Ignored, NoService, LostControl, Unreadable, SwitchUndone, NoHiddenScreen, Allowed5g, StillBlocked, Refused, InCall,
-    Retrying, Unfinished, ConfirmAutomatic
+    Retrying, Unfinished, ConfirmAutomatic, Confirm5gOnly
 }
 
 sealed interface HomeAction {
@@ -35,8 +35,8 @@ sealed interface HomeAction {
     data object Automatic : HomeAction
     data object Allow5g : HomeAction
 
-    /** The person says 4G is allowed again. */
-    data object AutomaticConfirmed : HomeAction
+    /** The person says 5G only is off. */
+    data object ConfirmedOff : HomeAction
     data class OpenHiddenScreen(val purpose: ModeChoice) : HomeAction
 
     /** The app came to the front. */

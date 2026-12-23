@@ -246,11 +246,53 @@ class HomeViewModelTest {
         model.onAction(Returned)
         assertTrue(model.state.value.showCallWarning)
         assertEquals(Notice.ConfirmAutomatic, model.state.value.notice)
-        model.onAction(HomeAction.AutomaticConfirmed)
+        model.onAction(HomeAction.ConfirmedOff)
         assertFalse(model.state.value.showCallWarning)
         assertNull(model.state.value.notice)
         model.onAction(Returned)
         assertFalse(model.state.value.showCallWarning)
+    }
+
+    @Test fun `opening the 5G only steps without choosing it leaves no warning`() = test {
+        phone.shizuku.value = ShizukuState.NotInstalled
+        val model = open()
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        model.onAction(Returned)
+        // Warns until the person answers, in case they did choose it.
+        assertEquals(Notice.Confirm5gOnly, model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+        model.onAction(HomeAction.ConfirmedOff)
+        model.onAction(Returned)
+        assertNull(model.state.value.notice)
+        assertFalse(model.state.value.showCallWarning)
+        assertFalse(store.mayBeOn(0))
+    }
+
+    @Test fun `choosing 5G only in the hidden screen keeps the warning`() = test {
+        phone.shizuku.value = ShizukuState.NotInstalled
+        val model = open()
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        model.onAction(HomeAction.DismissNotice)
+        model.onAction(Returned)
+        assertNull(model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+        // It may be on already, so not choosing it again proves nothing.
+        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
+        assertNull(model.state.value.notice)
+        assertTrue(model.state.value.showCallWarning)
+    }
+
+    @Test fun `asks nothing once the phone can say it itself`() = test {
+        phone.mode = NetworkTypes.FiveGOnly
+        phone.shizuku.value = ShizukuState.NotRunning
+        listOf(ModeChoice.FiveGOnly, ModeChoice.Automatic).forEach {
+            phone.shizuku.value = ShizukuState.NotRunning
+            val model = open()
+            model.onAction(OpenHiddenScreen(it))
+            phone.shizuku.value = ShizukuState.Ready
+            assertNull(model.state.value.notice)
+            assertTrue(model.state.value.showCallWarning)
+        }
     }
 
     @Test fun `back to automatic asks nothing when 5G only was never chosen`() = test {
