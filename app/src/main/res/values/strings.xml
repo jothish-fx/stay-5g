@@ -74,7 +74,7 @@
     <string name="floating_find">Preferred network type</string>
     <string name="floating_nr">NR only</string>
     <string name="floating_all">Longest “NR/LTE…”</string>
-    <string name="floating_return">Tap twice to come back</string>
+    <string name="floating_return">Come back to Stay 5G</string>
 
     <!-- One-tap setup -->
     <string name="setup_title">One-tap setup</string>
