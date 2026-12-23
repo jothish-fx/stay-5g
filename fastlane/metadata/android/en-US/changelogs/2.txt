@@ -1,4 +1,4 @@
-• New: one-tap also works without Shizuku running, such as after a restart
+• New: set up one-tap by turning on one switch, without Shizuku or Wi-Fi
 • New: switches back after 3 minutes without service
 • New: a Quick Settings tile
 • New: compare your speed on standalone 5G and with 4G

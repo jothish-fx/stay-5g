@@ -1,5 +1,5 @@
 <resources>
     <!-- Shown in the phone's accessibility settings. -->
     <string name="helper_name">Stay 5G tap helper</string>
-    <string name="helper_description">Stay 5G turns this on by itself for a few seconds when you switch, and off again. You don’t need to turn it on here. It chooses 5G only or Automatic on your phone’s own network screen and looks at no other screen. That screen also shows your phone number and IMEI. Stay 5G doesn’t save or send them.</string>
+    <string name="helper_description">Stay 5G uses this to choose 5G only or Automatic on your phone’s own network screen, when you switch or when you’ve had no service for 3 minutes. It looks at no other screen. That screen also shows your phone number and IMEI. Stay 5G doesn’t save or send them.\n\nLeave the shortcut off, or a floating icon stays on your screen.</string>
 </resources>

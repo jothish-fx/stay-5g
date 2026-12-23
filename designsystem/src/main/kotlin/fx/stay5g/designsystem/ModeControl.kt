@@ -57,7 +57,7 @@ private fun RowScope.Side(text: String, on: Boolean, isChoice: Boolean, shapes: 
     val weight by animateFloatAsState(if (on) wide else 1f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "width")
     ToggleButton(
         checked = on,
-        onCheckedChange = { if (it) onClick() },
+        onCheckedChange = { onClick() },
         modifier = Modifier
             .weight(weight)
             .fillMaxHeight()

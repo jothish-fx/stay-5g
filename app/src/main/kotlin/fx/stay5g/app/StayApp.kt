@@ -44,6 +44,7 @@ import fx.stay5g.app.home.HomeAction
 import fx.stay5g.app.home.HomeScreen
 import fx.stay5g.app.home.HomeViewModel
 import fx.stay5g.app.setup.SetupScreen
+import fx.stay5g.app.setup.SetupState
 import fx.stay5g.app.speed.FloatingSpeed
 import fx.stay5g.app.speed.SPEED_TEST
 import fx.stay5g.app.speed.SpeedScreen
@@ -95,9 +96,18 @@ fun StayApp(app: StayApplication, asked: Int) {
                 HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onSpeed = { open(Speed) }, onAbout = { open(About) })
             }
             entry<Setup> {
-                val state by app.phone.shizuku.collectAsStateWithLifecycle()
+                val state by home.state.collectAsStateWithLifecycle()
                 val helper by app.phone.helper.collectAsStateWithLifecycle()
-                SetupScreen(state, helper, app.phone::requestShizukuPermission, app.phone::setUpHelper, back)
+                val showsIcon by app.phone.helperShowsIcon.collectAsStateWithLifecycle()
+                val shizuku by app.phone.shizuku.collectAsStateWithLifecycle()
+                SetupScreen(
+                    SetupState(state.needsPhonePermission, helper, showsIcon, shizuku),
+                    askPermission,
+                    app.phone::openHelperSwitch,
+                    app.phone::requestShizukuPermission,
+                    app.phone::setUpHelper,
+                    back,
+                )
             }
             entry<Speed> {
                 val state by speed.state.collectAsStateWithLifecycle()
@@ -163,9 +173,7 @@ private fun rememberPhonePermission(onResult: () -> Unit): () -> Unit {
     val launcher = rememberLauncherForActivityResult(RequestPermission()) { allowed ->
         val canExplain = activity?.shouldShowRequestPermissionRationale(READ_PHONE_STATE) == true
         if (!allowed && !couldExplain && !canExplain) {
-            context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-            )
+            context.openAppInfo()
         }
         onResult()
     }
@@ -174,6 +182,11 @@ private fun rememberPhonePermission(onResult: () -> Unit): () -> Unit {
         launcher.launch(READ_PHONE_STATE)
     }
 }
+
+/** In its own task, so that the app's icon still leads to the app. */
+fun Context.openAppInfo() = startActivity(
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+)
 
 fun Context.openLink(url: String) {
     try {

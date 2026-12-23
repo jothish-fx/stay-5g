@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.PowerManager
 import android.provider.Settings
 import fx.stay5g.network.Connection
+import fx.stay5g.network.HelperState
 import fx.stay5g.network.NetworkMode
 import fx.stay5g.network.PhoneConnection
 import fx.stay5g.network.RestoreStore
@@ -35,9 +36,13 @@ interface Phone {
     fun requestShizukuPermission()
 
     /** Whether the tap helper can make the choices on the hidden screen. */
-    val helper: StateFlow<Boolean>
+    val helper: StateFlow<HelperState>
+    val helperShowsIcon: StateFlow<Boolean>
 
-    /** Needs Shizuku once. False when the phone refuses. */
+    /** Opens Android's settings where the tap helper is turned on. */
+    fun openHelperSwitch()
+
+    /** Lets the tap helper be on only during a switch. Needs Shizuku once. False when the phone refuses. */
     suspend fun setUpHelper(): Boolean
 
     fun canRead(): Boolean
@@ -94,7 +99,12 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     }
 
     override fun requestShizukuPermission() = shell.requestPermission()
-    override val helper = tapHelper.isSetUp
+    override val helper = tapHelper.state
+    override val helperShowsIcon = tapHelper.showsIcon
+    override fun openHelperSwitch() {
+        tapHelper.openSwitch()
+    }
+
     override suspend fun setUpHelper() = tapHelper.setUp(shell)
 
     override fun canRead() = canReadPhone(context)
@@ -135,7 +145,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     override fun openHiddenScreen() = openHiddenScreen(context)
 
-    private fun usesHelper() = shizuku.value != ShizukuState.Ready && helper.value
+    private fun usesHelper() = shizuku.value != ShizukuState.Ready && helper.value.isSetUp
 
     override fun canSearch(slot: Int) = sims().any { it.slot == slot } &&
         Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 0

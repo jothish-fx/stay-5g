@@ -5,6 +5,7 @@ import fx.stay5g.app.Store
 import fx.stay5g.app.home.HomeAction.Automatic
 import fx.stay5g.app.home.HomeAction.Returned
 import fx.stay5g.app.home.HomeAction.StayOn5g
+import fx.stay5g.network.HelperState
 import fx.stay5g.network.Connection
 import fx.stay5g.network.NetworkTypes
 import fx.stay5g.network.ShizukuState
@@ -59,7 +60,7 @@ class SafetyNetTest {
 
     private fun useHelper() {
         phone.shizuku.value = ShizukuState.NotRunning
-        phone.helper.value = true
+        phone.helper.value = HelperState.On
     }
 
     @Test fun `3 minutes without service switch back, and the app says why`() = test {

@@ -1,9 +1,9 @@
 Stay 5G keeps your phone on 5G only, and tells you whether it really worked.
 
 <b>Three ways to switch</b>
-• Through your phone's hidden network screen. Stay 5G opens it, and a small window shows the steps on top of it.
-• With one tap, using Shizuku (Android 12 and later). If 5G isn't there when you switch, your phone switches back by itself.
-• With one tap anywhere, when Shizuku isn’t running. Stay 5G makes the choices on the network screen for you, with no Wi-Fi or computer. You set this up once through Shizuku. It uses an accessibility service that is on only while it switches. It can read that screen, which also shows your number and IMEI, but saves and sends nothing.
+• With one tap. Stay 5G makes the choices on your phone's own network screen for you, with no Wi-Fi, computer or other app. You turn on one switch in Android's settings for this, an accessibility service. It looks only at that screen, which also shows your number and IMEI, and saves and sends nothing.
+• With one tap in the background, using Shizuku (Android 12 and later). This takes longer to set up.
+• By hand. Stay 5G opens the network screen, and a small window shows the steps on top of it.
 
 <b>More</b>
 • Switches back to Automatic after 3 minutes without service (with one-tap). A silent notification shows while you're on 5G only.

@@ -48,7 +48,7 @@
     <string name="lost_control">We couldn’t finish. If 5G only was turned on, your phone should switch back by itself in about 30 seconds. With the screen off or during a call, it can take longer.</string>
     <string name="unreadable">We couldn’t read your phone’s current setting, so we didn’t switch.</string>
     <string name="switch_undone">The last switch wasn’t confirmed, so your phone went back to its old setting.</string>
-    <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap instead.</string>
+    <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap with Shizuku instead.</string>
     <string name="no_way_to_switch">This phone has no hidden network screen, and one-tap needs Android 12 or later.</string>
     <string name="blocked_5g">Your phone is blocking 5G to save battery.</string>
     <string name="allow_5g">Allow 5G</string>
@@ -94,8 +94,25 @@
 
     <!-- One-tap setup -->
     <string name="setup_title">One-tap setup</string>
-    <string name="setup_intro">Android doesn’t let apps change the network mode. Shizuku, a free app, lends Stay 5G that access, without root. It also unlocks “Calls over 5G” and “Allow 5G”.</string>
-    <string name="setup_unsupported">One-tap with Shizuku needs Android 12 or later.</string>
+    <string name="setup_intro">Two quick steps. After that, one tap switches your network anywhere, without Wi-Fi or another app.</string>
+    <string name="setup_phone">Allow phone access</string>
+    <string name="setup_phone_more">So Stay 5G can see your SIM and whether you’re on 5G. Android may mention phone calls. Stay 5G never makes any.</string>
+    <string name="setup_switch">Turn on the tap helper</string>
+    <string name="setup_switch_more">It taps the right choice on your phone’s network screen for you.</string>
+    <string name="switch_samsung">Tap “Installed apps”.</string>
+    <string name="switch_find">Tap “Stay 5G tap helper”.</string>
+    <string name="switch_on">Turn on the top switch. Leave the shortcut off.</string>
+    <string name="switch_again">Turn the top switch off, then on again.</string>
+    <string name="switch_allow">Tap “Allow”. You’ll come right back here.</string>
+    <string name="setup_switch_note">Android warns that it can see and control your screen. Stay 5G only uses it on the network screen. That also shows your number and IMEI, which we don’t save or send. Some bank apps may not open while it’s on.</string>
+    <string name="setup_switch_open">Open the switch</string>
+    <string name="switch_blocked">Did Android say “App was denied access” or “Restricted setting”? Open App info, tap the three dots at the top and choose “Allow restricted settings”. Then open the switch again. If Android’s Advanced Protection is on, it stays blocked.</string>
+    <string name="app_info">App info</string>
+    <string name="setup_icon">The shortcut is on, so a floating icon stays on your screen. Turn the shortcut off. Only the top switch has to be on.</string>
+    <string name="setup_icon_remove">Remove the icon</string>
+    <string name="setup_more">More with Shizuku</string>
+    <string name="setup_more_text">You don’t need this for one-tap. Shizuku, a free app, lets Stay 5G switch without opening the network screen, even while your phone is locked. It also unlocks “Calls over 5G” and “Allow 5G”. Setting it up takes longer and needs Wi-Fi.</string>
+    <string name="setup_more_show">Show how</string>
     <string name="setup_install">Install Shizuku</string>
     <string name="setup_install_more">If Google Play says it doesn’t work with your phone, get it from GitHub.</string>
     <string name="google_play">Google Play</string>
@@ -104,15 +121,16 @@
     <string name="setup_start_more">Open Shizuku, choose “Start via Wireless debugging” and follow its guide. This needs Wi-Fi. After a restart, it may start by itself once you’re on Wi-Fi. If not, start it here again.</string>
     <string name="open_shizuku">Open Shizuku</string>
     <string name="setup_allow">Allow Stay 5G</string>
-    <string name="setup_allow_more">Stay 5G uses this access only to read and change which networks your phone may use and whether calls may use 5G, and to set up the next step if you want it.</string>
+    <string name="setup_allow_more">Stay 5G uses this access only to read and change which networks your phone may use and whether calls may use 5G, and for the next step if you want it.</string>
     <string name="allow">Allow</string>
-    <string name="helper_setup">Make it work anywhere</string>
-    <string name="helper_setup_more">After a restart, Shizuku needs Wi-Fi again. Until then, Stay 5G can make the choices on your phone’s network screen for you. Your phone has to be unlocked, and you’ll see that screen for a few seconds.\n\nThis needs a permission to change protected settings, which stays until you uninstall Stay 5G. We use it only to turn our tap helper, an accessibility service, on for each switch and off again. The network screen also shows your number and IMEI, which we don’t save or send.</string>
+    <string name="done">Done</string>
+    <string name="helper_setup">Keep the tap helper off between switches</string>
+    <string name="helper_setup_more">Then it goes on for a few seconds when Shizuku isn’t running, and off again. That helps if a bank app won’t open while it’s on.\n\nThis needs a permission to change protected settings, which stays until you uninstall Stay 5G. We use it for nothing else.</string>
     <string name="helper_allow">Set up</string>
-    <string name="helper_refused">Your phone didn’t allow this. One-tap still works while Shizuku is running.</string>
+    <string name="helper_refused">Your phone didn’t allow this, so nothing changed.</string>
     <string name="setup_ready">One-tap is ready</string>
     <string name="setup_ready_more">Switch from the home screen, any time, or from a tile in Quick Settings.</string>
-    <string name="setup_ready_anywhere">Stay 5G uses Shizuku while it’s running. When it isn’t, it uses your phone’s network screen. Switch from the home screen or from a tile in Quick Settings.</string>
+    <string name="setup_ready_anywhere">Switch from the home screen, or from a tile in Quick Settings. Keep your phone unlocked. You may see the network screen for a few seconds.</string>
     <string name="setup_stops">If Shizuku keeps stopping</string>
     <string name="setup_stops_more">In Developer options, set “Default USB configuration” to “No data transfer” and turn on “Disable adb authorization timeout”. Keep USB debugging on.</string>
     <string name="developer_options">Developer options</string>
@@ -154,7 +172,7 @@
     <!-- About -->
     <string name="version">Version %1$s</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. It has no internet access, so nothing it reads can leave your phone. The tap helper is on only while it switches for you.</string>
+    <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. It has no internet access, so nothing it reads can leave your phone. The tap helper looks only at your phone’s network screen, and only while it switches for you.</string>
     <string name="report">Report your phone</string>
     <string name="report_text">Tell others what works on your phone. The report has your phone’s model and settings, never your number or SIM names. You see it before you share it.</string>
     <string name="report_share">Share report</string>

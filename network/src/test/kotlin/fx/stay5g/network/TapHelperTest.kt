@@ -104,9 +104,70 @@ class TapHelperTest {
     @Test fun `without the permission it changes nothing`() = runTest {
         enabled = OTHER
         val helper = TapHelper(app, running)
-        assertFalse(helper.isSetUp.value)
+        assertEquals(HelperState.Off, helper.state.value)
         assertEquals(Picked.No, helper.pick(0, true))
         assertEquals(OTHER, enabled)
+    }
+
+    @Test fun `turned on by hand it needs no permission, and stays on`() = runTest {
+        enabled = "$OTHER:${me.flattenToString()}"
+        running.value = service
+        val helper = TapHelper(app, running)
+        assertEquals(HelperState.On, helper.state.value)
+        assertEquals(Picked.Yes, helper.pick(1, true))
+        assertEquals(listOf(true), picked)
+        assertEquals("$OTHER:${me.flattenToString()}", enabled)
+        assertEquals(service, running.value)
+    }
+
+    @Test fun `turned on by hand it gets time to start, such as after a restart`() = runTest {
+        enabled = me.flattenToShortString()
+        val helper = TapHelper(app, running)
+        val result = async { helper.pick(0, true) }
+        testScheduler.advanceTimeBy(3_000)
+        running.value = service
+        assertEquals(Picked.Yes, result.await())
+        assertEquals(HelperState.On, helper.state.value)
+    }
+
+    @Test fun `on but not running, it is stuck until it runs again`() = runTest {
+        enabled = me.flattenToString()
+        val helper = TapHelper(app, running)
+        assertEquals(Picked.No, helper.pick(0, true))
+        assertEquals(HelperState.Stuck, helper.state.value)
+        running.value = service
+        helper.refresh()
+        assertEquals(HelperState.On, helper.state.value)
+    }
+
+    @Test fun `turning it on and off by hand is seen on return`() {
+        val helper = TapHelper(app, running)
+        enabled = me.flattenToString()
+        helper.refresh()
+        assertEquals(HelperState.On, helper.state.value)
+        enabled = ""
+        helper.refresh()
+        assertEquals(HelperState.Off, helper.state.value)
+    }
+
+    @Test fun `Android's floating icon is noticed`() {
+        val helper = TapHelper(app, running)
+        Settings.Secure.putString(app.contentResolver, "accessibility_button_targets", "$OTHER:${me.flattenToString()}")
+        helper.refresh()
+        assertTrue(helper.showsIcon.value)
+        Settings.Secure.putString(app.contentResolver, "accessibility_button_targets", OTHER)
+        helper.refresh()
+        assertFalse(helper.showsIcon.value)
+    }
+
+    @Test fun `with the permission it no longer stays on`() = runTest {
+        enabled = "$OTHER:${me.flattenToString()}"
+        running.value = service
+        val helper = TapHelper(app, running)
+        assertTrue(helper.setUp { if (it.startsWith("pm grant")) allowed(); ShellResult(0, "null") })
+        assertNull(running.value)
+        assertEquals(OTHER, enabled)
+        assertEquals(HelperState.OnDemand, helper.state.value)
     }
 
     @Test fun `setting it up asks the shell once and takes its icon off the screen`() = runTest {
@@ -122,7 +183,7 @@ class TapHelperTest {
             }
         }
         assertTrue(done)
-        assertTrue(helper.isSetUp.value)
+        assertEquals(HelperState.OnDemand, helper.state.value)
         assertEquals(mapOf("accessibility_button_targets" to "", "accessibility_direct_access_target_service" to OTHER), lists)
     }
 

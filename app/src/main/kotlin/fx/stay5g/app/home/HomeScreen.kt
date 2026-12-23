@@ -25,6 +25,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -108,13 +110,13 @@ fun HomeScreen(
             controls = {
                 SimPicker(state, onAction)
                 Results(state, onAction, onAskPermission, onSetup, onUseHiddenScreen = { sheet = it })
-                Controls(state, onAction, onUseHiddenScreen = { sheet = it })
-                CallsOver5g(state, onAction)
                 // Without that screen, the tap helper has nothing to tap either.
                 val canSetUp = state.canSetUpOneTap || state.notice != Notice.NoHiddenScreen
                 if (state.route == Route.HiddenScreen && canSetUp) {
-                    TextButton(onSetup) { Text(stringResource(R.string.set_up_one_tap)) }
+                    Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.set_up_one_tap)) }
                 }
+                Controls(state, onAction, onUseHiddenScreen = { sheet = it })
+                CallsOver5g(state, onAction)
             },
         )
     }
@@ -265,7 +267,8 @@ private fun Results(
                 onDismiss = { onAction(HomeAction.DismissNotice) },
                 action = when (notice) {
                     Notice.NeedsPermission -> R.string.allow_phone_access to onAskPermission
-                    Notice.NeedsSetup, Notice.NoHiddenScreen -> (R.string.set_up_one_tap to onSetup).takeIf { state.canSetUpOneTap }
+                    Notice.NeedsSetup -> R.string.set_up_one_tap to onSetup
+                    Notice.NoHiddenScreen -> (R.string.set_up_one_tap to onSetup).takeIf { state.canSetUpOneTap }
                     // The phone kept its mode, so what was asked for is the other one.
                     Notice.Ignored, Notice.ScreenFailed -> R.string.use_network_screen to {
                         onUseHiddenScreen(if (state.isOn == true) ModeChoice.Automatic else ModeChoice.FiveGOnly)
@@ -347,17 +350,21 @@ private fun Message(@StringRes text: Int, buttons: @Composable () -> Unit) = Sur
 @Composable
 private fun Controls(state: HomeState, onAction: (HomeAction) -> Unit, onUseHiddenScreen: (ModeChoice) -> Unit) {
     val oneTap = state.route != Route.HiddenScreen || state.checking
+    val selected = when {
+        state.checking -> ModeChoice.FiveGOnly
+        state.isOn == null -> null
+        state.isOn == true -> ModeChoice.FiveGOnly
+        else -> ModeChoice.Automatic
+    }
+    // With the tap helper the mode may have been changed outside the app, so choosing the same again counts.
+    val isSure = state.checking || state.held != null
     ModeControl(
-        selected = when {
-            state.checking -> ModeChoice.FiveGOnly
-            state.isOn == null -> null
-            state.isOn == true -> ModeChoice.FiveGOnly
-            else -> ModeChoice.Automatic
-        },
+        selected,
         automatic = stringResource(if (oneTap) R.string.automatic else R.string.back_to_automatic),
         fiveGOnly = stringResource(if (oneTap) R.string.five_g_only else R.string.set_five_g_only),
         onSelect = {
             when {
+                isSure && it == selected -> Unit
                 !oneTap -> onUseHiddenScreen(it)
                 it == ModeChoice.FiveGOnly -> onAction(HomeAction.StayOn5g)
                 else -> onAction(HomeAction.Automatic)

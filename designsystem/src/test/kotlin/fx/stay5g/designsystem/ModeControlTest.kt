@@ -22,11 +22,11 @@ class ModeControlTest {
         StayTheme { ModeControl(selected, "Automatic", "5G only", { picked += it }) }
     }
 
-    @Test fun `shows which side is on and only reports a change`() {
+    @Test fun `shows which side is on and reports every tap`() {
         show(ModeChoice.Automatic)
         compose.onNodeWithText("Automatic").assertIsOn().performClick()
         compose.onNodeWithText("5G only").assertIsOff().assertHeightIsAtLeast(56.dp).performClick()
-        assertEquals(listOf(ModeChoice.FiveGOnly), picked)
+        assertEquals(ModeChoice.entries, picked)
     }
 
     @Test fun `with nothing known neither side is on and both work`() {

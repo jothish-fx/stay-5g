@@ -20,6 +20,7 @@ import fx.stay5g.app.home.HomeState
 import fx.stay5g.app.home.Notice
 import fx.stay5g.app.home.Route
 import fx.stay5g.app.setup.SetupScreen
+import fx.stay5g.app.setup.SetupState
 import fx.stay5g.app.speed.FloatingSpeed
 import fx.stay5g.app.speed.Side
 import fx.stay5g.app.speed.Speed
@@ -28,6 +29,7 @@ import fx.stay5g.app.speed.SpeedState
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.designsystem.StayTheme
 import fx.stay5g.network.Connection
+import fx.stay5g.network.HelperState
 import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.Sim
 import org.junit.Assert.assertNotEquals
@@ -84,6 +86,8 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
 
         private fun home(state: HomeState): @Composable () -> Unit = { HomeScreen(state, {}, {}, {}, {}, {}) }
 
+        private fun setup(state: SetupState): @Composable () -> Unit = { SetupScreen(state, {}, {}, {}, { true }, {}) }
+
         /** Taken in every look. */
         private val main: Map<String, @Composable () -> Unit> = mapOf(
             "automatic" to home(oneTap.copy(sims = twoSims)),
@@ -99,7 +103,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
             "sheet-back" to { HiddenScreenSteps(ModeChoice.Automatic, Sim(1, "Jio")) {} },
             "floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.FiveGOnly, Sim(1, "Jio eSIM")) } },
             "floating-back" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.Automatic, null) } },
-            "setup" to { SetupScreen(ShizukuState.NotRunning, false, {}, { true }, {}) },
+            "setup" to setup(SetupState()),
             "speed" to { SpeedScreen(SpeedState(results = speeds), {}, {}, {}, {}, {}) },
             "speed-floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingSpeed(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000))) } },
             "about" to { AboutScreen({}, {}, {}, {}) },
@@ -108,7 +112,11 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
         /** Taken in light only. They differ from the ones above just in words. */
         private val lightOnly: Map<String, @Composable () -> Unit> =
             mapOf<String, @Composable () -> Unit>(
-                "setup-helper" to { SetupScreen(ShizukuState.NotRunning, true, {}, { true }, {}) },
+                "setup-phone" to setup(SetupState(needsPhone = true)),
+                "setup-stuck" to setup(SetupState(helper = HelperState.Stuck)),
+                "setup-done" to setup(SetupState(helper = HelperState.On)),
+                "setup-icon" to setup(SetupState(helper = HelperState.On, showsIcon = true)),
+                "setup-on-demand" to setup(SetupState(helper = HelperState.OnDemand, shizuku = ShizukuState.Ready)),
                 "helper" to home(HomeState(Connection.Standalone5g, Route.Helper, notice = Notice.Confirmed, showCallWarning = true)),
                 "helper-checking" to home(HomeState(Connection.FourG, Route.Helper, checking = true, showCallWarning = true)),
                 "weak" to home(oneTap.copy(Connection.Standalone5g, held = true, showCallWarning = true, weak5g = true, callsOver5g = true)),
@@ -119,7 +127,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
                 "speed-wifi" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingSpeed(SpeedState(measuring = true, onWifi = true)) } },
                 "no-way-to-switch" to home(HomeState(Connection.FourG, canSetUpOneTap = false, notice = Notice.NoHiddenScreen)),
             ) + (Notice.entries - Notice.Confirmed).associate { "notice-$it" to home(oneTap.copy(notice = it)) } +
-                ShizukuState.entries.associate { "setup-$it" to { SetupScreen(it, false, {}, { true }, {}) } }
+                ShizukuState.entries.associate { "setup-$it" to setup(SetupState(shizuku = it)) }
 
         private val screens = main + lightOnly
 

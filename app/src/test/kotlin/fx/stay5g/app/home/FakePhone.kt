@@ -2,6 +2,7 @@ package fx.stay5g.app.home
 
 import fx.stay5g.app.Phone
 import fx.stay5g.network.Connection
+import fx.stay5g.network.HelperState
 import fx.stay5g.network.NetworkTypes
 import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.Sim
@@ -13,7 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakePhone : Phone {
     override val shizuku = MutableStateFlow(ShizukuState.Ready)
-    override val helper = MutableStateFlow(false)
+    override val helper = MutableStateFlow(HelperState.Off)
+    override val helperShowsIcon = MutableStateFlow(false)
     val connections = MutableStateFlow(Connection.FourG)
     val weak = MutableStateFlow(false)
     var allowed = true
@@ -59,7 +61,8 @@ class FakePhone : Phone {
     override suspend fun waitAwake(time: Duration) = delay(time)
     override fun dataSlot() = usesDataOf
     override fun refreshOneTap() = Unit
-    override suspend fun setUpHelper() = true.also { helper.value = it }
+    override fun openHelperSwitch() = Unit
+    override suspend fun setUpHelper() = true.also { helper.value = HelperState.OnDemand }
     override fun requestShizukuPermission() = Unit
 
     override suspend fun isFiveGOnly(slot: Int): Boolean? {
@@ -96,7 +99,7 @@ class FakePhone : Phone {
         slotsUsed += slot
         automatics += slot
         check?.complete(SwitchResult.Cancelled)
-        if (shizuku.value != ShizukuState.Ready && !helper.value) return SwitchResult.NeedsSetup
+        if (shizuku.value != ShizukuState.Ready && !helper.value.isSetUp) return SwitchResult.NeedsSetup
         slowAutomatic?.let {
             mode = NetworkTypes.FiveGAnd4g
             it.await()

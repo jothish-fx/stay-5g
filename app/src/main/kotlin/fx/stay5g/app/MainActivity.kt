@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        asked++
+        // The tap helper comes back like an icon does, to where the person was.
+        if (intent.action != Intent.ACTION_MAIN) asked++
     }
 }

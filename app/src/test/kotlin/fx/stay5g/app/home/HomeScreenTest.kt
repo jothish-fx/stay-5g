@@ -255,6 +255,31 @@ class HomeScreenTest {
         assertEquals(1, setups)
     }
 
+    /** Such as after installing it again, when it no longer knows that 5G only is on. */
+    @Test fun `with the tap helper the chosen side still works, because nothing can read the mode`() {
+        show(HomeState(route = Route.Helper))
+        tap("Automatic")
+        assertEquals(listOf<HomeAction>(HomeAction.Automatic), sent)
+    }
+
+    @Test fun `with Shizuku the chosen side does nothing`() {
+        show(HomeState(route = Route.OneTap, held = false))
+        tap("Automatic")
+        assertEquals(emptyList<HomeAction>(), sent)
+    }
+
+    @Test fun `during a check 5G only does nothing`() {
+        show(HomeState(route = Route.Helper, checking = true))
+        tap("5G only")
+        assertEquals(emptyList<HomeAction>(), sent)
+    }
+
+    @Test fun `setting up one-tap comes before doing it by hand`() {
+        show(HomeState(needsPhonePermission = true))
+        val setUp = compose.onNodeWithText("Set up one-tap").fetchSemanticsNode().positionInRoot.y
+        assertEquals(true, setUp < compose.onNodeWithText("Set 5G only").fetchSemanticsNode().positionInRoot.y)
+    }
+
     @Test fun `failing on the network screen offers to do it by hand`() {
         show(HomeState(route = Route.Helper, notice = Notice.ScreenFailed))
         tap("Use network screen")

@@ -9,7 +9,7 @@ import fx.stay5g.network.Sim
 data class HomeState(
     val connection: Connection = Connection.Unknown,
     val route: Route = Route.HiddenScreen,
-    /** Shizuku needs Android 12. */
+    /** With Shizuku, which needs Android 12. The tap helper needs only the hidden screen. */
     val canSetUpOneTap: Boolean = true,
     /** Whether the phone is on 5G only. Null when it can't be read. */
     val held: Boolean? = null,

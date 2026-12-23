@@ -57,7 +57,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                     it.copy(
                         route = when {
                             shizuku == ShizukuState.Ready -> Route.OneTap
-                            helper -> Route.Helper
+                            helper.isSetUp -> Route.Helper
                             else -> Route.HiddenScreen
                         },
                         canSetUpOneTap = shizuku != ShizukuState.Unsupported,

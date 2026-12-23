@@ -1,7 +1,9 @@
 package fx.stay5g.network
 
+import android.Manifest.permission.WRITE_SECURE_SETTINGS
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK
@@ -18,13 +20,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Makes the choices on the phone's hidden network screen, for people without Shizuku or Wi-Fi.
  *
- * [TapHelper] turns it on for each switch. It only ever looks at the phone's own network screen.
+ * The person turns it on, or [TapHelper] does for each switch. It only ever looks at the phone's own network screen.
  */
 class ScreenHelper : AccessibilityService(), RunningHelper {
     override fun onServiceConnected() {
         running.value = this
-        // Left on by a crash, or turned on by hand. It is of no use between switches.
-        if (!isWanted) disableSelf()
+        when {
+            isWanted -> Unit
+            // Left on by a crash, or turned on by hand. It can go on by itself, so it is of no use between switches.
+            checkSelfPermission(WRITE_SECURE_SETTINGS) == PERMISSION_GRANTED -> disableSelf()
+            comesBack -> {
+                comesBack = false
+                packageManager.getLaunchIntentForPackage(packageName)
+                    ?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)?.let(::startActivity)
+            }
+        }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -96,6 +106,9 @@ class ScreenHelper : AccessibilityService(), RunningHelper {
         /** Android owns it, and it is let go when Android stops it. */
         val running = MutableStateFlow<RunningHelper?>(null)
         @Volatile var isWanted = false
+
+        /** The person is in Android's settings to turn it on, and then wants to go on in the app. */
+        @Volatile var comesBack = false
 
         /** The network screen can freeze for seconds while it loads. */
         private suspend fun <T : Any> waitFor(look: () -> T?): T? = withTimeoutOrNull(12.seconds) {

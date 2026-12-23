@@ -11,6 +11,7 @@ import fx.stay5g.app.home.HomeAction.PickSim
 import fx.stay5g.app.home.HomeAction.Returned
 import fx.stay5g.app.home.HomeAction.StayOn5g
 import fx.stay5g.designsystem.ModeChoice
+import fx.stay5g.network.HelperState
 import fx.stay5g.network.Connection
 import fx.stay5g.network.NetworkTypes
 import fx.stay5g.network.ShizukuState
@@ -746,7 +747,7 @@ class HomeViewModelTest {
 
     private fun TestScope.openWithHelper(): HomeViewModel {
         phone.shizuku.value = ShizukuState.NotRunning
-        phone.helper.value = true
+        phone.helper.value = HelperState.On
         return open()
     }
 
@@ -756,7 +757,7 @@ class HomeViewModelTest {
         phone.shizuku.value = ShizukuState.Ready
         assertEquals(Route.OneTap, model.state.value.route)
         phone.shizuku.value = ShizukuState.NotRunning
-        phone.helper.value = false
+        phone.helper.value = HelperState.Off
         assertEquals(Route.HiddenScreen, model.state.value.route)
     }
 
