@@ -7,12 +7,12 @@ import fx.stay5g.network.Connection
 import fx.stay5g.network.NetworkMode
 import fx.stay5g.network.PhoneConnection
 import fx.stay5g.network.RestoreStore
-import fx.stay5g.network.ScreenHelper
 import fx.stay5g.network.ScreenMode
 import fx.stay5g.network.ShizukuShell
 import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
+import fx.stay5g.network.TapHelper
 import fx.stay5g.network.activeSims
 import fx.stay5g.network.canReadPhone
 import fx.stay5g.network.openHiddenScreen
@@ -26,11 +26,15 @@ val USUALLY_UNDONE_AFTER = 35.seconds
 /** Everything the screens need from the phone. */
 interface Phone {
     val shizuku: StateFlow<ShizukuState>
-    fun refreshShizuku()
+    /** Looks again at what one-tap can use. */
+    fun refreshOneTap()
     fun requestShizukuPermission()
 
     /** Whether the tap helper can make the choices on the hidden screen. */
     val helper: StateFlow<Boolean>
+
+    /** Needs Shizuku once. False when the phone refuses. */
+    suspend fun setUpHelper(): Boolean
 
     fun canRead(): Boolean
     fun sims(): List<Sim>
@@ -68,13 +72,19 @@ interface Phone {
 class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     private val shell = ShizukuShell(context)
     private val connection = PhoneConnection(context)
-    private val byScreen = ScreenMode(ScreenHelper.Access::pick, ::isLocked, connection::isInCall, connection::isOnStandalone5g)
+    private val tapHelper = TapHelper(context)
+    private val byScreen = ScreenMode(tapHelper::pick, ::isLocked, connection::isInCall, connection::isOnStandalone5g)
     private val mode = NetworkMode(shell, store, connection::isInCall, connection::isOnStandalone5g)
 
     override val shizuku = shell.state
-    override fun refreshShizuku() = shell.refresh()
+    override fun refreshOneTap() {
+        shell.refresh()
+        tapHelper.refresh()
+    }
+
     override fun requestShizukuPermission() = shell.requestPermission()
-    override val helper = ScreenHelper.Access.isOn
+    override val helper = tapHelper.isSetUp
+    override suspend fun setUpHelper() = tapHelper.setUp(shell)
 
     override fun canRead() = canReadPhone(context)
     override fun sims() = activeSims(context)

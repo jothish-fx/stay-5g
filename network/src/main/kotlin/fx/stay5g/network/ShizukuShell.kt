@@ -58,15 +58,34 @@ class ShizukuShell(private val context: Context) : Shell {
         _state.value = when {
             // The network mode command arrived in Android 12.
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S -> ShizukuState.Unsupported
-            Shizuku.pingBinder() && !Shizuku.isPreV11() ->
-                if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) ShizukuState.Ready else ShizukuState.NotAllowed
+            isRunning() -> if (isAllowed()) ShizukuState.Ready else ShizukuState.NotAllowed
             isInstalled() -> ShizukuState.NotRunning
             else -> ShizukuState.NotInstalled
         }
     }
 
     fun requestPermission() {
-        if (state.value == ShizukuState.NotAllowed) Shizuku.requestPermission(0)
+        if (state.value != ShizukuState.NotAllowed) return
+        try {
+            // After a refusal for good, Shizuku answers no without asking. Only its own list of apps can change that.
+            if (Shizuku.shouldShowRequestPermissionRationale()) {
+                context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let(context::startActivity)
+            } else {
+                Shizuku.requestPermission(0)
+            }
+        } catch (_: RuntimeException) {
+            // Shizuku stopped between the check and the call.
+            refresh()
+        }
+    }
+
+    private fun isRunning() = Shizuku.pingBinder() && !Shizuku.isPreV11()
+
+    private fun isAllowed() = try {
+        Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+    } catch (_: RuntimeException) {
+        // Shizuku stopped just now, which it announces as well.
+        false
     }
 
     override suspend fun run(command: String): ShellResult? =

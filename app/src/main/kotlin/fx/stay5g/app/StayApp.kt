@@ -90,7 +90,7 @@ fun StayApp(app: StayApplication, asked: Int) {
             entry<Setup> {
                 val state by app.phone.shizuku.collectAsStateWithLifecycle()
                 val helper by app.phone.helper.collectAsStateWithLifecycle()
-                SetupScreen(state, helper, app.phone::requestShizukuPermission, back)
+                SetupScreen(state, helper, app.phone::requestShizukuPermission, app.phone::setUpHelper, back)
             }
             entry<Speed> {
                 val state by speed.state.collectAsStateWithLifecycle()

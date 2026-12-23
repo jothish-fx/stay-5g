@@ -12,27 +12,23 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Makes the choices on the phone's hidden network screen, for people without Shizuku or Wi-Fi.
  *
- * It does nothing until a switch asks for it, and only ever looks at the phone's own network screen.
+ * [TapHelper] turns it on for each switch. It only ever looks at the phone's own network screen.
  */
-class ScreenHelper : AccessibilityService() {
+class ScreenHelper : AccessibilityService(), RunningHelper {
     override fun onServiceConnected() {
-        helper = this
-        on.value = true
+        running.value = this
+        // Left on by a crash, or turned on by hand. It is of no use between switches.
+        if (!isWanted) disableSelf()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        helper = null
-        on.value = false
+        running.value = null
         return super.onUnbind(intent)
     }
 
@@ -41,7 +37,7 @@ class ScreenHelper : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     /** Off the main thread, because asking about this app's own window from there would block for 5 seconds. */
-    private suspend fun pick(slot: Int, fiveGOnly: Boolean): Picked = withContext(Dispatchers.Default) {
+    override suspend fun pick(slot: Int, fiveGOnly: Boolean): Picked = withContext(Dispatchers.Default) {
         if (!openHiddenScreen(this@ScreenHelper)) return@withContext Picked.No
         try {
             screen.pick(slot, fiveGOnly)
@@ -94,15 +90,15 @@ class ScreenHelper : AccessibilityService() {
 
     private suspend fun AccessibilityNodeInfo.scroll(way: Int) = performAction(way).also { if (it) delay(150.milliseconds) }
 
-    private companion object {
-        val SCREEN_PACKAGES = setOf("com.android.phone", "com.android.settings")
-        val on = MutableStateFlow(false)
+    internal companion object {
+        private val SCREEN_PACKAGES = setOf("com.android.phone", "com.android.settings")
 
-        @Suppress("StaticFieldLeak") // Android owns it, and it is let go when Android stops it.
-        @Volatile var helper: ScreenHelper? = null
+        /** Android owns it, and it is let go when Android stops it. */
+        val running = MutableStateFlow<RunningHelper?>(null)
+        @Volatile var isWanted = false
 
         /** The network screen can freeze for seconds while it loads. */
-        suspend fun <T : Any> waitFor(look: () -> T?): T? = withTimeoutOrNull(12.seconds) {
+        private suspend fun <T : Any> waitFor(look: () -> T?): T? = withTimeoutOrNull(12.seconds) {
             var found = look()
             while (found == null) {
                 delay(100.milliseconds)
@@ -111,22 +107,11 @@ class ScreenHelper : AccessibilityService() {
             found
         }
 
-        fun AccessibilityNodeInfo.fresh() = apply { refresh() }
+        private fun AccessibilityNodeInfo.fresh() = apply { refresh() }
 
-        fun AccessibilityNodeInfo.all(): Sequence<AccessibilityNodeInfo> =
+        private fun AccessibilityNodeInfo.all(): Sequence<AccessibilityNodeInfo> =
             sequenceOf(this) + (0 until childCount).asSequence().mapNotNull(::getChild).flatMap { it.all() }
 
-        fun AccessibilityNodeInfo.words() = all().mapNotNull { it.text?.toString() }.toList()
-    }
-
-    /** What the rest of the app may use. */
-    object Access {
-        /** Whether the person turned it on in the phone's accessibility settings. */
-        val isOn: StateFlow<Boolean> = on.asStateFlow()
-
-        private val oneAtATime = Mutex()
-
-        /** Waits until a cancelled one has closed the screen, or it could close this one's. */
-        suspend fun pick(slot: Int, fiveGOnly: Boolean): Picked = oneAtATime.withLock { helper?.pick(slot, fiveGOnly) ?: Picked.No }
+        private fun AccessibilityNodeInfo.words() = all().mapNotNull { it.text?.toString() }.toList()
     }
 }

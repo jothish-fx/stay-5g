@@ -48,7 +48,8 @@ class FakePhone : Phone {
     override fun openHiddenScreen() = hasHiddenScreen.also { hiddenScreensOpened++ }
     override fun isInCall() = inCall
     override fun dataSlot() = usesDataOf
-    override fun refreshShizuku() = Unit
+    override fun refreshOneTap() = Unit
+    override suspend fun setUpHelper() = true.also { helper.value = it }
     override fun requestShizukuPermission() = Unit
 
     override suspend fun isFiveGOnly(slot: Int): Boolean? {

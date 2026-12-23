@@ -72,7 +72,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             }
             is HomeAction.OpenHiddenScreen -> openHiddenScreen(action.purpose)
             HomeAction.Returned -> {
-                phone.refreshShizuku()
+                phone.refreshOneTap()
                 look()
             }
             is HomeAction.PickSim -> pickSim(action.slot)
