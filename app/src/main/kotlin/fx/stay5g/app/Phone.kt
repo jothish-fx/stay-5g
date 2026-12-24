@@ -16,6 +16,8 @@ import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
 import fx.stay5g.network.TapHelper
 import fx.stay5g.network.activeSims
+import fx.stay5g.network.adb.OwnShell
+import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.canReadPhone
 import fx.stay5g.network.openHiddenScreen
 import kotlin.time.Duration
@@ -42,8 +44,17 @@ interface Phone {
     /** Opens Android's settings where the tap helper is turned on. */
     fun openHelperSwitch()
 
-    /** Lets the tap helper be on only during a switch. Needs Shizuku once. False when the phone refuses. */
+    /** Gives the permission through Shizuku, so that the tap helper is on only during a switch. False when the phone refuses. */
     suspend fun setUpHelper(): Boolean
+
+    /** Whether this version of Android lets the app pair with its own phone. */
+    val canPair: Boolean
+
+    /** Gives the permission without anything but this phone, with the code from Android's wireless debugging. */
+    suspend fun setUpWithCode(code: String): Pairing
+
+    /** Turns off what giving the permission needed. Bank apps can refuse to open while it is on. */
+    fun turnDebuggingOff()
 
     fun canRead(): Boolean
     fun sims(): List<Sim>
@@ -87,6 +98,7 @@ interface Phone {
 
 class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     private val shell = ShizukuShell(context)
+    private val ownShell = OwnShell.ofThisPhone()
     private val connection = PhoneConnection(context)
     private val tapHelper = TapHelper(context)
     private val byScreen = ScreenMode(tapHelper::pick, ::isLocked, connection::isInCall, connection::isOnStandalone5g)
@@ -106,6 +118,10 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     }
 
     override suspend fun setUpHelper() = tapHelper.setUp(shell)
+
+    override val canPair = ownShell != null
+    override suspend fun setUpWithCode(code: String) = ownShell?.borrow(code, tapHelper::setUp) ?: Pairing.Failed
+    override fun turnDebuggingOff() = tapHelper.turnDebuggingOff()
 
     override fun canRead() = canReadPhone(context)
     override fun sims() = activeSims(context)

@@ -7,6 +7,9 @@
     <!-- Turns the tap helper on for a switch, and off again. Only Android's shell can give it. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
+    <!-- For adb on this same phone, which gives the permission above during setup. Nothing connects anywhere else. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
     </queries>

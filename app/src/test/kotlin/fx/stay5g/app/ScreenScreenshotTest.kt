@@ -31,6 +31,7 @@ import fx.stay5g.designsystem.StayTheme
 import fx.stay5g.network.Connection
 import fx.stay5g.network.HelperState
 import fx.stay5g.network.ShizukuState
+import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.Sim
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -86,7 +87,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
 
         private fun home(state: HomeState): @Composable () -> Unit = { HomeScreen(state, {}, {}, {}, {}, {}) }
 
-        private fun setup(state: SetupState): @Composable () -> Unit = { SetupScreen(state, {}, {}, {}, { true }, {}) }
+        private fun setup(state: SetupState): @Composable () -> Unit = { SetupScreen(state, {}, { true }, {}) }
 
         /** Taken in every look. */
         private val main: Map<String, @Composable () -> Unit> = mapOf(
@@ -103,7 +104,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
             "sheet-back" to { HiddenScreenSteps(ModeChoice.Automatic, Sim(1, "Jio")) {} },
             "floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.FiveGOnly, Sim(1, "Jio eSIM")) } },
             "floating-back" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingStepsContent(ModeChoice.Automatic, null) } },
-            "setup" to setup(SetupState()),
+            "setup" to setup(SetupState(canPair = true)),
             "speed" to { SpeedScreen(SpeedState(results = speeds), {}, {}, {}, {}, {}) },
             "speed-floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingSpeed(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000))) } },
             "about" to { AboutScreen({}, {}, {}, {}) },
@@ -113,6 +114,9 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
         private val lightOnly: Map<String, @Composable () -> Unit> =
             mapOf<String, @Composable () -> Unit>(
                 "setup-phone" to setup(SetupState(needsPhone = true)),
+                "setup-notifications" to setup(SetupState(canPair = true, canNotify = false)),
+                "setup-developer" to setup(SetupState(canPair = true, hasDeveloperOptions = false)),
+                "setup-wrong-code" to setup(SetupState(canPair = true, pairing = Pairing.WrongCode)),
                 "setup-stuck" to setup(SetupState(helper = HelperState.Stuck)),
                 "setup-done" to setup(SetupState(helper = HelperState.On)),
                 "setup-icon" to setup(SetupState(helper = HelperState.On, showsIcon = true)),

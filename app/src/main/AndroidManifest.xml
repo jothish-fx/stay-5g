@@ -9,6 +9,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- To find Android's page for wireless debugging, which has a different name in each version. -->
+    <queries>
+        <intent>
+            <action android:name="android.service.quicksettings.action.QS_TILE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".StayApplication"
         android:allowBackup="false"
@@ -56,6 +63,11 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="While the person keeps a SIM on 5G only, watches for minutes without mobile service and then allows 4G again, so that the phone doesn't stay unreachable." />
         </service>
+
+        <service
+            android:name=".setup.PairingService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
 
         <receiver android:name=".RestartReceiver" android:exported="false">
             <intent-filter>

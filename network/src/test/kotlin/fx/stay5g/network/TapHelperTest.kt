@@ -215,6 +215,17 @@ class TapHelperTest {
         assertFalse(TapHelper(app, running).setUp { null })
     }
 
+    @Test fun `turning debugging off needs the permission`() {
+        val all = listOf("development_settings_enabled", "adb_enabled", "adb_wifi_enabled")
+        all.forEach { Settings.Global.putInt(app.contentResolver, it, 1) }
+        val helper = TapHelper(app, running)
+        helper.turnDebuggingOff()
+        assertEquals(listOf(1, 1, 1), all.map { Settings.Global.getInt(app.contentResolver, it) })
+        allowed()
+        helper.turnDebuggingOff()
+        assertEquals(listOf(0, 0, 0), all.map { Settings.Global.getInt(app.contentResolver, it) })
+    }
+
     @Test fun `it finds itself in a list however Android wrote it`() {
         assertEquals(OTHER, "${me.flattenToShortString()}:$OTHER".withoutService(me))
         assertEquals("", "null".withoutService(me))

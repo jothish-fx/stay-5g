@@ -9,6 +9,7 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Bundle
 import android.os.Process
 import android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS
+import android.provider.Settings.Global
 import android.provider.Settings.Secure
 import android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
 import kotlin.time.Duration.Companion.seconds
@@ -91,7 +92,7 @@ class TapHelper internal constructor(private val context: Context, private val r
 
     /** Gives the permission through [shell]. False when the phone refuses it. */
     suspend fun setUp(shell: Shell): Boolean {
-        shell.run("pm grant --user ${Process.myUid() / 100_000} ${context.packageName} $WRITE_SECURE_SETTINGS")
+        shell.run(grantCommand(context))
         if (isAllowed()) {
             if (isListed()) turnOff()
             SHORTCUTS.forEach { shell.dropShortcut(it) }
@@ -170,6 +171,15 @@ class TapHelper internal constructor(private val context: Context, private val r
 
     private fun isAllowed() = context.checkSelfPermission(WRITE_SECURE_SETTINGS) == PERMISSION_GRANTED
 
+    /**
+     * Turns off developer options and both kinds of debugging, which giving the permission may have needed. Bank apps
+     * can refuse to open while they are on.
+     */
+    fun turnDebuggingOff() {
+        if (!isAllowed()) return
+        listOf("adb_wifi_enabled", Global.ADB_ENABLED, Global.DEVELOPMENT_SETTINGS_ENABLED).forEach { Global.putInt(context.contentResolver, it, 0) }
+    }
+
     private companion object {
         val SHORTCUTS = listOf(
             "accessibility_button_targets",
@@ -181,6 +191,9 @@ class TapHelper internal constructor(private val context: Context, private val r
         )
     }
 }
+
+/** What gives the permission, for any shell that Android trusts. */
+fun grantCommand(context: Context) = "pm grant --user ${Process.myUid() / 100_000} ${context.packageName} $WRITE_SECURE_SETTINGS"
 
 internal fun String?.hasService(service: ComponentName) = orEmpty().split(':').any { ComponentName.unflattenFromString(it) == service }
 

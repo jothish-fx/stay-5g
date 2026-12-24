@@ -7,6 +7,7 @@ import fx.stay5g.network.NetworkTypes
 import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
+import fx.stay5g.network.adb.Pairing
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -37,6 +38,8 @@ class FakePhone : Phone {
     var automaticResult: SwitchResult? = null
     var blocks5g = false
     var keepsBlocking = false
+    var pairing = Pairing.Done
+    val codes = mutableListOf<String>()
     var calls5g: Boolean? = false
     var refusesCalls5g = false
 
@@ -62,6 +65,9 @@ class FakePhone : Phone {
     override fun dataSlot() = usesDataOf
     override fun refreshOneTap() = Unit
     override fun openHelperSwitch() = Unit
+    override fun turnDebuggingOff() = Unit
+    override val canPair = true
+    override suspend fun setUpWithCode(code: String) = pairing.also { codes += code }
     override suspend fun setUpHelper() = true.also { helper.value = HelperState.OnDemand }
     override fun requestShizukuPermission() = Unit
 

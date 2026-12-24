@@ -15,11 +15,11 @@ import fx.stay5g.app.speed.mobileTraffic
  * It also owns the Home ViewModel. A check that is still running outlives the screen, its result is there when the
  * screen comes back, and the Quick Settings tile can't disagree with the app.
  */
-class StayApplication : Application() {
+open class StayApplication : Application() {
     val store by lazy {
         Store(PreferenceDataStoreFactory.create(ReplaceFileCorruptionHandler { emptyPreferences() }) { preferencesDataStoreFile("stay5g") })
     }
-    val phone: Phone by lazy { RealPhone(this, store) }
+    open val phone: Phone by lazy { RealPhone(this, store) }
     val speed by lazy { SpeedViewModel(phone, store, ::mobileTraffic) }
     val home by lazy { HomeViewModel(phone, store) }
 }

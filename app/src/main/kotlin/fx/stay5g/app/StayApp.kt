@@ -2,6 +2,7 @@ package fx.stay5g.app
 
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_PHONE_STATE
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -43,11 +44,21 @@ import fx.stay5g.app.home.FloatingStepsContent
 import fx.stay5g.app.home.HomeAction
 import fx.stay5g.app.home.HomeScreen
 import fx.stay5g.app.home.HomeViewModel
+import fx.stay5g.app.setup.PairingService
+import fx.stay5g.app.setup.SetupAction
 import fx.stay5g.app.setup.SetupScreen
 import fx.stay5g.app.setup.SetupState
+import fx.stay5g.app.setup.askForPairingCode
+import fx.stay5g.app.setup.openAboutPhone
+import fx.stay5g.app.setup.openWirelessDebugging
+import fx.stay5g.app.setup.seesDeveloperOptions
+import fx.stay5g.app.setup.stopAskingForPairingCode
 import fx.stay5g.app.speed.FloatingSpeed
 import fx.stay5g.app.speed.SPEED_TEST
 import fx.stay5g.app.speed.SpeedScreen
+import fx.stay5g.network.HelperState
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 
@@ -69,7 +80,7 @@ fun StayApp(app: StayApplication, asked: Int) {
     // A second tap during the transition must not open the screen twice.
     val open: (NavKey) -> Unit = { if (backStack.last() != it) backStack.add(it) }
     LaunchedEffect(asked) { if (asked > 0) backStack.removeAll { it != Home } }
-    val askPermission = rememberPhonePermission {
+    val askPermission = rememberPermission(READ_PHONE_STATE) {
         home.onAction(HomeAction.PermissionResult)
         speed.look()
     }
@@ -96,18 +107,7 @@ fun StayApp(app: StayApplication, asked: Int) {
                 HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onSpeed = { open(Speed) }, onAbout = { open(About) })
             }
             entry<Setup> {
-                val state by home.state.collectAsStateWithLifecycle()
-                val helper by app.phone.helper.collectAsStateWithLifecycle()
-                val showsIcon by app.phone.helperShowsIcon.collectAsStateWithLifecycle()
-                val shizuku by app.phone.shizuku.collectAsStateWithLifecycle()
-                SetupScreen(
-                    SetupState(state.needsPhonePermission, helper, showsIcon, shizuku),
-                    askPermission,
-                    app.phone::openHelperSwitch,
-                    app.phone::requestShizukuPermission,
-                    app.phone::setUpHelper,
-                    back,
-                )
+                Setup(app, focused, askPermission, back)
             }
             entry<Speed> {
                 val state by speed.state.collectAsStateWithLifecycle()
@@ -143,6 +143,49 @@ fun StayApp(app: StayApplication, asked: Int) {
     }
 }
 
+@Composable
+private fun Setup(app: StayApplication, focused: Boolean, askForPhone: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val home by app.home.state.collectAsStateWithLifecycle()
+    val helper by app.phone.helper.collectAsStateWithLifecycle()
+    val showsIcon by app.phone.helperShowsIcon.collectAsStateWithLifecycle()
+    val shizuku by app.phone.shizuku.collectAsStateWithLifecycle()
+    val pairing by PairingService.outcome.collectAsStateWithLifecycle()
+    val notifications = remember { context.getSystemService(NotificationManager::class.java) }
+    var canNotify by remember { mutableStateOf(notifications.areNotificationsEnabled()) }
+    var hasDeveloperOptions by remember { mutableStateOf(context.seesDeveloperOptions()) }
+    val askForNotifications = rememberPermission(POST_NOTIFICATIONS) {}
+    // Nothing announces these. A command on a computer even changes one while the page just stays there.
+    LaunchedEffect(focused) {
+        while (focused) {
+            app.phone.refreshOneTap()
+            canNotify = notifications.areNotificationsEnabled()
+            hasDeveloperOptions = context.seesDeveloperOptions()
+            delay(1.seconds)
+        }
+    }
+    LaunchedEffect(focused, helper) { if (focused && helper == HelperState.OnDemand) context.stopAskingForPairingCode() }
+    SetupScreen(
+        SetupState(home.needsPhonePermission, helper, showsIcon, shizuku, app.phone.canPair, canNotify, hasDeveloperOptions, pairing),
+        onAction = {
+            when (it) {
+                SetupAction.AllowPhone -> askForPhone()
+                SetupAction.AllowNotifications -> askForNotifications()
+                SetupAction.AllowShizuku -> app.phone.requestShizukuPermission()
+                SetupAction.OpenAboutPhone -> context.openAboutPhone()
+                SetupAction.OpenWirelessDebugging -> {
+                    context.askForPairingCode()
+                    context.openWirelessDebugging()
+                }
+                SetupAction.OpenSwitch -> app.phone.openHelperSwitch()
+                SetupAction.TurnDebuggingOff -> app.phone.turnDebuggingOff()
+            }
+        },
+        onGivePermission = app.phone::setUpHelper,
+        onBack,
+    )
+}
+
 /** Starts it from the open app, because Android can refuse that later. */
 @Composable
 private fun SafetyNet(home: HomeViewModel, focused: Boolean) {
@@ -164,22 +207,22 @@ private fun SafetyNet(home: HomeViewModel, focused: Boolean) {
     }
 }
 
-/** Asks for phone access, or opens the app's settings once Android no longer shows the question. */
+/** Asks for [permission], or opens the app's settings once Android no longer shows the question. */
 @Composable
-private fun rememberPhonePermission(onResult: () -> Unit): () -> Unit {
+private fun rememberPermission(permission: String, onResult: () -> Unit): () -> Unit {
     val activity = LocalActivity.current
     val context = LocalContext.current
     var couldExplain by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(RequestPermission()) { allowed ->
-        val canExplain = activity?.shouldShowRequestPermissionRationale(READ_PHONE_STATE) == true
+        val canExplain = activity?.shouldShowRequestPermissionRationale(permission) == true
         if (!allowed && !couldExplain && !canExplain) {
             context.openAppInfo()
         }
         onResult()
     }
     return {
-        couldExplain = activity?.shouldShowRequestPermissionRationale(READ_PHONE_STATE) == true
-        launcher.launch(READ_PHONE_STATE)
+        couldExplain = activity?.shouldShowRequestPermissionRationale(permission) == true
+        launcher.launch(permission)
     }
 }
 
