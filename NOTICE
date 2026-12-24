@@ -2,4 +2,8 @@ Stay 5G
 Licensed under the GNU General Public License v3. See LICENSE.
 
 Icons: Material Icons by Google (Apache License 2.0).
-Libraries used: AndroidX and Kotlin (Apache License 2.0), Shizuku API (MIT License).
+Libraries used: AndroidX and Kotlin (Apache License 2.0).
+
+The one-tap privileged server adapts the detached-service and binder-handoff
+technique from Shizuku by RikkaW (https://github.com/RikkaApps/Shizuku),
+licensed under the Apache License 2.0.

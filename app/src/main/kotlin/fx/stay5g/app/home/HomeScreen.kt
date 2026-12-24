@@ -50,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -92,8 +91,6 @@ fun HomeScreen(
     ResultHaptics(state)
 
     Scaffold(
-        // Switching back by itself needs an unlocked phone.
-        if (state.checking && state.route == Route.Helper) Modifier.keepScreenOn() else Modifier,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
@@ -110,7 +107,7 @@ fun HomeScreen(
             controls = {
                 SimPicker(state, onAction)
                 Results(state, onAction, onAskPermission, onSetup, onUseHiddenScreen = { sheet = it })
-                // Without that screen, the tap helper has nothing to tap either.
+                // No point offering setup on a phone whose hidden screen is missing too.
                 val canSetUp = state.canSetUpOneTap || state.notice != Notice.NoHiddenScreen
                 if (state.route == Route.HiddenScreen && canSetUp) {
                     Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.set_up_one_tap)) }
@@ -188,7 +185,7 @@ private fun Status(state: HomeState, shape: Dp, onAskPermission: () -> Unit) {
             style = MaterialTheme.typography.headlineMediumEmphasized,
         )
         val more = when {
-            state.checking -> if (state.route == Route.Helper) R.string.checking_more_helper else R.string.checking_more
+            state.checking -> R.string.checking_more
             state.needsPhonePermission -> R.string.unknown_permission
             // The warning shows while 5G only is meant to be on, but a notice can be about leaving it.
             state.showCallWarning && state.notice == null && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) ->
@@ -260,7 +257,6 @@ private fun Results(
             NoticeCard(
                 when {
                     notice == Notice.NoHiddenScreen && !state.canSetUpOneTap -> R.string.no_way_to_switch
-                    notice == Notice.Confirmed && state.route == Route.Helper -> R.string.confirmed_helper
                     else -> textFor(notice)
                 },
                 notice,
@@ -356,7 +352,6 @@ private fun Controls(state: HomeState, onAction: (HomeAction) -> Unit, onUseHidd
         state.isOn == true -> ModeChoice.FiveGOnly
         else -> ModeChoice.Automatic
     }
-    // With the tap helper the mode may have been changed outside the app, so choosing the same again counts.
     val isSure = state.checking || state.held != null
     ModeControl(
         selected,

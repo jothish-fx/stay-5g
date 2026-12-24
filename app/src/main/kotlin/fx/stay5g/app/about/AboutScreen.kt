@@ -27,7 +27,6 @@ import fx.stay5g.designsystem.StayTheme
 enum class Licence(val title: Int, @RawRes val text: Int) {
     Gpl(R.string.gpl, R.raw.gpl),
     Apache(R.string.apache, R.raw.apache),
-    Mit(R.string.mit, R.raw.mit),
 }
 
 @Composable

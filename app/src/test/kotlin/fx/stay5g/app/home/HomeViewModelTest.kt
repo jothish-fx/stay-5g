@@ -11,10 +11,9 @@ import fx.stay5g.app.home.HomeAction.PickSim
 import fx.stay5g.app.home.HomeAction.Returned
 import fx.stay5g.app.home.HomeAction.StayOn5g
 import fx.stay5g.designsystem.ModeChoice
-import fx.stay5g.network.HelperState
 import fx.stay5g.network.Connection
 import fx.stay5g.network.NetworkTypes
-import fx.stay5g.network.ShizukuState
+import fx.stay5g.network.selfhost.ServerState
 import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
 import kotlin.time.Duration.Companion.seconds
@@ -58,11 +57,11 @@ class HomeViewModelTest {
         model.onAction(Returned)
     }
 
-    @Test fun `Shizuku ready gives one-tap`() = test {
+    @Test fun `the server gives one-tap`() = test {
         val model = open()
         assertEquals(Route.OneTap, model.state.value.route)
         assertEquals(false, model.state.value.held)
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         assertEquals(Route.HiddenScreen, model.state.value.route)
         assertNull(model.state.value.held)
     }
@@ -115,7 +114,7 @@ class HomeViewModelTest {
     }
 
     @Test fun `coming back keeps the message about a missing hidden screen`() = test {
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         phone.hasHiddenScreen = false
         val model = open()
         model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
@@ -123,11 +122,11 @@ class HomeViewModelTest {
         assertEquals(Notice.NoHiddenScreen, model.state.value.notice)
     }
 
-    @Test fun `blocked 5G is only offered while Shizuku is ready`() = test {
+    @Test fun `blocked 5G is only offered while the server is ready`() = test {
         phone.blocks5g = true
         val model = open()
         assertTrue(model.state.value.blocked5g)
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         assertFalse(model.state.value.blocked5g)
         model.onAction(Allow5g)
         assertEquals(Notice.NeedsSetup, model.state.value.notice)
@@ -169,7 +168,7 @@ class HomeViewModelTest {
         assertNull(model.state.value.notice)
     }
 
-    @Test fun `calls over 5G is unknown without Shizuku, phone access or a phone that has it`() = test {
+    @Test fun `calls over 5G is unknown without the server, phone access or a phone that has it`() = test {
         phone.calls5g = null
         val model = open()
         assertNull(model.state.value.callsOver5g)
@@ -180,7 +179,7 @@ class HomeViewModelTest {
         phone.allowed = true
         model.onAction(Returned)
         assertEquals(true, model.state.value.callsOver5g)
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         assertNull(model.state.value.callsOver5g)
         model.onAction(CallsOver5g(false))
         assertEquals(Notice.NeedsSetup, model.state.value.notice)
@@ -237,7 +236,7 @@ class HomeViewModelTest {
     }
 
     @Test fun `the hidden screen isn't opened during a call`() = test {
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         phone.inCall = true
         val model = open()
         listOf(ModeChoice.FiveGOnly, ModeChoice.Automatic).forEach {
@@ -270,28 +269,28 @@ class HomeViewModelTest {
     @Test fun `losing control warns, then explains once the phone has switched back`() = test {
         val model = open()
         model.onAction(StayOn5g)
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         phone.finishCheck(SwitchResult.LostControl)
         assertEquals(Notice.LostControl, model.state.value.notice)
         assertTrue(model.state.value.showCallWarning)
         phone.mode = NetworkTypes.Everything
-        phone.shizuku.value = ShizukuState.Ready
+        phone.server.value = ServerState.Ready
         assertEquals(Notice.SwitchUndone, model.state.value.notice)
         assertFalse(model.state.value.showCallWarning)
     }
 
-    @Test fun `Shizuku stopping just before a tap is explained`() = test {
+    @Test fun `the server stopping just before a tap is explained`() = test {
         val model = open()
         model.onAction(StayOn5g)
         phone.mode = NetworkTypes.Everything
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         phone.finishCheck(SwitchResult.NeedsSetup)
         assertEquals(Notice.NeedsSetup, model.state.value.notice)
         assertFalse(model.state.value.showCallWarning)
     }
 
     @Test fun `hidden route never claims a mode`() = test {
-        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.server.value = ServerState.NeedsSetup
         phone.connections.value = Connection.Standalone5g
         val model = open()
         assertFalse(model.state.value.showCallWarning)
@@ -302,7 +301,7 @@ class HomeViewModelTest {
     }
 
     @Test fun `back to automatic warns until the person says it's done`() = test {
-        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.server.value = ServerState.NeedsSetup
         val model = open()
         model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
         model.onAction(OpenHiddenScreen(ModeChoice.Automatic))
@@ -317,7 +316,7 @@ class HomeViewModelTest {
     }
 
     @Test fun `opening the 5G only steps without choosing it leaves no warning`() = test {
-        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.server.value = ServerState.NeedsSetup
         val model = open()
         model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
         model.onAction(Returned)
@@ -332,7 +331,7 @@ class HomeViewModelTest {
     }
 
     @Test fun `choosing 5G only in the hidden screen keeps the warning`() = test {
-        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.server.value = ServerState.NeedsSetup
         val model = open()
         model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
         model.onAction(HomeAction.DismissNotice)
@@ -347,19 +346,19 @@ class HomeViewModelTest {
 
     @Test fun `asks nothing once the phone can say it itself`() = test {
         phone.mode = NetworkTypes.FiveGOnly
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         listOf(ModeChoice.FiveGOnly, ModeChoice.Automatic).forEach {
-            phone.shizuku.value = ShizukuState.NotRunning
+            phone.server.value = ServerState.NeedsSetup
             val model = open()
             model.onAction(OpenHiddenScreen(it))
-            phone.shizuku.value = ShizukuState.Ready
+            phone.server.value = ServerState.Ready
             assertNull(model.state.value.notice)
             assertTrue(model.state.value.showCallWarning)
         }
     }
 
     @Test fun `back to automatic asks nothing when 5G only was never chosen`() = test {
-        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.server.value = ServerState.NeedsSetup
         val model = open()
         model.onAction(OpenHiddenScreen(ModeChoice.Automatic))
         assertNull(model.state.value.notice)
@@ -401,7 +400,7 @@ class HomeViewModelTest {
     }
 
     @Test fun `the steps float only once the hidden screen has opened`() = test {
-        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.server.value = ServerState.NeedsSetup
         phone.hasHiddenScreen = false
         val model = open()
         model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
@@ -419,7 +418,7 @@ class HomeViewModelTest {
     }
 
     @Test fun `no hidden screen says so and warns of nothing`() = test {
-        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.server.value = ServerState.NeedsSetup
         phone.hasHiddenScreen = false
         val model = open()
         model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
@@ -427,30 +426,30 @@ class HomeViewModelTest {
         assertFalse(model.state.value.showCallWarning)
     }
 
-    @Test fun `still warns after a restart stops Shizuku`() = test {
+    @Test fun `still warns after a restart stops the server`() = test {
         open().onAction(StayOn5g)
         phone.finishCheck(SwitchResult.Confirmed)
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         assertTrue(open().state.value.showCallWarning)
     }
 
     @Test fun `5G only that was already on is remembered too`() = test {
         phone.mode = NetworkTypes.FiveGOnly
         assertEquals(true, open().state.value.held)
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         assertTrue(open().state.value.showCallWarning)
     }
 
-    @Test fun `automatic after Shizuku stopped mid-check does not claim it worked`() = test {
+    @Test fun `automatic after the server stopped mid-check does not claim it worked`() = test {
         val model = open()
         model.onAction(StayOn5g)
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         model.onAction(Automatic)
         assertNull(model.state.value.held)
         assertEquals(Notice.LostControl, model.state.value.notice)
         assertTrue(model.state.value.showCallWarning)
         phone.mode = NetworkTypes.Everything
-        phone.shizuku.value = ShizukuState.Ready
+        phone.server.value = ServerState.Ready
         assertEquals(Notice.SwitchUndone, model.state.value.notice)
     }
 
@@ -499,7 +498,7 @@ class HomeViewModelTest {
 
     @Test fun `permission denied still allows the hidden screen`() = test {
         phone.allowed = false
-        phone.shizuku.value = ShizukuState.NotInstalled
+        phone.server.value = ServerState.NeedsSetup
         phone.connections.value = Connection.Unknown
         val model = open()
         assertTrue(model.state.value.needsPhonePermission)
@@ -570,27 +569,27 @@ class HomeViewModelTest {
         assertFalse(store.unconfirmed(0))
     }
 
-    @Test fun `reopened after dying mid-check without Shizuku says what to do, once`() = test {
+    @Test fun `reopened after dying mid-check without the server says what to do, once`() = test {
         store.setUnconfirmed(0, true)
         store.setMayBeOn(0, true)
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         val model = open()
         assertEquals(Notice.Unfinished, model.state.value.notice)
         assertTrue(model.state.value.showCallWarning)
         model.onAction(HomeAction.DismissNotice)
         model.onAction(Returned)
         assertNull(model.state.value.notice)
-        phone.shizuku.value = ShizukuState.Ready
+        phone.server.value = ServerState.Ready
         assertEquals(Notice.SwitchUndone, model.state.value.notice)
     }
 
-    @Test fun `asking to start Shizuku ends once it answers`() = test {
+    @Test fun `asking to start the server ends once it answers`() = test {
         store.setUnconfirmed(0, true)
         phone.mode = NetworkTypes.FiveGOnly
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         val model = open()
         assertEquals(Notice.Unfinished, model.state.value.notice)
-        phone.shizuku.value = ShizukuState.Ready
+        phone.server.value = ServerState.Ready
         assertNull(model.state.value.notice)
         assertEquals(true, model.state.value.held)
     }
@@ -607,9 +606,9 @@ class HomeViewModelTest {
         assertEquals(Notice.SwitchUndone, model.state.value.notice)
     }
 
-    @Test fun `one-tap isn't offered before Android 12`() = test {
+    @Test fun `one-tap setup can be marked unavailable`() = test {
         assertTrue(open().state.value.canSetUpOneTap)
-        phone.shizuku.value = ShizukuState.Unsupported
+        phone.server.value = ServerState.Unsupported
         assertFalse(open().state.value.canSetUpOneTap)
     }
 
@@ -644,10 +643,10 @@ class HomeViewModelTest {
     }
 
     @Test fun `the tile only opens the app when it can't read the mode`() = test {
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         val model = open()
         assertTrue(model.toggle())
-        phone.shizuku.value = ShizukuState.Ready
+        phone.server.value = ServerState.Ready
         phone.allowed = false
         assertTrue(model.toggle())
         assertEquals(NetworkTypes.Everything, phone.mode)
@@ -714,8 +713,8 @@ class HomeViewModelTest {
         assertNull(model.state.value.alsoOn)
     }
 
-    @Test fun `the other SIM is remembered without Shizuku too`() = test {
-        phone.shizuku.value = ShizukuState.NotRunning
+    @Test fun `the other SIM is remembered without the server too`() = test {
+        phone.server.value = ServerState.NeedsSetup
         phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
         store.setMayBeOn(0, true)
         store.setSlot(1)
@@ -745,108 +744,4 @@ class HomeViewModelTest {
         assertTrue(model.state.value.blocked5g)
     }
 
-    private fun TestScope.openWithHelper(): HomeViewModel {
-        phone.shizuku.value = ShizukuState.NotRunning
-        phone.helper.value = HelperState.On
-        return open()
-    }
-
-    @Test fun `the tap helper gives one-tap without Shizuku, and Shizuku goes first`() = test {
-        val model = openWithHelper()
-        assertEquals(Route.Helper, model.state.value.route)
-        phone.shizuku.value = ShizukuState.Ready
-        assertEquals(Route.OneTap, model.state.value.route)
-        phone.shizuku.value = ShizukuState.NotRunning
-        phone.helper.value = HelperState.Off
-        assertEquals(Route.HiddenScreen, model.state.value.route)
-    }
-
-    @Test fun `with the tap helper, the last choice stays shown after coming back`() = test {
-        val model = openWithHelper()
-        assertEquals(false, model.state.value.isOn)
-        model.onAction(StayOn5g)
-        phone.finishCheck(SwitchResult.Confirmed)
-        model.onAction(Returned)
-        assertEquals(true, model.state.value.isOn)
-        assertEquals(Notice.Confirmed, model.state.value.notice)
-        assertTrue(model.state.value.showCallWarning)
-        model.onAction(Automatic)
-        model.onAction(Returned)
-        assertEquals(false, model.state.value.isOn)
-        assertNull(model.state.value.notice)
-        assertFalse(model.state.value.showCallWarning)
-    }
-
-    @Test fun `failing on the network screen keeps what was known`() = test {
-        val model = openWithHelper()
-        model.onAction(StayOn5g)
-        phone.finishCheck(SwitchResult.ScreenFailed)
-        assertEquals(Notice.ScreenFailed, model.state.value.notice)
-        assertEquals(false, model.state.value.isOn)
-        assertFalse(model.state.value.checking)
-        assertFalse(store.unconfirmed(0))
-        assertFalse(store.mayBeOn(0))
-
-        store.setMayBeOn(0, true)
-        phone.automaticResult = SwitchResult.ScreenFailed
-        model.onAction(Automatic)
-        assertEquals(Notice.ScreenFailed, model.state.value.notice)
-        assertEquals(true, model.state.value.isOn)
-        assertTrue(store.mayBeOn(0))
-    }
-
-    @Test fun `not knowing how it ended warns as if 5G only is on`() = test {
-        val model = openWithHelper()
-        model.onAction(StayOn5g)
-        phone.finishCheck(SwitchResult.ScreenUnsure)
-        model.onAction(Returned)
-        assertEquals(Notice.ScreenUnsure, model.state.value.notice)
-        assertTrue(model.state.value.showCallWarning)
-        assertFalse(model.state.value.checking)
-        assertTrue(store.mayBeOn(0))
-    }
-
-    /** No timer in the phone is there to help, so it must not promise one. */
-    @Test fun `with the tap helper, a check cut short never promises to switch back`() = test {
-        val model = openWithHelper()
-        store.setUnconfirmed(0, true)
-        store.setMayBeOn(0, true)
-        phone.automaticResult = SwitchResult.InCall
-        model.onAction(Automatic)
-        assertEquals(Notice.InCall, model.state.value.notice)
-        assertTrue(model.state.value.showCallWarning)
-        assertTrue(store.unconfirmed(0))
-    }
-
-    @Test fun `the tile switches both ways with the tap helper, once the app is in front`() = test {
-        val model = openWithHelper()
-        model.toggleWhenShown()
-        // The tile itself also asks for a fresh look, before the app is there.
-        model.onAction(Returned)
-        assertFalse(model.state.value.checking)
-        model.shown()
-        assertTrue(model.state.value.checking)
-        phone.finishCheck(SwitchResult.Confirmed)
-        assertEquals(true, model.state.value.isOn)
-        model.shown()
-        assertEquals(true, model.state.value.isOn)
-        model.toggleWhenShown()
-        model.shown()
-        assertEquals(false, model.state.value.isOn)
-    }
-
-    @Test fun `a tile tap that never reached the app is forgotten`() = test {
-        val model = openWithHelper()
-        model.toggleWhenShown()
-        advanceTimeBy(6.seconds)
-        model.shown()
-        assertFalse(model.state.value.checking)
-    }
-
-    @Test fun `choosing by hand still asks what was chosen while the tap helper is on`() = test {
-        val model = openWithHelper()
-        model.onAction(OpenHiddenScreen(ModeChoice.FiveGOnly))
-        model.onAction(Returned)
-        assertEquals(Notice.Confirm5gOnly, model.state.value.notice)
-    }
 }

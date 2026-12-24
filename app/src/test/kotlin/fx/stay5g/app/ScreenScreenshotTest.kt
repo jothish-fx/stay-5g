@@ -29,10 +29,9 @@ import fx.stay5g.app.speed.SpeedState
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.designsystem.StayTheme
 import fx.stay5g.network.Connection
-import fx.stay5g.network.HelperState
-import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.Sim
+import fx.stay5g.network.selfhost.ServerState
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
@@ -87,7 +86,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
 
         private fun home(state: HomeState): @Composable () -> Unit = { HomeScreen(state, {}, {}, {}, {}, {}) }
 
-        private fun setup(state: SetupState): @Composable () -> Unit = { SetupScreen(state, {}, { true }, {}) }
+        private fun setup(state: SetupState): @Composable () -> Unit = { SetupScreen(state, {}, {}) }
 
         /** Taken in every look. */
         private val main: Map<String, @Composable () -> Unit> = mapOf(
@@ -117,12 +116,8 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
                 "setup-notifications" to setup(SetupState(canPair = true, canNotify = false)),
                 "setup-developer" to setup(SetupState(canPair = true, hasDeveloperOptions = false)),
                 "setup-wrong-code" to setup(SetupState(canPair = true, pairing = Pairing.WrongCode)),
-                "setup-stuck" to setup(SetupState(helper = HelperState.Stuck)),
-                "setup-done" to setup(SetupState(helper = HelperState.On)),
-                "setup-icon" to setup(SetupState(helper = HelperState.On, showsIcon = true)),
-                "setup-on-demand" to setup(SetupState(helper = HelperState.OnDemand, shizuku = ShizukuState.Ready)),
-                "helper" to home(HomeState(Connection.Standalone5g, Route.Helper, notice = Notice.Confirmed, showCallWarning = true)),
-                "helper-checking" to home(HomeState(Connection.FourG, Route.Helper, checking = true, showCallWarning = true)),
+                "setup-computer" to setup(SetupState(canPair = false)),
+                "setup-done" to setup(SetupState(server = ServerState.Ready)),
                 "weak" to home(oneTap.copy(Connection.Standalone5g, held = true, showCallWarning = true, weak5g = true, callsOver5g = true)),
                 "other-sim" to home(oneTap.copy(Connection.FourG, sims = twoSims, slot = 1, alsoOn = twoSims[0])),
                 "speed-next" to { SpeedScreen(SpeedState(results = speeds - Side.With4g), {}, {}, {}, {}, {}) },
@@ -130,8 +125,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
                 "speed-measuring" to { SpeedScreen(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000), results = mapOf(Side.Standalone5g to Speed(412_000_000))), {}, {}, {}, {}, {}) },
                 "speed-wifi" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingSpeed(SpeedState(measuring = true, onWifi = true)) } },
                 "no-way-to-switch" to home(HomeState(Connection.FourG, canSetUpOneTap = false, notice = Notice.NoHiddenScreen)),
-            ) + (Notice.entries - Notice.Confirmed).associate { "notice-$it" to home(oneTap.copy(notice = it)) } +
-                ShizukuState.entries.associate { "setup-$it" to setup(SetupState(shizuku = it)) }
+            ) + (Notice.entries - Notice.Confirmed).associate { "notice-$it" to home(oneTap.copy(notice = it)) }
 
         private val screens = main + lightOnly
 

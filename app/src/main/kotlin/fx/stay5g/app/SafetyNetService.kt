@@ -67,7 +67,6 @@ class SafetyNetService : Service() {
         val text = getString(
             when (latest) {
                 SafetyNet.On -> R.string.safety_on
-                SafetyNet.OnWhenUnlocked -> R.string.safety_when_unlocked
                 SafetyNet.Failed -> R.string.safety_failed
             },
         )

@@ -17,8 +17,6 @@ kotlin { jvmToolchain(21) }
 
 dependencies {
     implementation(libs.coroutines.android)
-    implementation(libs.shizuku.api)
-    implementation(libs.shizuku.provider)
     testImplementation(libs.conscrypt)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

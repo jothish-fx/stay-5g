@@ -4,9 +4,11 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
+import android.os.Binder
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.os.Process
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -17,6 +19,8 @@ class ServerReceiver : ContentProvider() {
     override fun onCreate() = true
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        // Only the phone's own shell may hand us a binder; the provider is exported so the shell-domain server can reach it.
+        if (Binder.getCallingUid() != Process.SHELL_UID) return null
         if (method == "sendBinder" && extras != null && received.value?.isBinderAlive != true) {
             extras.classLoader = BinderCarrier::class.java.classLoader
             @Suppress("DEPRECATION")

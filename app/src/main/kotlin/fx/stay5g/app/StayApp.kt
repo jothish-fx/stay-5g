@@ -56,7 +56,7 @@ import fx.stay5g.app.setup.stopAskingForPairingCode
 import fx.stay5g.app.speed.FloatingSpeed
 import fx.stay5g.app.speed.SPEED_TEST
 import fx.stay5g.app.speed.SpeedScreen
-import fx.stay5g.network.HelperState
+import fx.stay5g.network.selfhost.ServerState
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -147,9 +147,7 @@ fun StayApp(app: StayApplication, asked: Int) {
 private fun Setup(app: StayApplication, focused: Boolean, askForPhone: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val home by app.home.state.collectAsStateWithLifecycle()
-    val helper by app.phone.helper.collectAsStateWithLifecycle()
-    val showsIcon by app.phone.helperShowsIcon.collectAsStateWithLifecycle()
-    val shizuku by app.phone.shizuku.collectAsStateWithLifecycle()
+    val server by app.phone.server.collectAsStateWithLifecycle()
     val pairing by PairingService.outcome.collectAsStateWithLifecycle()
     val notifications = remember { context.getSystemService(NotificationManager::class.java) }
     var canNotify by remember { mutableStateOf(notifications.areNotificationsEnabled()) }
@@ -158,30 +156,26 @@ private fun Setup(app: StayApplication, focused: Boolean, askForPhone: () -> Uni
     // Nothing announces these. A command on a computer even changes one while the page just stays there.
     LaunchedEffect(focused) {
         while (focused) {
-            app.phone.refreshOneTap()
             canNotify = notifications.areNotificationsEnabled()
             hasDeveloperOptions = context.seesDeveloperOptions()
             delay(1.seconds)
         }
     }
-    LaunchedEffect(focused, helper) { if (focused && helper == HelperState.OnDemand) context.stopAskingForPairingCode() }
+    LaunchedEffect(focused, server) { if (focused && server == ServerState.Ready) context.stopAskingForPairingCode() }
     SetupScreen(
-        SetupState(home.needsPhonePermission, helper, showsIcon, shizuku, app.phone.canPair, canNotify, hasDeveloperOptions, pairing),
+        SetupState(home.needsPhonePermission, server, app.phone.canPair, canNotify, hasDeveloperOptions, pairing),
         onAction = {
             when (it) {
                 SetupAction.AllowPhone -> askForPhone()
                 SetupAction.AllowNotifications -> askForNotifications()
-                SetupAction.AllowShizuku -> app.phone.requestShizukuPermission()
                 SetupAction.OpenAboutPhone -> context.openAboutPhone()
                 SetupAction.OpenWirelessDebugging -> {
                     context.askForPairingCode()
                     context.openWirelessDebugging()
                 }
-                SetupAction.OpenSwitch -> app.phone.openHelperSwitch()
                 SetupAction.TurnDebuggingOff -> app.phone.turnDebuggingOff()
             }
         },
-        onGivePermission = app.phone::setUpHelper,
         onBack,
     )
 }

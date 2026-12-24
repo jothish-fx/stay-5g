@@ -5,55 +5,45 @@ import android.content.Context
 import android.os.PowerManager
 import android.provider.Settings
 import fx.stay5g.network.Connection
-import fx.stay5g.network.HelperState
 import fx.stay5g.network.NetworkMode
 import fx.stay5g.network.PhoneConnection
 import fx.stay5g.network.RestoreStore
-import fx.stay5g.network.ScreenMode
-import fx.stay5g.network.ShizukuShell
-import fx.stay5g.network.ShizukuState
+import fx.stay5g.network.Shell
 import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
-import fx.stay5g.network.TapHelper
 import fx.stay5g.network.activeSims
 import fx.stay5g.network.adb.OwnShell
 import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.canReadPhone
 import fx.stay5g.network.openHiddenScreen
+import fx.stay5g.network.selfhost.SelfHostedShell
+import fx.stay5g.network.selfhost.ServerState
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 /** Longer than the restore timer. The phone can refuse to switch back for a while, such as during a call. */
 val USUALLY_UNDONE_AFTER = 35.seconds
 
 /** Everything the screens need from the phone. */
 interface Phone {
-    val shizuku: StateFlow<ShizukuState>
-    /** Looks again at what one-tap can use. */
-    fun refreshOneTap()
-    fun requestShizukuPermission()
-
-    /** Whether the tap helper can make the choices on the hidden screen. */
-    val helper: StateFlow<HelperState>
-    val helperShowsIcon: StateFlow<Boolean>
-
-    /** Opens Android's settings where the tap helper is turned on. */
-    fun openHelperSwitch()
-
-    /** Gives the permission through Shizuku, so that the tap helper is on only during a switch. False when the phone refuses. */
-    suspend fun setUpHelper(): Boolean
+    /** Whether the self-hosted privileged server is paired and bound (one-tap), needs setup, or isn't supported. */
+    val server: StateFlow<ServerState>
 
     /** Whether this version of Android lets the app pair with its own phone. */
     val canPair: Boolean
 
-    /** Gives the permission without anything but this phone, with the code from Android's wireless debugging. */
+    /** Pairs with this phone over wireless debugging and leaves the privileged server running. */
     suspend fun setUpWithCode(code: String): Pairing
 
-    /** Turns off what giving the permission needed. Bank apps can refuse to open while it is on. */
+    /** Turns wireless debugging back off. Bank apps can refuse to open while it is on. */
     fun turnDebuggingOff()
 
     fun canRead(): Boolean
@@ -83,13 +73,13 @@ interface Phone {
     /** Whether the phone itself blocks 5G to save battery. Null when it can't be read. */
     suspend fun is5gBlocked(slot: Int): Boolean?
 
-    /** Lifts that block until battery saver turns on again. False when it stays, null when Shizuku can't be reached. */
+    /** Lifts that block until battery saver turns on again. False when it stays, null when the server can't be reached. */
     suspend fun allow5g(slot: Int): Boolean?
 
     /** Whether calls may use 5G, which the phone's own settings can hide. Null when it can't be read. */
     suspend fun callsOver5g(slot: Int): Boolean?
 
-    /** Whether it is on afterwards. Null when Shizuku can't be reached. */
+    /** Whether it is on afterwards. Null when the server can't be reached. */
     suspend fun setCallsOver5g(slot: Int, on: Boolean): Boolean?
 
     /** False when this phone has none. */
@@ -97,31 +87,31 @@ interface Phone {
 }
 
 class RealPhone(private val context: Context, store: RestoreStore) : Phone {
-    private val shell = ShizukuShell(context)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val shell = SelfHostedShell(context, scope)
     private val ownShell = OwnShell.ofThisPhone()
     private val connection = PhoneConnection(context)
-    private val tapHelper = TapHelper(context)
-    private val byScreen = ScreenMode(tapHelper::pick, ::isLocked, connection::isInCall, connection::isOnStandalone5g)
     private val mode = NetworkMode(shell, store, connection::isInCall, connection::isOnStandalone5g)
 
-    override val shizuku = shell.state
-    override fun refreshOneTap() {
-        shell.refresh()
-        tapHelper.refresh()
-    }
-
-    override fun requestShizukuPermission() = shell.requestPermission()
-    override val helper = tapHelper.state
-    override val helperShowsIcon = tapHelper.showsIcon
-    override fun openHelperSwitch() {
-        tapHelper.openSwitch()
-    }
-
-    override suspend fun setUpHelper() = tapHelper.setUp(shell)
+    override val server = shell.state
 
     override val canPair = ownShell != null
-    override suspend fun setUpWithCode(code: String) = ownShell?.borrow(code, tapHelper::setUp) ?: Pairing.Failed
-    override fun turnDebuggingOff() = tapHelper.turnDebuggingOff()
+    override suspend fun setUpWithCode(code: String) = ownShell?.borrow(code, ::startServer) ?: Pairing.Failed
+
+    /** Launches the detached server through the just-paired shell, then waits for it to hand its binder back. */
+    private suspend fun startServer(paired: Shell): Boolean {
+        paired.run(shell.launchCommand())
+        repeat(16) {
+            if (shell.state.value == ServerState.Ready) return true
+            delay(500)
+        }
+        return shell.state.value == ServerState.Ready
+    }
+
+    override fun turnDebuggingOff() {
+        // The server is the only thing here with the privilege to do it, so it runs the change.
+        scope.launch { shell.run("settings put global adb_wifi_enabled 0; settings put global adb_enabled 0; settings put global development_settings_enabled 0") }
+    }
 
     override fun canRead() = canReadPhone(context)
     override fun sims() = activeSims(context)
@@ -132,7 +122,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     override suspend fun isFiveGOnly(slot: Int) = mode.read(slot)?.isFiveGOnly
     override suspend fun willSwitchBack(slot: Int) = mode.timerIsRunning(slot)
-    override suspend fun automatic(slot: Int) = if (usesHelper()) byScreen.automatic(slot) else mode.automatic(slot)
+    override suspend fun automatic(slot: Int) = mode.automatic(slot)
 
     override suspend fun is5gBlocked(slot: Int) = shell.batteryRule(slot)?.allows5g?.not()
 
@@ -153,15 +143,12 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     /** Keeps the phone awake, because the restore timer stands still while it sleeps. */
     override suspend fun stayOn5g(slot: Int): SwitchResult {
-        if (usesHelper()) return byScreen.stayOn5g(slot)
         val awake = stayAwake(USUALLY_UNDONE_AFTER)
         // After losing control, or when stopped halfway, the timer may still have to run, so the lock ends by itself.
         return mode.stayOn5g(slot).also { if (it != SwitchResult.LostControl) awake.release() }
     }
 
     override fun openHiddenScreen() = openHiddenScreen(context)
-
-    private fun usesHelper() = shizuku.value != ShizukuState.Ready && helper.value.isSetUp
 
     override fun canSearch(slot: Int) = sims().any { it.slot == slot } &&
         Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 0

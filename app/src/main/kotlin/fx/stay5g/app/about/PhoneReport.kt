@@ -20,8 +20,7 @@ internal fun phoneReport(state: HomeState, maker: String, model: String, android
 """.trimIndent()
 
 private fun Route.words() = when (this) {
-    Route.OneTap -> "with Shizuku"
-    Route.Helper -> "with the tap helper"
+    Route.OneTap -> "with the self-hosted server"
     Route.HiddenScreen -> "no"
 }
 

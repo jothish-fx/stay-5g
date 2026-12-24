@@ -7,8 +7,8 @@ import fx.stay5g.app.Store
 import fx.stay5g.app.USUALLY_UNDONE_AFTER
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.network.Connection
-import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.SwitchResult
+import fx.stay5g.network.selfhost.ServerState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -37,7 +37,6 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     private var looking: Job? = null
     private var lookingAgain: Job? = null
     private var switching: Job? = null
-    private var toggling: Job? = null
 
     /** Whether the person already knows that a switch from before was never finished. */
     private var toldUnfinished = false
@@ -52,15 +51,11 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
 
     init {
         viewModelScope.launch {
-            combine(phone.shizuku, phone.helper, ::Pair).collect { (shizuku, helper) ->
+            phone.server.collect { server ->
                 current.update {
                     it.copy(
-                        route = when {
-                            shizuku == ShizukuState.Ready -> Route.OneTap
-                            helper.isSetUp -> Route.Helper
-                            else -> Route.HiddenScreen
-                        },
-                        canSetUpOneTap = shizuku != ShizukuState.Unsupported,
+                        route = if (server == ServerState.Ready) Route.OneTap else Route.HiddenScreen,
+                        canSetUpOneTap = server != ServerState.Unsupported,
                     )
                 }
                 look()
@@ -79,10 +74,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 viewModelScope.launch { settle(slot, held = null, notice = null) }
             }
             is HomeAction.OpenHiddenScreen -> openHiddenScreen(action.purpose)
-            HomeAction.Returned -> {
-                phone.refreshOneTap()
-                look()
-            }
+            HomeAction.Returned -> look()
             is HomeAction.PickSim -> pickSim(action.slot)
             HomeAction.PermissionResult -> {
                 current.update { it.copy(notice = it.notice.takeIf { notice -> notice != Notice.NeedsPermission }) }
@@ -111,19 +103,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         return true
     }
 
-    /** For the tile with the tap helper. The app has to come first, or it would cover the phone's network screen. */
-    fun toggleWhenShown() {
-        toggling?.cancel()
-        // Forgotten soon after, so that opening the app later doesn't switch anything.
-        toggling = viewModelScope.launch { delay(5.seconds) }
-    }
-
     /** The app itself came to the front. */
-    fun shown() {
-        val wanted = toggling?.isActive == true
-        toggling?.cancel()
-        if (wanted) viewModelScope.launch { toggle() } else onAction(HomeAction.Returned)
-    }
+    fun shown() = onAction(HomeAction.Returned)
 
     private val gaveUp = MutableStateFlow(false)
 
@@ -132,7 +113,6 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         when {
             slots.isEmpty() || route == Route.HiddenScreen -> null
             failed -> SafetyNet.Failed
-            route == Route.Helper -> SafetyNet.OnWhenUnlocked
             else -> SafetyNet.On
         }
     }.distinctUntilChanged()
@@ -154,13 +134,12 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
 
     /** Stopped from outside as soon as there is service, or the SIM is on Automatic. */
     private suspend fun switchBackLater(slot: Int) {
-        // With the tap helper, each try covers whatever is on the screen.
         repeat(3) {
             do {
                 while (!phone.canSearch(slot)) delay(10.seconds)
                 phone.waitAwake(NO_SERVICE_FOR)
             } while (!phone.canSearch(slot))
-            while (phone.isInCall() || current.value.route == Route.Helper && phone.isLocked()) delay(1.seconds)
+            while (phone.isInCall()) delay(1.seconds)
             switching?.join()
             store.setSlot(slot)
             look()
@@ -201,8 +180,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 }
             }
             var result = if (on) phone.stayOn5g(slot) else phone.automatic(slot)
-            // An earlier check was cut short, so its timer may still have to undo it. The tap helper has none.
-            if (current.value.route != Route.Helper && (result == SwitchResult.NeedsSetup || result == SwitchResult.InCall) && unconfirmedBefore) result = SwitchResult.LostControl
+            // An earlier check was cut short, so its timer may still have to undo it.
+            if ((result == SwitchResult.NeedsSetup || result == SwitchResult.InCall) && unconfirmedBefore) result = SwitchResult.LostControl
             when (result) {
                 SwitchResult.Cancelled -> Unit
                 SwitchResult.Confirmed -> settle(slot, held = true, Notice.Confirmed)
@@ -279,7 +258,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
             val blocked = canAsk && phone.is5gBlocked(slot) == true
             val calls = if (canAsk) phone.callsOver5g(slot) else null
             var notice = current.value.notice
-            if (notice == Notice.Confirmed && !(held ?: (current.value.route == Route.Helper && store.mayBeOn(slot)))) notice = null
+            if (notice == Notice.Confirmed && held != true) notice = null
             if (held != null && (notice == Notice.ConfirmAutomatic || notice == Notice.Confirm5gOnly)) notice = null
             if (held != null && notice == Notice.Unfinished) notice = null
             if (unfinished && !canAsk && notice == null && !toldUnfinished) {

@@ -17,7 +17,7 @@ class PhoneReportTest {
         Stay 5G: 0.1.0
         Carrier and country: 
         What worked (one tap, hidden screen, both, neither): 
-        One tap ready: with Shizuku
+        One tap ready: with the self-hosted server
         Connection: Standalone5g
         5G only: on
         Calls over 5G: unknown

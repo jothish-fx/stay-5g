@@ -5,12 +5,11 @@ import fx.stay5g.app.Store
 import fx.stay5g.app.home.HomeAction.Automatic
 import fx.stay5g.app.home.HomeAction.Returned
 import fx.stay5g.app.home.HomeAction.StayOn5g
-import fx.stay5g.network.HelperState
 import fx.stay5g.network.Connection
 import fx.stay5g.network.NetworkTypes
-import fx.stay5g.network.ShizukuState
 import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
+import fx.stay5g.network.selfhost.ServerState
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -56,11 +55,6 @@ class SafetyNetTest {
         backgroundScope.launch { model.keepSafe() }
         model.onAction(Returned)
         return model
-    }
-
-    private fun useHelper() {
-        phone.shizuku.value = ShizukuState.NotRunning
-        phone.helper.value = HelperState.On
     }
 
     @Test fun `3 minutes without service switch back, and the app says why`() = test {
@@ -117,46 +111,12 @@ class SafetyNetTest {
         assertEquals(emptyList<Int>(), phone.automatics)
     }
 
-    @Test fun `Shizuku switches while the phone is locked`() = test {
+    @Test fun `the server switches while the phone is locked`() = test {
         on5gOnly()
         phone.locked = true
         phone.connections.value = Connection.NoService
         advanceTimeBy(181.seconds)
         assertEquals(listOf(0), phone.automatics)
-    }
-
-    @Test fun `the tap helper waits for an unlocked phone`() = test {
-        useHelper()
-        on5gOnly()
-        phone.locked = true
-        phone.connections.value = Connection.NoService
-        advanceTimeBy(60.minutes)
-        assertEquals(emptyList<Int>(), phone.automatics)
-        phone.locked = false
-        advanceTimeBy(2.seconds)
-        assertEquals(listOf(0), phone.automatics)
-    }
-
-    @Test fun `service that is back before the phone is unlocked changes nothing`() = test {
-        useHelper()
-        on5gOnly()
-        phone.locked = true
-        phone.connections.value = Connection.NoService
-        advanceTimeBy(10.minutes)
-        phone.connections.value = Connection.Standalone5g
-        phone.locked = false
-        advanceTimeBy(10.minutes)
-        assertEquals(emptyList<Int>(), phone.automatics)
-    }
-
-    @Test fun `Shizuku stopping hands over to the tap helper`() = test {
-        val model = on5gOnly()
-        useHelper()
-        assertEquals(SafetyNet.OnWhenUnlocked, model.safetyNet.first())
-        phone.connections.value = Connection.NoService
-        advanceTimeBy(182.seconds)
-        assertEquals(listOf(0), phone.automatics)
-        assertEquals(Notice.SwitchedBack, model.state.value.notice)
     }
 
     @Test fun `waits for a call to end`() = test {
@@ -171,17 +131,16 @@ class SafetyNetTest {
     }
 
     @Test fun `stops after 3 failed tries and says so, until there is service again`() = test {
-        useHelper()
-        phone.automaticResult = SwitchResult.ScreenFailed
+        phone.automaticResult = SwitchResult.Unreadable
         val model = on5gOnly()
         phone.connections.value = Connection.NoService
         advanceTimeBy(8.minutes)
-        assertEquals(SafetyNet.OnWhenUnlocked, model.safetyNet.first())
+        assertEquals(SafetyNet.On, model.safetyNet.first())
         advanceTimeBy(60.minutes)
         assertEquals(listOf(0, 0, 0), phone.automatics)
         assertEquals(SafetyNet.Failed, model.safetyNet.first())
         phone.connections.value = Connection.Standalone5g
-        assertEquals(SafetyNet.OnWhenUnlocked, model.safetyNet.first())
+        assertEquals(SafetyNet.On, model.safetyNet.first())
     }
 
     @Test fun `also looks after a SIM that isn't the picked one, and then shows it`() = test {
@@ -225,7 +184,7 @@ class SafetyNetTest {
     }
 
     @Test fun `isn't promised when the app can't switch`() = test {
-        phone.shizuku.value = ShizukuState.NotRunning
+        phone.server.value = ServerState.NeedsSetup
         assertNull(on5gOnly().safetyNet.first())
     }
 }

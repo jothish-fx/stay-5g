@@ -12,7 +12,6 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import fx.stay5g.app.home.HomeAction
 import fx.stay5g.app.home.HomeState
-import fx.stay5g.app.home.Route
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -40,12 +39,7 @@ class StayTileService : TileService() {
     }
 
     override fun onClick() = unlockAndRun {
-        if (home.state.value.route == Route.Helper) {
-            home.toggleWhenShown()
-            openApp()
-        } else {
-            scope.launch { if (home.toggle()) openApp() }
-        }
+        scope.launch { if (home.toggle()) openApp() }
     }
 
     private fun show(state: HomeState) {

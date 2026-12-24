@@ -227,49 +227,25 @@ class HomeScreenTest {
         compose.onNodeWithText("5G only didn’t take effect.", substring = true).assertExists()
     }
 
-    @Test fun `the result says when it switches back later, and what that needs`() {
-        var state by mutableStateOf(HomeState(Connection.Standalone5g, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true))
-        compose.setContent { StayTheme { HomeScreen(state, {}, {}, {}, {}, {}) } }
+    @Test fun `the result says when it switches back later`() {
+        show(HomeState(Connection.Standalone5g, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true))
         compose.onNodeWithText("After 3 minutes without service", substring = true).assertExists()
-        compose.onNodeWithText("unlocked", substring = true).assertDoesNotExist()
-        state = state.copy(route = Route.Helper, held = null)
-        compose.onNodeWithText("has to be unlocked", substring = true).assertExists()
     }
 
-    @Test fun `the tap helper switches straight away and keeps the choice shown`() {
-        show(HomeState(route = Route.Helper, showCallWarning = true))
-        compose.onNodeWithText("5G only").assertIsOn()
-        tap("Automatic")
-        assertEquals(listOf<HomeAction>(HomeAction.Automatic), sent)
-        compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
-    }
-
-    @Test fun `the tap helper's check asks to keep the phone unlocked`() {
-        show(HomeState(route = Route.Helper, checking = true, showCallWarning = true))
-        compose.onNodeWithText("Keep your phone unlocked.", substring = true).assertExists()
-    }
-
-    @Test fun `phones too old for Shizuku can still set up one-tap`() {
+    @Test fun `phones that can't pair can still set up one-tap`() {
         show(HomeState(canSetUpOneTap = false))
         tap("Set up one-tap")
         assertEquals(1, setups)
     }
 
-    /** Such as after installing it again, when it no longer knows that 5G only is on. */
-    @Test fun `with the tap helper the chosen side still works, because nothing can read the mode`() {
-        show(HomeState(route = Route.Helper))
-        tap("Automatic")
-        assertEquals(listOf<HomeAction>(HomeAction.Automatic), sent)
-    }
-
-    @Test fun `with Shizuku the chosen side does nothing`() {
+    @Test fun `with the server the chosen side does nothing`() {
         show(HomeState(route = Route.OneTap, held = false))
         tap("Automatic")
         assertEquals(emptyList<HomeAction>(), sent)
     }
 
     @Test fun `during a check 5G only does nothing`() {
-        show(HomeState(route = Route.Helper, checking = true))
+        show(HomeState(route = Route.OneTap, checking = true))
         tap("5G only")
         assertEquals(emptyList<HomeAction>(), sent)
     }
@@ -278,11 +254,5 @@ class HomeScreenTest {
         show(HomeState(needsPhonePermission = true))
         val setUp = compose.onNodeWithText("Set up one-tap").fetchSemanticsNode().positionInRoot.y
         assertEquals(true, setUp < compose.onNodeWithText("Set 5G only").fetchSemanticsNode().positionInRoot.y)
-    }
-
-    @Test fun `failing on the network screen offers to do it by hand`() {
-        show(HomeState(route = Route.Helper, notice = Notice.ScreenFailed))
-        tap("Use network screen")
-        compose.onNodeWithText("Set 5G only").assertExists()
     }
 }

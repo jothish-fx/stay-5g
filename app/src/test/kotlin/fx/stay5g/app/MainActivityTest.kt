@@ -27,11 +27,11 @@ class MainActivityTest {
         compose.onNodeWithContentDescription("Compare speed").assertExists()
     }
 
-    /** The tap helper brings the app back like that, once it is turned on. */
+    /** Returning from Android's own settings brings the app back to the page it left. */
     @Test fun `coming back from Android's settings stays on the page`() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup()
         compose.onNodeWithText("Set up one-tap").performClick()
         activity.newIntent(Intent(Intent.ACTION_MAIN))
-        compose.onNodeWithText("Give one permission").assertExists()
+        compose.onNodeWithText("One-tap setup").assertExists()
     }
 }
