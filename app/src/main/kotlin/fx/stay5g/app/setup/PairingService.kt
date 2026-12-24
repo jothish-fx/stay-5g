@@ -70,7 +70,8 @@ class PairingService : Service() {
 
         /** Shows the notification that takes the code. */
         fun ask(context: Context) {
-            val channel = NotificationChannel(CHANNEL, context.getString(R.string.pairing_channel), NotificationManager.IMPORTANCE_HIGH)
+            // Any higher, and it would pop up over the very switch that the person has to turn on.
+            val channel = NotificationChannel(CHANNEL, context.getString(R.string.pairing_channel), NotificationManager.IMPORTANCE_DEFAULT)
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
             latest.value = null
             context.notify(R.string.pairing_ask, canReply = true)

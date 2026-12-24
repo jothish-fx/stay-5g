@@ -58,6 +58,11 @@ class PairingServiceTest {
         assertTrue(shown.actions.isNullOrEmpty())
     }
 
+    @Test fun `it doesn't pop up over the switch to turn on`() {
+        app.askForPairingCode()
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, notifications.getNotificationChannel(shown.channelId).importance)
+    }
+
     @Test fun `it leads back to the page that was open`() {
         app.askForPairingCode()
         val intent = shadowOf(shown.contentIntent).savedIntent
