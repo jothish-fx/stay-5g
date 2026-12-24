@@ -16,4 +16,4 @@ Stay 5G keeps your phone on 5G only, and tells you whether it really worked.
 On 5G only, calls may not work, including emergency calls. If you lose 5G later, you have no mobile service until you switch back, or for at least 3 minutes with one-tap. You need a carrier with standalone 5G. Not every phone or carrier allows 5G only.
 
 <b>Private</b>
-No ads, no accounts and no tracking. Nothing it reads leaves your phone. It uses Android's internet permission only to talk to the phone's own debugging service while you set up one-tap.
+No ads, no accounts and no tracking. Nothing it reads leaves your phone, unless you share a report yourself. It uses Android's internet permission only to talk to the phone's own debugging service while you set up one-tap.

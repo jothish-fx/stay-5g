@@ -29,13 +29,13 @@ Open Stay 5G, tap **Set up one-tap**, allow phone access and pick a way:
 
     adb shell pm grant fx.stay5g android.permission.WRITE_SECURE_SETTINGS
 
-Stay 5G uses the permission to turn its tap helper on and off and, only when you tap **Turn them off**, to turn off Developer options and debugging after setup. To take it back, use `pm revoke` in the same way, or uninstall the app.
+Stay 5G uses the permission to turn its tap helper on and off and, only when you tap **Turn them off**, to turn off Developer options and debugging after setup. While it gets the permission on the phone or through Shizuku, it also takes its own helper out of Android's accessibility shortcuts, so no floating icon is left. To take the permission back, use `pm revoke` in the same way, or uninstall the app.
 
 If you turn on the helper by hand, leave the shortcut on that page off. It's a separate switch that puts Android's floating icon on your screen. If Android calls the switch a restricted setting, open **App info**, tap the three dots and choose **Allow restricted settings**.
 
 ### Privacy
 
-No ads, no accounts, no tracking. Nothing the app reads leaves your phone.
+No ads, no accounts, no tracking. Nothing the app reads leaves your phone, unless you share a report of what works on it yourself.
 
 - **Internet permission:** Android requires it even for a connection that stays inside the phone. Stay 5G uses it only for the **On this phone** setup, to talk to the phone's own debugging service. Android grants it at install without asking. All connections are made in one function, [`connectToThisPhone`](network/src/main/kotlin/fx/stay5g/network/adb/AdbKey.kt), and a test fails if any other code opens one.
 - **Setup key:** pairing makes a key for that one setup, and Stay 5G deletes it right after. The phone still lists "Stay-5G" under **Wireless debugging > Paired devices**; you can remove it there.
