@@ -64,6 +64,7 @@ class TapHelper internal constructor(private val context: Context, private val r
 
     /** Call when the app comes back to the front. Nothing announces a change in Android's settings. */
     fun refresh() {
+        if (!oneAtATime.isLocked) turnOffLeftover()
         _state.value = look()
         _showsIcon.value = hasIcon()
     }
@@ -132,7 +133,14 @@ class TapHelper internal constructor(private val context: Context, private val r
         set(value) { Secure.putString(context.contentResolver, ENABLED_ACCESSIBILITY_SERVICES, value) }
 
     init {
-        // After a crash halfway, Android keeps it listed as on without running it, and then wouldn't start it again.
+        turnOffLeftover()
+    }
+
+    /**
+     * With the permission, nothing needs it to stay on. It can still be: turned on by hand before a computer gave the
+     * permission, or after a crash halfway, when Android lists it without running it and wouldn't start it again.
+     */
+    private fun turnOffLeftover() {
         if (isAllowed() && isListed()) enabled = enabled.withoutService(me)
     }
 

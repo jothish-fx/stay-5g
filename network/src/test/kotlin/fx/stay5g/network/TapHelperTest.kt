@@ -170,6 +170,29 @@ class TapHelperTest {
         assertEquals(HelperState.OnDemand, helper.state.value)
     }
 
+    @Test fun `with a permission from a computer it goes off when the person comes back`() {
+        enabled = "$OTHER:${me.flattenToString()}"
+        running.value = service
+        val helper = TapHelper(app, running)
+        allowed()
+        helper.refresh()
+        assertEquals(OTHER, enabled)
+        assertEquals(HelperState.OnDemand, helper.state.value)
+    }
+
+    @Test fun `coming back to the app during a switch leaves it on`() = runTest {
+        allowed()
+        hold = CompletableDeferred()
+        androidStartsIt()
+        val helper = TapHelper(app, running)
+        val result = async { helper.pick(0, true) }
+        testScheduler.advanceTimeBy(100)
+        helper.refresh()
+        assertEquals(me.flattenToString(), enabled)
+        hold!!.complete(Unit)
+        assertEquals(Picked.Yes, result.await())
+    }
+
     @Test fun `setting it up asks the shell once and takes its icon off the screen`() = runTest {
         val short = me.flattenToShortString()
         val lists = mutableMapOf("accessibility_button_targets" to short, "accessibility_direct_access_target_service" to "$OTHER:$short")
