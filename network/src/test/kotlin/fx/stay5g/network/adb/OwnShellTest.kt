@@ -1,0 +1,172 @@
+package fx.stay5g.network.adb
+
+import fx.stay5g.network.Shell
+import fx.stay5g.network.ShellResult
+import java.io.File
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.security.ProviderException
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class OwnShellTest {
+    private val adbd = FakeAdbd(code = "123456")
+    private var forgotten = 0
+    private var ports: List<Int> = listOf(adbd.pairingPort, adbd.connectPort)
+    private val shell = OwnShell(makeKey = { testKey { forgotten++ } }, exportKey = ::exportTestKey, openPorts = { ports })
+
+    @After
+    fun close() = adbd.close()
+
+    @Test
+    fun runsACommandAfterPairing() {
+        adbd.answer = { "granted\n|3\n" }
+        var result: ShellResult? = null
+
+        assertEquals(Pairing.Done, borrow("123456") { result = it.run("pm grant") })
+
+        assertEquals("granted", result?.output?.trim())
+        assertEquals(3, result?.exitCode)
+        assertEquals(listOf("(pm grant); echo \"|\$?\""), adbd.commands)
+        assertEquals("the name in Android's list of paired devices", listOf("Stay 5G"), adbd.pairedNames)
+    }
+
+    @Test
+    fun runsManyCommandsInOneGo() {
+        adbd.answer = { "|0" }
+
+        borrow("123456") { shell -> repeat(3) { shell.run("$it") } }
+
+        assertEquals(3, adbd.commands.size)
+    }
+
+    @Test
+    fun saysWhenTheCodeIsWrong() {
+        assertEquals(Pairing.WrongCode, borrow("654321") { error("must not run") })
+        assertTrue(adbd.pairedNames.isEmpty())
+    }
+
+    @Test
+    fun theSameDialogTakesAnotherTry() {
+        borrow("654321")
+
+        assertEquals(Pairing.Done, borrow("123456"))
+    }
+
+    @Test
+    fun aCodeThatIsNotSixDigitsIsNotEvenTried() {
+        ports = emptyList()
+
+        listOf("", "12345", "1234567", "12345a", "١٢٣٤٥٦").forEach { assertEquals(it, Pairing.WrongCode, borrow(it)) }
+    }
+
+    @Test
+    fun aCodeTypedWithSpacesIsFine() {
+        assertEquals(Pairing.Done, borrow(" 123 456 "))
+    }
+
+    @Test
+    fun saysWhenTheCodeIsNoLongerOnTheScreen() {
+        adbd.closeDialog()
+        ports = listOf(adbd.connectPort)
+
+        assertEquals(Pairing.CodeGone, borrow("123456"))
+    }
+
+    @Test
+    fun saysWhenWirelessDebuggingIsOff() {
+        ports = emptyList()
+
+        assertEquals(Pairing.DebuggingOff, borrow("123456"))
+    }
+
+    @Test
+    fun portsOfOtherAppsDoNoHarm() {
+        val silent = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+        val closed = ServerSocket(0).run { close(); localPort }
+        ports = listOf(silent.localPort, closed) + ports
+
+        silent.use { assertEquals(Pairing.Done, borrow("123456")) }
+    }
+
+    @Test
+    fun waitsUntilThePhoneHasSavedTheKey() {
+        adbd.answer = { "|0" }
+        adbd.refusesFirst = 1
+        var result: ShellResult? = null
+
+        borrow("123456") { result = it.run("id") }
+
+        assertEquals(0, result?.exitCode)
+    }
+
+    @Test
+    fun aShellThatIsGoneGivesNothing() {
+        var result: ShellResult? = ShellResult(0, "")
+
+        borrow("123456") {
+            adbd.close()
+            result = it.run("id")
+        }
+
+        assertNull(result)
+    }
+
+    @Test
+    fun alwaysForgetsTheKey() {
+        borrow("123456")
+        assertEquals(1, forgotten)
+        borrow("654321")
+        assertEquals(2, forgotten)
+        assertThrows(IllegalStateException::class.java) { borrow("123456") { error("something went wrong") } }
+        assertEquals(3, forgotten)
+    }
+
+    /** Some makers keep Android's shell from giving permissions. */
+    @Test
+    fun saysWhenThePhoneRefusesWhatItWasPairedFor() {
+        assertEquals(Pairing.Refused, runBlocking { shell.borrow("123456") { false } })
+    }
+
+    @Test
+    fun saysWhenThePhoneCannotMakeAKey() {
+        val broken = OwnShell(makeKey = { throw ProviderException() }, exportKey = ::exportTestKey, openPorts = { ports })
+
+        assertEquals(Pairing.Failed, runBlocking { broken.borrow("123456") { true } })
+    }
+
+    /** What the privacy text promises. */
+    @Test
+    fun nothingElseInTheAppConnectsAnywhere() {
+        val connects = Regex("""\bSocket\(|SocketFactory|URL\(|HttpURLConnection|DatagramSocket|SocketChannel|WebView""")
+        val sources = listOf("../app", "../network", "../designsystem").flatMap { module ->
+            File(module, "src/main").walk().filter { it.extension in listOf("kt", "java") }
+        }
+
+        assertEquals(listOf("AdbKey.kt"), sources.filter { connects.containsMatchIn(it.readText()) }.map { it.name })
+    }
+
+    @Test
+    fun findsOnlyPortsThatAreOpen() {
+        val port = adbd.connectPort
+
+        assertEquals(listOf(port), openPorts(port..port))
+        adbd.close()
+        assertEquals(emptyList<Int>(), openPorts(port..port))
+    }
+
+    private fun borrow(code: String, use: suspend (Shell) -> Unit = {}) = runBlocking {
+        shell.borrow(code) {
+            use(it)
+            true
+        }
+    }
+}
