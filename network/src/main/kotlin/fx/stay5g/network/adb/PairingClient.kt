@@ -35,8 +35,8 @@ internal fun pair(port: Int, code: String, key: AdbKey, exportKey: (SSLSocket) -
         }
     }
 
-/** Shown in Android's list of paired devices. */
-private const val NAME = "Stay 5G"
+/** Shown in Android's list of paired devices, which would cut it off at a space. */
+private const val NAME = "Stay-5G"
 
 private fun SSLSocket.send(type: Packet, content: ByteArray) = outputStream.write(
     ByteBuffer.allocate(6 + content.size).put(VERSION).put(type.ordinal.toByte()).putInt(content.size).put(content).array(),

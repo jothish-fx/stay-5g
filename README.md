@@ -38,7 +38,7 @@ If you turn on the helper by hand, leave the shortcut on that page off. It's a s
 No ads, no accounts, no tracking. Nothing the app reads leaves your phone.
 
 - **Internet permission:** Android requires it even for a connection that stays inside the phone. Stay 5G uses it only for the **On this phone** setup, to talk to the phone's own debugging service. Android grants it at install without asking. All connections are made in one function, [`connectToThisPhone`](network/src/main/kotlin/fx/stay5g/network/adb/AdbKey.kt), and a test fails if any other code opens one.
-- **Setup key:** pairing makes a key for that one setup, and Stay 5G deletes it right after. The phone may still list Stay 5G under paired devices; you can remove it there.
+- **Setup key:** pairing makes a key for that one setup, and Stay 5G deletes it right after. The phone still lists "Stay-5G" under **Wireless debugging > Paired devices**; you can remove it there.
 - **Tap helper:** it looks only at the phone's network screen, which also shows your number and IMEI. Stay 5G doesn't save or send them.
 
 ### Know this first

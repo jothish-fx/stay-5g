@@ -36,7 +36,7 @@ class OwnShellTest {
         assertEquals("granted", result?.output?.trim())
         assertEquals(3, result?.exitCode)
         assertEquals(listOf("(pm grant); echo \"|\$?\""), adbd.commands)
-        assertEquals("the name in Android's list of paired devices", listOf("Stay 5G"), adbd.pairedNames)
+        assertEquals("the name in Android's list of paired devices", listOf("Stay-5G"), adbd.pairedNames)
     }
 
     @Test
