@@ -16,6 +16,12 @@
 
     <application>
         <provider
+            android:name="fx.stay5g.network.selfhost.ServerReceiver"
+            android:authorities="${applicationId}.server"
+            android:exported="true"
+            android:multiprocess="false" />
+
+        <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
             android:exported="true"
