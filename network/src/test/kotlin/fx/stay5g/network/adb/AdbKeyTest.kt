@@ -40,6 +40,7 @@ class AdbKeyTest {
     fun removeKeystore() {
         Security.removeProvider("AndroidKeyStore")
         saved.clear()
+        unreadable = false
     }
 
     @Test
@@ -57,6 +58,14 @@ class AdbKeyTest {
     @Test
     fun forgetThenLoadReturnsNull() {
         AdbKey.create().forget()
+
+        assertNull(AdbKey.load())
+    }
+
+    @Test
+    fun loadReturnsNullWhenTheEntryIsGoneAfterTheCheck() {
+        AdbKey.create()
+        unreadable = true
 
         assertNull(AdbKey.load())
     }
@@ -92,6 +101,9 @@ class AdbKeyTest {
 /** Robolectric has no AndroidKeyStore. This one keeps what is in it for as long as the test runs. */
 private val saved = mutableMapOf<String, Pair<PrivateKey, Certificate>>()
 
+/** The alias is there, but nothing can be read under it. */
+private var unreadable = false
+
 private val PASSWORD = "password".toCharArray()
 
 private val made: Pair<PrivateKey, Certificate> by lazy {
@@ -124,8 +136,8 @@ internal class FakeGenerator : KeyPairGeneratorSpi() {
 internal class FakeStore : KeyStoreSpi() {
     override fun engineLoad(stream: InputStream?, password: CharArray?) = Unit
     override fun engineContainsAlias(alias: String) = alias in saved
-    override fun engineGetKey(alias: String, password: CharArray?): Key? = saved[alias]?.first
-    override fun engineGetCertificate(alias: String) = saved[alias]?.second
+    override fun engineGetKey(alias: String, password: CharArray?): Key? = saved[alias]?.first.takeUnless { unreadable }
+    override fun engineGetCertificate(alias: String) = saved[alias]?.second.takeUnless { unreadable }
     override fun engineDeleteEntry(alias: String) {
         saved.remove(alias)
     }

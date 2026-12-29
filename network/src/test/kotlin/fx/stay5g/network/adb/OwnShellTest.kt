@@ -4,6 +4,7 @@ import fx.stay5g.network.Shell
 import fx.stay5g.network.ShellResult
 import java.security.KeyException
 import java.io.File
+import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.security.ProviderException
@@ -27,6 +28,16 @@ class OwnShellTest {
 
     @After
     fun close() = adbd.close()
+
+    @Test
+    fun aKeystoreThatCannotBeReadCountsAsNoKey() {
+        val broken = OwnShell(makeKey = { error("unused") }, exportKey = ::exportTestKey, openPorts = { ports }, loadKey = { throw IOException() })
+
+        runBlocking {
+            assertFalse(broken.hasKey())
+            assertEquals(Pairing.Failed, broken.reconnect { error("must not run") })
+        }
+    }
 
     @Test
     fun runsACommandAfterPairing() {

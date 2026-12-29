@@ -88,11 +88,10 @@ class OwnShell internal constructor(
     /** Whether a key from [borrow] is kept. */
     suspend fun hasKey() = withContext(Dispatchers.IO) { keptKey() != null }
 
+    /** Any keystore fault counts as no key. This runs unattended at app start, so it must not throw. */
     private fun keptKey() = try {
         loadKey()
-    } catch (_: GeneralSecurityException) {
-        null
-    } catch (_: ProviderException) {
+    } catch (_: Exception) {
         null
     }
 
