@@ -35,6 +35,9 @@
     <string name="calls_over_5g_off">Off. On 5G only, your calls may fail.</string>
     <string name="sim_number">SIM %1$d</string>
     <string name="set_up_one_tap">Set up one-tap</string>
+    <string name="one_tap_rearming">One-tap is re-arming itself. No code needed.</string>
+    <string name="one_tap_debugging_off">Wireless debugging got turned off — turn it back on. That needs Wi-Fi, but no new code.</string>
+    <string name="one_tap_fix">Fix one-tap</string>
 
     <!-- Results -->
     <string name="confirmed">Your phone is on 5G only. After 3 minutes without service, we’ll switch you back to Automatic.</string>
@@ -96,7 +99,7 @@
     <string name="setup_phone">Allow phone access</string>
     <string name="setup_phone_more">So Stay 5G can see your SIM and whether you’re on 5G. Android may mention phone calls. Stay 5G never makes any.</string>
     <string name="setup_permission">Set up one-tap</string>
-    <string name="setup_permission_more">Stay 5G pairs with your own phone this once, and leaves a tiny helper running that does the switching. It stays until you restart your phone. Pick a way.</string>
+    <string name="setup_permission_more">Stay 5G pairs with your own phone this once, and leaves a tiny helper running that does the switching. A restart stops the helper. If you set up on this phone, Stay 5G starts it again by itself while Wireless debugging stays on. With a computer, run the command again. Pick a way.</string>
     <string name="way_this_phone">On this phone</string>
     <string name="way_this_phone_more">About two minutes. Needs Wi-Fi this once.</string>
     <string name="phone_notify_title">You’ll type a code in a notification</string>
@@ -111,7 +114,7 @@
     <string name="phone_code">Tap “Pair device with pairing code” and leave the code open.</string>
     <string name="phone_reply">Swipe down from the top. On Stay 5G’s notification, tap “Enter code” and type the six digits.</string>
     <string name="phone_open">Open Wireless debugging</string>
-    <string name="phone_note">This is made for computers that work on a phone. Stay 5G takes the computer’s place for a moment, gives itself the one permission and deletes its key.</string>
+    <string name="phone_note">This is made for computers that work on a phone. Stay 5G takes the computer’s place and keeps a key, so it can start one-tap again after a restart. You can take away the key’s access anytime under Wireless debugging &gt; Paired devices.</string>
     <string name="pairing_channel">One-tap setup</string>
     <string name="pairing_ask">Tap “Pair device with pairing code” and leave the code open. Then type it here.</string>
     <string name="pairing_reply">Enter code</string>
@@ -134,7 +137,7 @@
     <string name="setup_ready">One-tap is ready</string>
     <string name="setup_ready_more">Switch from the home screen, any time, or from a tile in Quick Settings.</string>
     <string name="debugging_title">Turn Developer options off again</string>
-    <string name="debugging_more">One-tap doesn’t need them anymore. Your phone is safer without them, and some bank apps don’t open while they or USB debugging are on.</string>
+    <string name="debugging_more">Your phone is safer without them, and some bank apps don’t open while they or USB debugging are on. But with them off, one-tap can’t start again by itself after a restart.</string>
     <string name="debugging_turn_off">Turn them off</string>
     <string name="debugging_is_off">They’re off.</string>
     <string name="step_done">Done</string>
@@ -174,7 +177,7 @@
     <!-- About -->
     <string name="version">Version %1$s</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. Nothing it reads leaves your phone, unless you share a report yourself. It has Android’s internet permission for one thing: when you set up one-tap, it talks to your phone’s own debugging service, inside the phone. It connects to nothing else, and anyone can check that in the source code. The tap helper looks only at your phone’s network screen, and only while it switches for you.</string>
+    <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. Nothing it reads leaves your phone, unless you share a report yourself. It has Android’s internet permission for one thing: to set up one-tap and to start it again after a restart, it talks to your phone’s own debugging service, inside the phone. It connects to nothing else, and anyone can check that in the source code. The tap helper looks only at your phone’s network screen, and only while it switches for you.</string>
     <string name="report">Report your phone</string>
     <string name="report_text">Tell others what works on your phone. The report has your phone’s model and settings, never your number or SIM names. You see it before you share it.</string>
     <string name="report_share">Share report</string>

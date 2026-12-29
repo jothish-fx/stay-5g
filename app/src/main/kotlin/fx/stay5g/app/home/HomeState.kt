@@ -4,6 +4,19 @@ import androidx.compose.runtime.Immutable
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.network.Connection
 import fx.stay5g.network.Sim
+import fx.stay5g.network.adb.Pairing
+import fx.stay5g.network.selfhost.ServerState
+
+/** What one-tap needs from the person. */
+enum class OneTap { Ready, ReArming, DebuggingOff, NeedsSetup }
+
+/** A kept key the phone turns down ([Pairing.Failed]) needs a new setup, or there would be no way to pair again. */
+fun oneTap(server: ServerState, hasKey: Boolean, lastReArm: Pairing?): OneTap = when {
+    server == ServerState.Ready -> OneTap.Ready
+    !hasKey || lastReArm == Pairing.Failed -> OneTap.NeedsSetup
+    lastReArm == Pairing.DebuggingOff -> OneTap.DebuggingOff
+    else -> OneTap.ReArming
+}
 
 @Immutable
 data class HomeState(
@@ -11,6 +24,7 @@ data class HomeState(
     val route: Route = Route.HiddenScreen,
     /** The self-hosted server gives one-tap, and needs Android 12 to pair. */
     val canSetUpOneTap: Boolean = true,
+    val oneTap: OneTap = OneTap.NeedsSetup,
     /** Whether the phone is on 5G only. Null when it can't be read. */
     val held: Boolean? = null,
     val checking: Boolean = false,

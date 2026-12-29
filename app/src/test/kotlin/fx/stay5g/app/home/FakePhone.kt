@@ -64,6 +64,8 @@ class FakePhone : Phone {
     override fun dataSlot() = usesDataOf
     override fun turnDebuggingOff() = Unit
     override suspend fun reArm() = ready
+    override val hasKey = MutableStateFlow(false)
+    override val lastReArm = MutableStateFlow<Pairing?>(null)
     override val canPair = true
     override suspend fun setUpWithCode(code: String) = pairing.also { codes += code }
 

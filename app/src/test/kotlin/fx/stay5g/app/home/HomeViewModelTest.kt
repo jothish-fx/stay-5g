@@ -13,6 +13,7 @@ import fx.stay5g.app.home.HomeAction.StayOn5g
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.network.Connection
 import fx.stay5g.network.NetworkTypes
+import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.selfhost.ServerState
 import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
@@ -64,6 +65,20 @@ class HomeViewModelTest {
         phone.server.value = ServerState.NeedsSetup
         assertEquals(Route.HiddenScreen, model.state.value.route)
         assertNull(model.state.value.held)
+    }
+
+    @Test fun `with a kept key, a dead server re-arms instead of asking for a new setup`() = test {
+        val model = open()
+        assertEquals(OneTap.Ready, model.state.value.oneTap)
+        phone.server.value = ServerState.NeedsSetup
+        assertEquals(OneTap.NeedsSetup, model.state.value.oneTap)
+        phone.hasKey.value = true
+        assertEquals(OneTap.ReArming, model.state.value.oneTap)
+        phone.lastReArm.value = Pairing.DebuggingOff
+        assertEquals(OneTap.DebuggingOff, model.state.value.oneTap)
+        // The phone no longer trusts the key, so only a new setup helps.
+        phone.lastReArm.value = Pairing.Failed
+        assertEquals(OneTap.NeedsSetup, model.state.value.oneTap)
     }
 
     @Test fun `5G blocked to save battery can be allowed again, for the picked SIM`() = test {

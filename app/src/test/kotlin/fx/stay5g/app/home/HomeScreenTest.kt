@@ -232,6 +232,19 @@ class HomeScreenTest {
         compose.onNodeWithText("After 3 minutes without service", substring = true).assertExists()
     }
 
+    @Test fun `while one-tap re-arms itself, it doesn't offer a new setup`() {
+        show(HomeState(oneTap = OneTap.ReArming))
+        compose.onNodeWithText("re-arming itself", substring = true).assertExists()
+        compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
+    }
+
+    @Test fun `with wireless debugging off, it asks to turn that back on`() {
+        show(HomeState(oneTap = OneTap.DebuggingOff))
+        compose.onNodeWithText("Wireless debugging got turned off", substring = true).assertExists()
+        compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
+        compose.onNodeWithText("Fix one-tap").assertExists()
+    }
+
     @Test fun `phones that can't pair can still set up one-tap`() {
         show(HomeState(canSetUpOneTap = false))
         tap("Set up one-tap")

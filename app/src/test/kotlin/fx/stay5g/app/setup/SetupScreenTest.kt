@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import fx.stay5g.app.home.OneTap
 import fx.stay5g.designsystem.StayTheme
 import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.selfhost.ServerState
@@ -108,6 +109,28 @@ class SetupScreenTest {
         val chooser = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
         val shared = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)?.getStringExtra(Intent.EXTRA_TEXT)
         assertEquals(adbServerCommand("fx.stay5g"), shared)
+    }
+
+    @Test fun `while it re-arms itself, it asks for no code`() {
+        show(SetupState(canPair = true, oneTap = OneTap.ReArming))
+        assertTrue(shows("re-arming itself"))
+        assertFalse(shows("Pair device with pairing code"))
+        assertFalse(shows("With a computer"))
+    }
+
+    @Test fun `with wireless debugging off, it opens that page without asking for a code`() {
+        show(SetupState(canPair = true, oneTap = OneTap.DebuggingOff))
+        assertTrue(shows("Wireless debugging got turned off"))
+        assertFalse(shows("Pair device with pairing code"))
+        tap("Open Wireless debugging")
+        assertEquals(listOf(SetupAction.OpenDebuggingSettings), done)
+    }
+
+    @Test fun `without a kept key, or with one that no longer works, it is the full setup`() {
+        show(SetupState(canPair = true, oneTap = OneTap.NeedsSetup))
+        assertTrue(shows("Pair device with pairing code"))
+        assertTrue(shows("With a computer"))
+        assertFalse(shows("re-arming"))
     }
 
     @Test fun `once it is ready, developer options can go off`() {

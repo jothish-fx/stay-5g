@@ -168,7 +168,7 @@ private fun Setup(app: StayApplication, focused: Boolean, askForPhone: () -> Uni
     }
     LaunchedEffect(focused, server) { if (focused && server == ServerState.Ready) context.stopAskingForPairingCode() }
     SetupScreen(
-        SetupState(home.needsPhonePermission, server, app.phone.canPair, canNotify, hasDeveloperOptions, pairing),
+        SetupState(home.needsPhonePermission, server, app.phone.canPair, canNotify, hasDeveloperOptions, pairing, home.oneTap),
         onAction = {
             when (it) {
                 SetupAction.AllowPhone -> askForPhone()
@@ -179,6 +179,7 @@ private fun Setup(app: StayApplication, focused: Boolean, askForPhone: () -> Uni
                     context.openWirelessDebugging()
                 }
                 SetupAction.TurnDebuggingOff -> app.phone.turnDebuggingOff()
+                SetupAction.OpenDebuggingSettings -> context.openWirelessDebugging()
             }
         },
         onBack,

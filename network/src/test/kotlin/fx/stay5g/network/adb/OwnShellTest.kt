@@ -10,6 +10,7 @@ import java.security.ProviderException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -227,6 +228,13 @@ class OwnShellTest {
     }
 
     /** Fails the test if it makes a key or pairs. */
+    @Test
+    fun hasKeyOnlyWhenOneLoads() = runBlocking {
+        assertTrue(rearm { testKey {} }.hasKey())
+        assertFalse(rearm { null }.hasKey())
+        assertFalse(rearm { throw ProviderException() }.hasKey())
+    }
+
     private fun rearm(loadKey: () -> AdbKey?) = OwnShell(
         makeKey = { error("must not make a key") },
         exportKey = { error("must not pair") },

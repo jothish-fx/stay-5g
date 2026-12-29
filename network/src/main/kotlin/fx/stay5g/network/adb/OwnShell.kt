@@ -85,18 +85,23 @@ class OwnShell internal constructor(
         }
     }
 
+    /** Whether a key from [borrow] is kept. */
+    suspend fun hasKey() = withContext(Dispatchers.IO) { keptKey() != null }
+
+    private fun keptKey() = try {
+        loadKey()
+    } catch (_: GeneralSecurityException) {
+        null
+    } catch (_: ProviderException) {
+        null
+    }
+
     /**
      * Lends the shell to [use] with the key kept from [borrow], so no code is needed. [Pairing.Failed] means there is
      * no key, or it didn't work out: pair again. The key is never made or forgotten here.
      */
     suspend fun reconnect(use: suspend (Shell) -> Boolean): Pairing = withContext(Dispatchers.IO) {
-        val key = try {
-            loadKey()
-        } catch (_: GeneralSecurityException) {
-            null
-        } catch (_: ProviderException) {
-            null
-        } ?: return@withContext Pairing.Failed
+        val key = keptKey() ?: return@withContext Pairing.Failed
         val adb = openPorts().filter(::isAdb)
         if (adb.isEmpty()) return@withContext Pairing.DebuggingOff
         // Nobody asked for this run, so a key that breaks while signing must not crash the app.

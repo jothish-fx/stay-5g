@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import fx.stay5g.app.Page
 import fx.stay5g.app.R
 import fx.stay5g.app.canOfferTile
+import fx.stay5g.app.home.OneTap
 import fx.stay5g.app.offerTile
 import fx.stay5g.designsystem.Space
 import fx.stay5g.designsystem.StayTheme
@@ -50,6 +51,7 @@ data class SetupState(
     val canNotify: Boolean = true,
     val hasDeveloperOptions: Boolean = true,
     val pairing: Pairing? = null,
+    val oneTap: OneTap = OneTap.NeedsSetup,
 )
 
 enum class SetupAction {
@@ -58,6 +60,8 @@ enum class SetupAction {
     OpenAboutPhone,
     OpenWirelessDebugging,
     TurnDebuggingOff,
+    /** Only shows the page. A kept key needs no code. */
+    OpenDebuggingSettings,
 }
 
 @Composable
@@ -67,18 +71,37 @@ fun SetupScreen(
     onBack: () -> Unit,
 ) = Page(stringResource(R.string.setup_title), onBack) {
     val ready = state.server == ServerState.Ready
-    if (!ready) Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge)
+    // A kept key brings one-tap back, so there is no setup to show.
+    val kept = !ready && (state.oneTap == OneTap.ReArming || state.oneTap == OneTap.DebuggingOff)
+    if (!ready && !kept) Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge)
     AnimatedVisibility(ready) { Ready(onBack) }
     if (!ready || state.needsPhone) {
         Step(1, state.needsPhone, !state.needsPhone, R.string.setup_phone, R.string.setup_phone_more) {
             Button({ onAction(SetupAction.AllowPhone) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.allow)) }
         }
     }
-    if (!ready) {
+    if (kept) {
+        KeptKey(state.oneTap, onAction)
+    } else if (!ready) {
         Step(2, now = !state.needsPhone, done = false, R.string.setup_permission, R.string.setup_permission_more)
         if (!state.needsPhone) Ways(state, onAction)
     } else {
         DebuggingOff { onAction(SetupAction.TurnDebuggingOff) }
+    }
+}
+
+@Composable
+private fun KeptKey(oneTap: OneTap, onAction: (SetupAction) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.medium)) {
+    val off = oneTap == OneTap.DebuggingOff
+    Text(
+        stringResource(if (off) R.string.one_tap_debugging_off else R.string.one_tap_rearming),
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    if (off) {
+        Buttons {
+            Button({ onAction(SetupAction.OpenDebuggingSettings) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_open)) }
+        }
     }
 }
 

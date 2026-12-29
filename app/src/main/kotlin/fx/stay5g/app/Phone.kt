@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -41,6 +42,12 @@ interface Phone {
 
     /** Whether this version of Android lets the app pair with its own phone. */
     val canPair: Boolean
+
+    /** Whether the key from a setup is kept, so the server can start again without a code. */
+    val hasKey: StateFlow<Boolean>
+
+    /** How the latest try to start it again ended. Null until one has. */
+    val lastReArm: StateFlow<Pairing?>
 
     /** Pairs with this phone over wireless debugging and leaves the privileged server running. */
     suspend fun setUpWithCode(code: String): Pairing
@@ -107,9 +114,29 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     override val server = shell.state
 
+    override val hasKey = MutableStateFlow(false)
+    override val lastReArm = MutableStateFlow<Pairing?>(null)
+
+    init {
+        scope.launch { readKey() }
+    }
+
+    /** Not read while pairing, because the key is made before the code has proven right. */
+    private suspend fun readKey() {
+        hasKey.value = ownShell?.hasKey() == true
+    }
+
     override val canPair = ownShell != null
-    override suspend fun setUpWithCode(code: String) = ownShell?.borrow(code, ::startServer) ?: Pairing.Failed
-    override suspend fun reArm() = reArmUnlessAlive(server) { ownShell?.reconnect(::startServer) ?: Pairing.Failed }
+    override suspend fun setUpWithCode(code: String): Pairing {
+        val result = ownShell?.borrow(code, ::startServer) ?: Pairing.Failed
+        if (result == Pairing.Done) lastReArm.value = result
+        readKey()
+        return result
+    }
+
+    override suspend fun reArm() = reArmUnlessAlive(server) {
+        (ownShell?.reconnect(::startServer) ?: Pairing.Failed).also { lastReArm.value = it }
+    }
 
     /** Launches the detached server through the just-paired shell, then waits for it to hand its binder back. */
     private suspend fun startServer(paired: Shell): Boolean {

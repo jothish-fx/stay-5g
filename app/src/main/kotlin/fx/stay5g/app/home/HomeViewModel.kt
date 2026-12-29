@@ -63,6 +63,15 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
         }
     }
 
+    init {
+        // On its own, so that a change of the key doesn't read the phone again.
+        viewModelScope.launch {
+            combine(phone.server, phone.hasKey, phone.lastReArm, ::oneTap).collect { oneTap ->
+                current.update { it.copy(oneTap = oneTap) }
+            }
+        }
+    }
+
     fun onAction(action: HomeAction) {
         when (action) {
             HomeAction.StayOn5g -> switch(on = true)

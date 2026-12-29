@@ -110,7 +110,14 @@ fun HomeScreen(
                 // No point offering setup on a phone whose hidden screen is missing too.
                 val canSetUp = state.canSetUpOneTap || state.notice != Notice.NoHiddenScreen
                 if (state.route == Route.HiddenScreen && canSetUp) {
-                    Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.set_up_one_tap)) }
+                    when (state.oneTap) {
+                        OneTap.ReArming -> Text(stringResource(R.string.one_tap_rearming))
+                        OneTap.DebuggingOff -> {
+                            Text(stringResource(R.string.one_tap_debugging_off))
+                            Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.one_tap_fix)) }
+                        }
+                        else -> Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.set_up_one_tap)) }
+                    }
                 }
                 Controls(state, onAction, onUseHiddenScreen = { sheet = it })
                 CallsOver5g(state, onAction)
