@@ -86,7 +86,12 @@ fun StayApp(app: StayApplication, asked: Int) {
     }
     // Focus also returns when the notification shade closes, where battery saver is often switched.
     val focused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(focused) { if (focused) home.shown() }
+    LaunchedEffect(focused) {
+        if (focused) {
+            home.shown()
+            app.phone.reArm()
+        }
+    }
     SafetyNet(home, focused)
 
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()

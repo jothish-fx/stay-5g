@@ -99,7 +99,14 @@ class OwnShell internal constructor(
         } ?: return@withContext Pairing.Failed
         val adb = openPorts().filter(::isAdb)
         if (adb.isEmpty()) return@withContext Pairing.DebuggingOff
-        if (use(shellOn(adb, key))) Pairing.Done else Pairing.Failed
+        // Nobody asked for this run, so a key that breaks while signing must not crash the app.
+        try {
+            if (use(shellOn(adb, key))) Pairing.Done else Pairing.Failed
+        } catch (_: GeneralSecurityException) {
+            Pairing.Failed
+        } catch (_: ProviderException) {
+            Pairing.Failed
+        }
     }
 
     private fun shellOn(adb: List<Int>, key: AdbKey) =

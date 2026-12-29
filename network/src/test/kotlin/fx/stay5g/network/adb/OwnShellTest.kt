@@ -2,6 +2,7 @@ package fx.stay5g.network.adb
 
 import fx.stay5g.network.Shell
 import fx.stay5g.network.ShellResult
+import java.security.KeyException
 import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -178,6 +179,15 @@ class OwnShellTest {
     @Test
     fun reconnectNoKey() {
         assertEquals(Pairing.Failed, runBlocking { rearm { null }.reconnect { error("must not run") } })
+    }
+
+    /** This runs on its own, on each app open, so nothing may get through to crash the app. */
+    @Test
+    fun reconnectSurvivesAKeyThatBreaksInUse() {
+        for (broken in listOf(ProviderException(), KeyException())) {
+            assertEquals(Pairing.Failed, runBlocking { rearm { testKey { forgotten++ } }.reconnect { throw broken } })
+        }
+        assertEquals(0, forgotten)
     }
 
     @Test

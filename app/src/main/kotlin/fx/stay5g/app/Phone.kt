@@ -27,7 +27,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Longer than the restore timer. The phone can refuse to switch back for a while, such as during a call. */
 val USUALLY_UNDONE_AFTER = 35.seconds
@@ -42,6 +44,9 @@ interface Phone {
 
     /** Pairs with this phone over wireless debugging and leaves the privileged server running. */
     suspend fun setUpWithCode(code: String): Pairing
+
+    /** Starts the server again with the key kept from setup, unless it is alive. Never pairs. True when it runs. */
+    suspend fun reArm(): Boolean
 
     /** Turns wireless debugging back off. Bank apps can refuse to open while it is on. */
     fun turnDebuggingOff()
@@ -86,6 +91,13 @@ interface Phone {
     fun openHiddenScreen(): Boolean
 }
 
+/**
+ * Calls [reconnect] only when no server reports in. A live one pushes its binder to a fresh app process just every
+ * 5 seconds, so a new app waits for that before starting a second one.
+ */
+internal suspend fun reArmUnlessAlive(server: StateFlow<ServerState>, reconnect: suspend () -> Pairing): Boolean =
+    withTimeoutOrNull(6.seconds) { server.first { it == ServerState.Ready } } != null || reconnect() == Pairing.Done
+
 class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val shell = SelfHostedShell(context, scope)
@@ -97,6 +109,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     override val canPair = ownShell != null
     override suspend fun setUpWithCode(code: String) = ownShell?.borrow(code, ::startServer) ?: Pairing.Failed
+    override suspend fun reArm() = reArmUnlessAlive(server) { ownShell?.reconnect(::startServer) ?: Pairing.Failed }
 
     /** Launches the detached server through the just-paired shell, then waits for it to hand its binder back. */
     private suspend fun startServer(paired: Shell): Boolean {

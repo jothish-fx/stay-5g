@@ -106,7 +106,10 @@ class RestartReceiver : BroadcastReceiver() {
         val done = goAsync()
         MainScope().launch {
             try {
-                if ((context.applicationContext as StayApplication).store.mayBeOnSlots.first().isNotEmpty()) context.startSafetyNet()
+                val app = context.applicationContext as StayApplication
+                if (app.store.mayBeOnSlots.first().isNotEmpty()) context.startSafetyNet()
+                // The server went with the restart. An update of the app leaves it running.
+                if (intent.action == Intent.ACTION_BOOT_COMPLETED) app.phone.reArm()
             } finally {
                 done.finish()
             }
