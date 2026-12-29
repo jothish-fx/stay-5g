@@ -35,7 +35,7 @@
     <string name="calls_over_5g_off">Off. On 5G only, your calls may fail.</string>
     <string name="sim_number">SIM %1$d</string>
     <string name="set_up_one_tap">Set up one-tap</string>
-    <string name="one_tap_rearming">One-tap is re-arming itself. No code needed.</string>
+    <string name="one_tap_rearming">One-tap is re-arming itself.</string>
     <string name="one_tap_debugging_off">Wireless debugging got turned off — turn it back on. That needs Wi-Fi, but usually no new code.</string>
     <string name="one_tap_fix">Fix one-tap</string>
 

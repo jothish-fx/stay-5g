@@ -9,6 +9,7 @@ import fx.stay5g.network.Connection
 import fx.stay5g.network.NetworkTypes
 import fx.stay5g.network.Sim
 import fx.stay5g.network.SwitchResult
+import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.selfhost.ServerState
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -180,6 +181,19 @@ class SafetyNetTest {
         phone.finishCheck(SwitchResult.Confirmed)
         assertEquals(SafetyNet.On, model.safetyNet.first())
         model.onAction(Automatic)
+        assertNull(model.safetyNet.first())
+    }
+
+    @Test fun `stays while a dead server is re-armed, and ends if that can't work`() = test {
+        phone.hasKey.value = true
+        phone.lastReArm.value = Pairing.Done
+        val model = on5gOnly()
+        val seen = mutableListOf<SafetyNet?>()
+        backgroundScope.launch { model.safetyNet.collect { seen += it } }
+        phone.server.value = ServerState.NeedsSetup
+        // Even a moment of nothing would stop the service.
+        assertEquals(listOf<SafetyNet?>(SafetyNet.On), seen)
+        phone.lastReArm.value = Pairing.Failed
         assertNull(model.safetyNet.first())
     }
 
