@@ -2,6 +2,9 @@ package fx.stay5g.network
 
 import android.Manifest.permission.READ_PHONE_STATE
 import android.app.Application
+import android.os.Looper
+import android.telephony.AccessNetworkConstants.TRANSPORT_TYPE_WWAN
+import android.telephony.NetworkRegistrationInfo
 import android.telephony.CellInfo
 import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NONE
 import android.telephony.TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_ADVANCED
@@ -21,7 +24,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.NetworkRegistrationInfoTestBuilder
+import org.robolectric.shadows.ServiceStateBuilder
 import org.robolectric.shadows.ShadowSubscriptionManager
+import org.robolectric.shadows.ShadowTelephonyManager
 
 @RunWith(RobolectricTestRunner::class)
 class ConnectionTest {
@@ -72,6 +79,36 @@ class ConnectionTest {
         shadowOf(phone).setTelephonyManagerForSubscriptionId(1, phone)
         PhoneConnection(context).weak5g(0).test {
             assertEquals(false, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The service stays on LTE, so only the display info can move the badge. */
+    @Test @Config(sdk = [34]) fun `a display info change moves the badge to 5G and back`() = runTest {
+        shadowOf(context).grantPermissions(READ_PHONE_STATE)
+        val sim = ShadowSubscriptionManager.SubscriptionInfoBuilder.newBuilder().setId(1).setSimSlotIndex(0).buildSubscriptionInfo()
+        shadowOf(context.getSystemService(SubscriptionManager::class.java)).setActiveSubscriptionInfos(sim)
+        val phone = context.getSystemService(TelephonyManager::class.java)
+        shadowOf(phone).setTelephonyManagerForSubscriptionId(1, phone)
+        val lte = NetworkRegistrationInfoTestBuilder.newBuilder()
+            .setTransportType(TRANSPORT_TYPE_WWAN)
+            .setDomain(NetworkRegistrationInfo.DOMAIN_PS)
+            .setAccessNetworkTechnology(NETWORK_TYPE_LTE)
+            .setRegistrationState(1) // REGISTRATION_STATE_HOME, which is hidden
+            .build()
+        shadowOf(phone).setServiceState(ServiceStateBuilder.newBuilder().setNetworkRegistrationInfoList(listOf(lte)).build())
+
+        fun display(override: Int) {
+            shadowOf(phone).setTelephonyDisplayInfo(ShadowTelephonyManager.createTelephonyDisplayInfo(NETWORK_TYPE_LTE, override))
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+
+        PhoneConnection(context).observe(0).test {
+            assertEquals(Connection.FourG, awaitItem())
+            display(OVERRIDE_NETWORK_TYPE_NR_NSA)
+            assertEquals(Connection.FiveGWith4g, awaitItem())
+            display(OVERRIDE_NETWORK_TYPE_NONE)
+            assertEquals(Connection.FourG, awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
     }
