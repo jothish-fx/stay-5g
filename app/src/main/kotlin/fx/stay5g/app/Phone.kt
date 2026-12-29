@@ -105,6 +105,16 @@ interface Phone {
 internal suspend fun reArmUnlessAlive(server: StateFlow<ServerState>, reconnect: suspend () -> Pairing): Boolean =
     withTimeoutOrNull(6.seconds) { server.first { it == ServerState.Ready } } != null || reconnect() == Pairing.Done
 
+/** Launches the detached server through the just-paired shell, then waits for it to hand its binder back. */
+internal suspend fun startServer(paired: Shell, command: String, server: StateFlow<ServerState>): Boolean {
+    paired.run(command) ?: return false
+    repeat(16) {
+        if (server.value == ServerState.Ready) return true
+        delay(500)
+    }
+    return server.value == ServerState.Ready
+}
+
 class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val shell = SelfHostedShell(context, scope)
@@ -128,25 +138,17 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     override val canPair = ownShell != null
     override suspend fun setUpWithCode(code: String): Pairing {
-        val result = ownShell?.borrow(code, ::startServer) ?: Pairing.Failed
+        val result = ownShell?.borrow(code, ::start) ?: Pairing.Failed
         if (result == Pairing.Done) lastReArm.value = result
         readKey()
         return result
     }
 
     override suspend fun reArm() = reArmUnlessAlive(server) {
-        (ownShell?.reconnect(::startServer) ?: Pairing.Failed).also { lastReArm.value = it }
+        (ownShell?.reconnect(::start) ?: Pairing.Failed).also { lastReArm.value = it }
     }
 
-    /** Launches the detached server through the just-paired shell, then waits for it to hand its binder back. */
-    private suspend fun startServer(paired: Shell): Boolean {
-        paired.run(shell.launchCommand())
-        repeat(16) {
-            if (shell.state.value == ServerState.Ready) return true
-            delay(500)
-        }
-        return shell.state.value == ServerState.Ready
-    }
+    private suspend fun start(paired: Shell) = startServer(paired, shell.launchCommand(), server)
 
     override fun turnDebuggingOff() {
         // The server is the only thing here with the privilege to do it, so it runs the change.

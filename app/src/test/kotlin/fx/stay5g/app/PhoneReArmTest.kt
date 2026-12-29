@@ -36,6 +36,12 @@ class PhoneReArmTest {
         assertFalse(reArm(Pairing.Failed))
     }
 
+    @Test
+    fun startServerGivesUpAtOnceWhenTheShellRefuses() = runTest {
+        assertFalse(startServer({ null }, "launch", server))
+        assertEquals(0, testScheduler.currentTime)
+    }
+
     /** A live server pushes its binder to a fresh app process only every 5 seconds. */
     @Test
     fun reArmWaitsForALiveServerToReport() = runTest {
