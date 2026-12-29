@@ -31,7 +31,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -109,7 +112,11 @@ fun StayApp(app: StayApplication, asked: Int) {
         entryProvider = entryProvider {
             entry<Home> {
                 val state by home.state.collectAsStateWithLifecycle()
-                LaunchedEffect(focused) { if (focused) home.watch() }
+                // Focus alone isn't enough: its loss can land after stop, when nothing recomposes to end the loop.
+                val owner = LocalLifecycleOwner.current
+                LaunchedEffect(focused, owner) {
+                    if (focused) owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { home.watch() }
+                }
                 HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onSpeed = { open(Speed) }, onAbout = { open(About) })
             }
             entry<Setup> {
