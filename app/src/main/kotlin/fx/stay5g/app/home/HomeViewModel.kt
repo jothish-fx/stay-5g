@@ -115,6 +115,16 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     /** The app itself came to the front. */
     fun shown() = onAction(HomeAction.Returned)
 
+    /** Reads the phone again now and then, for changes made outside the app. Runs while the screen shows. */
+    suspend fun watch() {
+        while (true) {
+            delay(10.seconds)
+            look()
+            // The next look would cancel a slow one.
+            looking?.join()
+        }
+    }
+
     private val gaveUp = MutableStateFlow(false)
 
     /** Null when no SIM is on 5G only, or when nothing here could switch it back. */

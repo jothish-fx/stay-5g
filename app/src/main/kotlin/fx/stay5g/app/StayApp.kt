@@ -109,6 +109,7 @@ fun StayApp(app: StayApplication, asked: Int) {
         entryProvider = entryProvider {
             entry<Home> {
                 val state by home.state.collectAsStateWithLifecycle()
+                LaunchedEffect(focused) { if (focused) home.watch() }
                 HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onSpeed = { open(Speed) }, onAbout = { open(About) })
             }
             entry<Setup> {

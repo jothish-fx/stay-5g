@@ -759,4 +759,29 @@ class HomeViewModelTest {
         assertTrue(model.state.value.blocked5g)
     }
 
+    @Test fun `coming back shows the mode chosen outside the app`() = test {
+        val model = open()
+        phone.mode = NetworkTypes.FiveGOnly
+        model.onAction(Returned)
+        assertEquals(true, model.state.value.isOn)
+        phone.mode = NetworkTypes.Everything
+        model.onAction(Returned)
+        assertEquals(false, model.state.value.isOn)
+    }
+
+    @Test fun `while watched, the shown mode follows the phone without switching it`() = test {
+        val model = open()
+        backgroundScope.launch { model.watch() }
+        phone.mode = NetworkTypes.FiveGOnly
+        advanceTimeBy(11.seconds)
+        assertEquals(true, model.state.value.isOn)
+        assertEquals(NetworkTypes.FiveGOnly, phone.mode)
+        phone.mode = NetworkTypes.Everything
+        advanceTimeBy(10.seconds)
+        assertEquals(false, model.state.value.isOn)
+        phone.server.value = ServerState.NeedsSetup
+        advanceTimeBy(10.seconds)
+        assertNull(model.state.value.isOn)
+        assertTrue(phone.automatics.isEmpty())
+    }
 }
