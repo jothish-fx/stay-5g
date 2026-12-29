@@ -126,6 +126,21 @@ class SetupScreenTest {
         assertEquals(listOf(SetupAction.OpenDebuggingSettings), done)
     }
 
+    @Test fun `with developer options off too, it has them turned on first`() {
+        show(SetupState(canPair = true, hasDeveloperOptions = false, oneTap = OneTap.DebuggingOff))
+        assertTrue(shows("seven times"))
+        assertFalse(shows("Open Wireless debugging"))
+        tap("About phone")
+        assertEquals(listOf(SetupAction.OpenAboutPhone), done)
+        state = state.copy(hasDeveloperOptions = true)
+        tap("Open Wireless debugging")
+        assertEquals(SetupAction.OpenDebuggingSettings, done.last())
+        assertFalse(shows("Pair device with pairing code"))
+        state = state.copy(hasDeveloperOptions = false)
+        tap("They’re on")
+        assertTrue(shows("Open Wireless debugging"))
+    }
+
     @Test fun `without a kept key, or with one that no longer works, it is the full setup`() {
         show(SetupState(canPair = true, oneTap = OneTap.NeedsSetup))
         assertTrue(shows("Pair device with pairing code"))

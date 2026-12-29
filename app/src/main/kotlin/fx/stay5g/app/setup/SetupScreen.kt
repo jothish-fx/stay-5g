@@ -81,7 +81,7 @@ fun SetupScreen(
         }
     }
     if (kept) {
-        KeptKey(state.oneTap, onAction)
+        KeptKey(state, onAction)
     } else if (!ready) {
         Step(2, now = !state.needsPhone, done = false, R.string.setup_permission, R.string.setup_permission_more)
         if (!state.needsPhone) Ways(state, onAction)
@@ -91,16 +91,18 @@ fun SetupScreen(
 }
 
 @Composable
-private fun KeptKey(oneTap: OneTap, onAction: (SetupAction) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.medium)) {
-    val off = oneTap == OneTap.DebuggingOff
+private fun KeptKey(state: SetupState, onAction: (SetupAction) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.medium)) {
+    val off = state.oneTap == OneTap.DebuggingOff
     Text(
         stringResource(if (off) R.string.one_tap_debugging_off else R.string.one_tap_rearming),
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.bodyLarge,
     )
     if (off) {
-        Buttons {
+        WithDeveloperOptions(state, onAction) {
+            Buttons {
             Button({ onAction(SetupAction.OpenDebuggingSettings) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_open)) }
+            }
         }
     }
 }

@@ -63,16 +63,11 @@ internal fun Ways(state: SetupState, onAction: (SetupAction) -> Unit) {
 /** Pairs the app with its own phone. Each thing it needs is asked for on its own, with the reason. */
 @Composable
 private fun OnThisPhone(state: SetupState, onAction: (SetupAction) -> Unit) {
-    var saysTheyAreOn by rememberSaveable { mutableStateOf(false) }
     when {
         !state.canNotify -> NextStep(R.string.phone_notify_title, R.string.phone_notify_more) {
             Button({ onAction(SetupAction.AllowNotifications) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_notify)) }
         }
-        !state.hasDeveloperOptions && !saysTheyAreOn -> NextStep(R.string.phone_developer, R.string.phone_developer_more) {
-            Button({ onAction(SetupAction.OpenAboutPhone) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_phone)) }
-            FilledTonalButton({ saysTheyAreOn = true }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_developer_on)) }
-        }
-        else -> {
+        else -> WithDeveloperOptions(state, onAction) {
             state.pairing?.let { Problem(it.words) }
             Instructions(R.string.phone_wifi, R.string.phone_debugging, R.string.phone_code, R.string.phone_reply)
             Buttons {
@@ -83,6 +78,20 @@ private fun OnThisPhone(state: SetupState, onAction: (SetupAction) -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+    }
+}
+
+/** Wireless debugging is inside the developer options, so those come first. */
+@Composable
+internal fun WithDeveloperOptions(state: SetupState, onAction: (SetupAction) -> Unit, then: @Composable () -> Unit) {
+    var saysTheyAreOn by rememberSaveable { mutableStateOf(false) }
+    if (state.hasDeveloperOptions || saysTheyAreOn) {
+        then()
+    } else {
+        NextStep(R.string.phone_developer, R.string.phone_developer_more) {
+            Button({ onAction(SetupAction.OpenAboutPhone) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.about_phone)) }
+            FilledTonalButton({ saysTheyAreOn = true }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_developer_on)) }
         }
     }
 }
