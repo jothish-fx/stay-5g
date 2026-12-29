@@ -51,7 +51,12 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
 
     init {
         viewModelScope.launch {
+            var before: ServerState? = null
             phone.server.collect { server ->
+                // Only when it dies, never while it stays down, or a refused key would be tried over and over.
+                // Launched, because re-arming takes seconds.
+                if (before == ServerState.Ready && server == ServerState.NeedsSetup && phone.hasKey.value) launch { phone.reArm() }
+                before = server
                 current.update {
                     it.copy(
                         route = if (server == ServerState.Ready) Route.OneTap else Route.HiddenScreen,

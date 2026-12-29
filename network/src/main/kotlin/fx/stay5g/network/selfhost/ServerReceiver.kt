@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Process
+import android.os.RemoteException
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -28,9 +29,21 @@ class ServerReceiver : ContentProvider() {
             else extras.getParcelable<BinderCarrier>(BinderCarrier.KEY))?.binder
             if (binder != null && binder.isBinderAlive) {
                 received.value = binder
+                letGoOnDeath(binder)
             }
         }
         return null
+    }
+
+    /** Nothing else announces that the server is gone, and until then it would still count as ready. */
+    private fun letGoOnDeath(binder: IBinder) {
+        // compareAndSet, so that a late notice can't drop a newer server.
+        val letGo = { received.compareAndSet(binder, null) }
+        try {
+            binder.linkToDeath({ letGo() }, 0)
+        } catch (_: RemoteException) {
+            letGo()
+        }
     }
 
     override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? = null

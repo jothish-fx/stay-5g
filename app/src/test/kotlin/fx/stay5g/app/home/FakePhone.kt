@@ -63,7 +63,8 @@ class FakePhone : Phone {
     override suspend fun waitAwake(time: Duration) = delay(time)
     override fun dataSlot() = usesDataOf
     override fun turnDebuggingOff() = Unit
-    override suspend fun reArm() = ready
+    var reArms = 0
+    override suspend fun reArm() = ready.also { reArms++ }
     override val hasKey = MutableStateFlow(false)
     override val lastReArm = MutableStateFlow<Pairing?>(null)
     override val canPair = true

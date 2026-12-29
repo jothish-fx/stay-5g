@@ -81,6 +81,27 @@ class HomeViewModelTest {
         assertEquals(OneTap.NeedsSetup, model.state.value.oneTap)
     }
 
+    @Test fun `a server that dies is re-armed once, and a refused key isn't retried`() = test {
+        phone.hasKey.value = true
+        val model = open()
+        assertEquals(0, phone.reArms)
+        phone.server.value = ServerState.NeedsSetup
+        assertEquals(1, phone.reArms)
+        phone.lastReArm.value = Pairing.Failed
+        model.onAction(Returned)
+        advanceTimeBy(60.seconds)
+        assertEquals(1, phone.reArms)
+        // A server that was only slow still counts when it reports in.
+        phone.server.value = ServerState.Ready
+        assertEquals(OneTap.Ready, model.state.value.oneTap)
+    }
+
+    @Test fun `without a key, a server that dies is left alone`() = test {
+        open()
+        phone.server.value = ServerState.NeedsSetup
+        assertEquals(0, phone.reArms)
+    }
+
     @Test fun `5G blocked to save battery can be allowed again, for the picked SIM`() = test {
         phone.simList = listOf(Sim(0, "Jio"), Sim(1, "Airtel"))
         val model = open()
