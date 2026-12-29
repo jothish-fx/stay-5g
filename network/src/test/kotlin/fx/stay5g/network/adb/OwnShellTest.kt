@@ -149,6 +149,47 @@ class OwnShellTest {
     }
 
     @Test
+    fun reconnectRunsWithoutPairing() {
+        adbd.answer = { "|0" }
+        borrow("123456")
+        var result: ShellResult? = null
+
+        val done = runBlocking {
+            rearm { testKey { forgotten++ } }.reconnect {
+                result = it.run("x")
+                result != null
+            }
+        }
+
+        assertEquals(Pairing.Done, done)
+        assertEquals(0, result?.exitCode)
+        assertEquals(listOf("(x); echo \"|\$?\""), adbd.commands)
+        assertEquals("only the first setup paired", 1, adbd.pairedNames.size)
+        assertEquals(0, forgotten)
+    }
+
+    @Test
+    fun reconnectDebuggingOff() {
+        ports = emptyList()
+
+        assertEquals(Pairing.DebuggingOff, runBlocking { rearm { testKey { forgotten++ } }.reconnect { error("must not run") } })
+    }
+
+    @Test
+    fun reconnectNoKey() {
+        assertEquals(Pairing.Failed, runBlocking { rearm { null }.reconnect { error("must not run") } })
+    }
+
+    @Test
+    fun reconnectKeepsAKeyThatIsRefused() {
+        val refused = runBlocking { rearm { testKey { forgotten++ } }.reconnect { it.run("x") != null } }
+
+        assertEquals(Pairing.Failed, refused)
+        assertTrue(adbd.commands.isEmpty())
+        assertEquals(0, forgotten)
+    }
+
+    @Test
     fun saysWhenThePhoneCannotMakeAKey() {
         val broken = OwnShell(makeKey = { throw ProviderException() }, exportKey = ::exportTestKey, openPorts = { ports })
 
@@ -174,6 +215,14 @@ class OwnShellTest {
         adbd.close()
         assertEquals(emptyList<Int>(), openPorts(port..port))
     }
+
+    /** Fails the test if it makes a key or pairs. */
+    private fun rearm(loadKey: () -> AdbKey?) = OwnShell(
+        makeKey = { error("must not make a key") },
+        exportKey = { error("must not pair") },
+        openPorts = { ports },
+        loadKey = loadKey,
+    )
 
     private fun borrow(code: String, use: suspend (Shell) -> Unit = {}) = runBlocking {
         shell.borrow(code) {
