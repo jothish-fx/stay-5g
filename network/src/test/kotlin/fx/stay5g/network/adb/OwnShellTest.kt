@@ -121,13 +121,25 @@ class OwnShellTest {
     }
 
     @Test
-    fun alwaysForgetsTheKey() {
+    fun successfulBorrowKeepsKey() {
         borrow("123456")
+
+        assertEquals(0, forgotten)
+    }
+
+    @Test
+    fun failedBorrowForgetsKey() {
+        runBlocking { shell.borrow("123456") { false } }
+
         assertEquals(1, forgotten)
+    }
+
+    @Test
+    fun forgetsTheKeyWhenPairingOrItsUseFails() {
         borrow("654321")
-        assertEquals(2, forgotten)
+        assertEquals(1, forgotten)
         assertThrows(IllegalStateException::class.java) { borrow("123456") { error("something went wrong") } }
-        assertEquals(3, forgotten)
+        assertEquals(2, forgotten)
     }
 
     /** Some makers keep Android's shell from giving permissions. */

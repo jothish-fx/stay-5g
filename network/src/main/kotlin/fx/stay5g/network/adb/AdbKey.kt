@@ -92,7 +92,13 @@ internal class AdbKey(private val certificate: X509Certificate, private val priv
                 initialize(spec)
                 generateKeyPair()
             }
+            return checkNotNull(load())
+        }
+
+        /** The one made before, or null if there is none. */
+        fun load(): AdbKey? {
             val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+            if (!store.containsAlias(ALIAS)) return null
             return AdbKey(store.getCertificate(ALIAS) as X509Certificate, store.getKey(ALIAS, null) as PrivateKey) {
                 store.deleteEntry(ALIAS)
             }

@@ -48,8 +48,8 @@ class OwnShell internal constructor(
     private val openPorts: () -> List<Int>,
 ) {
     /**
-     * Pairs with [code] and lends the shell to [use], which says whether it worked out. The key is gone afterwards,
-     * whatever happens.
+     * Pairs with [code] and lends the shell to [use], which says whether it worked out. The key is kept only if it
+     * did, and is gone otherwise.
      *
      * Call it from a foreground service: Android can cut the connections of an app in the background, even these.
      */
@@ -67,19 +67,21 @@ class OwnShell internal constructor(
         } catch (_: ProviderException) {
             return@withContext Pairing.Failed
         }
+        var keep = false
         try {
             // All at once, because one that never answers would hold up the rest.
             val answers = others.map { port -> async { tryPairing(port, digits, key) } }.awaitAll()
             when {
                 true in answers -> {
                     val shell = Shell { command -> adb.firstNotNullOfOrNull { port -> run(port, command, key) } }
-                    if (use(shell)) Pairing.Done else Pairing.Refused
+                    keep = use(shell)
+                    if (keep) Pairing.Done else Pairing.Refused
                 }
                 false in answers -> Pairing.WrongCode
                 else -> Pairing.CodeGone
             }
         } finally {
-            withContext(NonCancellable) { key.forget() }
+            if (!keep) withContext(NonCancellable) { key.forget() }
         }
     }
 
