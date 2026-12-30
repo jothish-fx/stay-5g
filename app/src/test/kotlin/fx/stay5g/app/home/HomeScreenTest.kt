@@ -252,6 +252,14 @@ class HomeScreenTest {
         compose.onNodeWithText("Fix one-tap").assertDoesNotExist()
     }
 
+    /** Those versions switch wireless debugging off without Wi-Fi, so nothing starts by itself. */
+    @Config(sdk = [36])
+    @Test fun `before Android 17, without Wi-Fi, it says to switch wireless debugging on`() {
+        show(HomeState(oneTap = OneTap.NoWifi))
+        compose.onNodeWithText("then switch Wireless debugging on", substring = true).assertExists()
+        compose.onNodeWithText("by itself", substring = true).assertDoesNotExist()
+    }
+
     @Test fun `phones that can't pair can still set up one-tap`() {
         show(HomeState(canSetUpOneTap = false))
         tap("Set up one-tap")

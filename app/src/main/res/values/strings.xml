@@ -38,6 +38,7 @@
     <string name="one_tap_rearming">One-tap is re-arming itself.</string>
     <string name="one_tap_debugging_off">Stay 5G can’t reach Wireless debugging. Switch it on, or off and on again, and tap “Allow” if Android asks. If it’s missing, turn on Developer options first. Usually no new code.</string>
     <string name="one_tap_no_wifi">One-tap is waiting for Wi-Fi. Connect once and it starts by itself.</string>
+    <string name="one_tap_no_wifi_off">One-tap needs Wi-Fi to start. Connect, then switch Wireless debugging on. Usually no new code.</string>
     <string name="one_tap_fix">Fix one-tap</string>
 
     <!-- Results -->
@@ -100,7 +101,7 @@
     <string name="setup_phone">Allow phone access</string>
     <string name="setup_phone_more">So Stay 5G can see your SIM and whether you’re on 5G. Android may mention phone calls. Stay 5G never makes any.</string>
     <string name="setup_permission">Set up one-tap</string>
-    <string name="setup_permission_more">Stay 5G pairs with your own phone this once, and leaves a tiny helper running that does the switching. A restart stops the helper. If you set up on this phone, Stay 5G starts it again by itself once Wi-Fi is connected, while Wireless debugging stays on. If more than about a week has passed since it last started, you may need to set it up again. With a computer, run the command again. Pick a way.</string>
+    <string name="setup_permission_more">Stay 5G pairs with your own phone this once, and leaves a tiny helper running that does the switching. A restart stops the helper. If you set up on this phone, Stay 5G starts it again by itself once Wi-Fi is connected, if Wireless debugging is on. Before Android 17, a restart can switch it off. With a computer, run the command again. Pick a way.</string>
     <string name="way_this_phone">On this phone</string>
     <string name="way_this_phone_more">About two minutes. Needs Wi-Fi now, and again after a restart.</string>
     <string name="phone_notify_title">You’ll type a code in a notification</string>
@@ -111,11 +112,13 @@
     <string name="about_phone">About phone</string>
     <string name="phone_developer_on">They’re on</string>
     <string name="phone_wifi">Connect to Wi-Fi. Mobile data isn’t enough.</string>
+    <string name="phone_usb">Turn on “USB debugging” in Developer options too. Without it, this Android version stops one-tap when you leave Wi-Fi. Some bank apps don’t open while it’s on.</string>
     <string name="phone_debugging">Tap the button below and turn on “Wireless debugging”. If Android asks about this network, tap “Allow”.</string>
     <string name="phone_code">Tap “Pair device with pairing code” and leave the code open.</string>
     <string name="phone_reply">Swipe down from the top. On Stay 5G’s notification, tap “Enter code” and type the six digits.</string>
     <string name="phone_open">Open Wireless debugging</string>
-    <string name="phone_note">This is made for computers that work on a phone. Stay 5G takes the computer’s place and keeps a key, so it can start one-tap again after a restart, once Wi-Fi is connected. Android can drop that key after about a week, and then it takes a quick setup again. You can take away the key’s access anytime under Wireless debugging &gt; Paired devices.</string>
+    <string name="phone_open_developer">Open Developer options</string>
+    <string name="phone_note">This is made for computers that work on a phone. Stay 5G takes the computer’s place and keeps a key, so it can start one-tap again after a restart without a new code, when you’re on Wi-Fi with Wireless debugging on. Android would drop that key a week after pairing, so Stay 5G switches on “Disable adb authorization timeout”. Computers you already allowed to debug this phone then stay allowed too. You can switch that off in Developer options, or remove the key under Wireless debugging &gt; Paired devices.</string>
     <string name="pairing_channel">One-tap setup</string>
     <string name="pairing_ask">Tap “Pair device with pairing code” and leave the code open. Then type it here.</string>
     <string name="pairing_reply">Enter code</string>

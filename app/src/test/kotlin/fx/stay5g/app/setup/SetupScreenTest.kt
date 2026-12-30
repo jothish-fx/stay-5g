@@ -143,6 +143,32 @@ class SetupScreenTest {
         assertFalse(shows("With a computer"))
     }
 
+    @Config(sdk = [36])
+    @Test fun `before Android 17, it asks for USB debugging first`() {
+        show(SetupState(canPair = true))
+        assertTrue(shows("2. Turn on “USB debugging” in Developer options too"))
+        assertTrue(shows("3. Tap the button below"))
+        tap("Open Developer options")
+        assertEquals(listOf(SetupAction.OpenDeveloperOptions), done)
+        tap("Open Wireless debugging")
+        assertEquals(SetupAction.OpenWirelessDebugging, done.last())
+    }
+
+    @Config(sdk = [37])
+    @Test fun `from Android 17, it doesn't`() {
+        show(SetupState(canPair = true))
+        assertTrue(shows("2. Tap the button below"))
+        assertFalse(shows("too. Without it"))
+        assertFalse(shows("Open Developer options"))
+    }
+
+    @Config(sdk = [36])
+    @Test fun `before Android 17, without Wi-Fi, it doesn't promise to start by itself`() {
+        show(SetupState(canPair = true, oneTap = OneTap.NoWifi))
+        assertTrue(shows("then switch Wireless debugging on"))
+        assertFalse(shows("by itself"))
+    }
+
     @Test fun `without a kept key, or with one that no longer works, it is the full setup`() {
         show(SetupState(canPair = true, oneTap = OneTap.NeedsSetup))
         assertTrue(shows("Pair device with pairing code"))

@@ -1,6 +1,9 @@
 package fx.stay5g.app.home
 
+import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import fx.stay5g.app.R
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.network.Connection
 import fx.stay5g.network.Sim
@@ -18,6 +21,13 @@ fun oneTap(server: ServerState, hasKey: Boolean, lastReArm: Pairing?): OneTap = 
     lastReArm == Pairing.NoWifi -> OneTap.NoWifi
     else -> OneTap.ReArming
 }
+
+/** Before Android 17, losing Wi-Fi switches wireless debugging off, and takes the server with it unless USB debugging is on. */
+val beforeAndroid17 get() = Build.VERSION.SDK_INT < 37
+
+/** What to say when Wi-Fi is what's missing. */
+@get:StringRes
+val noWifiText get() = if (beforeAndroid17) R.string.one_tap_no_wifi_off else R.string.one_tap_no_wifi
 
 @Immutable
 data class HomeState(

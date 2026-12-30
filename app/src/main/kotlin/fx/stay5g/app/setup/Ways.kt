@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import fx.stay5g.app.R
+import fx.stay5g.app.home.beforeAndroid17
 import fx.stay5g.designsystem.Choice
 import fx.stay5g.designsystem.ChoiceList
 import fx.stay5g.designsystem.Space
@@ -69,9 +70,16 @@ private fun OnThisPhone(state: SetupState, onAction: (SetupAction) -> Unit) {
         }
         else -> WithDeveloperOptions(state, onAction) {
             state.pairing?.let { Problem(it.words) }
-            Instructions(R.string.phone_wifi, R.string.phone_debugging, R.string.phone_code, R.string.phone_reply)
+            val usb = R.string.phone_usb.takeIf { beforeAndroid17 }
+            Instructions(*listOfNotNull(R.string.phone_wifi, usb, R.string.phone_debugging, R.string.phone_code, R.string.phone_reply).toIntArray())
             Buttons {
                 Button({ onAction(SetupAction.OpenWirelessDebugging) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_open)) }
+                // USB debugging is one page further out than the button above leads.
+                if (usb != null) {
+                    FilledTonalButton({ onAction(SetupAction.OpenDeveloperOptions) }, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(R.string.phone_open_developer))
+                    }
+                }
             }
             Text(
                 stringResource(R.string.phone_note),

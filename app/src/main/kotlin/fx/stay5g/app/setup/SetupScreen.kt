@@ -36,6 +36,7 @@ import fx.stay5g.app.Page
 import fx.stay5g.app.R
 import fx.stay5g.app.canOfferTile
 import fx.stay5g.app.home.OneTap
+import fx.stay5g.app.home.noWifiText
 import fx.stay5g.app.offerTile
 import fx.stay5g.designsystem.Space
 import fx.stay5g.designsystem.StayTheme
@@ -59,6 +60,7 @@ enum class SetupAction {
     AllowNotifications,
     OpenAboutPhone,
     OpenWirelessDebugging,
+    OpenDeveloperOptions,
     TurnDebuggingOff,
     /** Only shows the page. A kept key needs no code. */
     OpenDebuggingSettings,
@@ -96,7 +98,7 @@ private fun KeptKey(state: SetupState, onAction: (SetupAction) -> Unit) = Column
         stringResource(
             when (state.oneTap) {
                 OneTap.DebuggingOff -> R.string.one_tap_debugging_off
-                OneTap.NoWifi -> R.string.one_tap_no_wifi
+                OneTap.NoWifi -> noWifiText
                 else -> R.string.one_tap_rearming
             },
         ),

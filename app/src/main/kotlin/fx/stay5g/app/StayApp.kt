@@ -53,6 +53,7 @@ import fx.stay5g.app.setup.SetupScreen
 import fx.stay5g.app.setup.SetupState
 import fx.stay5g.app.setup.askForPairingCode
 import fx.stay5g.app.setup.openAboutPhone
+import fx.stay5g.app.setup.openDeveloperOptions
 import fx.stay5g.app.setup.openWirelessDebugging
 import fx.stay5g.app.setup.seesDeveloperOptions
 import fx.stay5g.app.setup.stopAskingForPairingCode
@@ -187,6 +188,7 @@ private fun Setup(app: StayApplication, focused: Boolean, askForPhone: () -> Uni
                     context.askForPairingCode()
                     context.openWirelessDebugging()
                 }
+                SetupAction.OpenDeveloperOptions -> context.openDeveloperOptions()
                 SetupAction.TurnDebuggingOff -> app.phone.turnDebuggingOff()
                 SetupAction.OpenDebuggingSettings -> context.openWirelessDebugging()
             }

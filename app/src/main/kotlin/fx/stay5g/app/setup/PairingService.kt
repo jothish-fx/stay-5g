@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
 import fx.stay5g.app.R
+import fx.stay5g.app.home.noWifiText
 import fx.stay5g.app.StayApplication
 import fx.stay5g.network.adb.Pairing
 import kotlin.time.Duration.Companion.minutes
@@ -93,7 +94,7 @@ internal val Pairing.words
         Pairing.CodeGone -> R.string.pairing_gone
         Pairing.DebuggingOff -> R.string.pairing_debugging_off
         // Only a kept key can end this way, never a code.
-        Pairing.NoWifi -> R.string.one_tap_no_wifi
+        Pairing.NoWifi -> noWifiText
         Pairing.Refused -> R.string.setup_refused
         Pairing.Failed -> R.string.pairing_failed
     }

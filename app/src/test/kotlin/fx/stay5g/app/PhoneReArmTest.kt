@@ -2,6 +2,8 @@ package fx.stay5g.app
 
 import fx.stay5g.app.home.OneTap
 import fx.stay5g.app.home.oneTap
+import fx.stay5g.network.Shell
+import fx.stay5g.network.ShellResult
 import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.selfhost.ServerState
 import kotlin.time.Duration.Companion.seconds
@@ -132,5 +134,35 @@ class PhoneReArmTest {
             listOf("development_settings_enabled", "adb_wifi_enabled", "adb_enabled"),
             TURN_DEBUGGING_OFF.split("; ").map { it.removeSuffix(" 0").substringAfterLast(' ') },
         )
+    }
+
+    private val ran = mutableListOf<String>()
+
+    private fun shell(refuses: String = "nothing") = Shell { command ->
+        ran += command
+        ShellResult(0, "").takeUnless { command.startsWith(refuses) }
+    }
+
+    /** Or Android drops the key a week after pairing, however often it is used. */
+    @Test
+    fun setupTurnsTheKeyLimitOffBeforeTheLaunch() = runTest {
+        server.value = ServerState.Ready
+        assertTrue(setUpThrough(shell()) { startServer(it, "launch", server) })
+        assertEquals(listOf("settings put global adb_allowed_connection_time 0", "launch"), ran)
+    }
+
+    @Test
+    fun aRefusedKeyLimitDoesNotStopSetup() = runTest {
+        server.value = ServerState.Ready
+        assertTrue(setUpThrough(shell(refuses = "settings")) { startServer(it, "launch", server) })
+        assertEquals("launch", ran.last())
+    }
+
+    /** Whoever switches the limit back on isn't overruled. Re-arming only starts the server. */
+    @Test
+    fun startingAgainLeavesTheKeyLimitAlone() = runTest {
+        server.value = ServerState.Ready
+        startServer(shell(), "launch", server)
+        assertEquals(listOf("launch"), ran)
     }
 }

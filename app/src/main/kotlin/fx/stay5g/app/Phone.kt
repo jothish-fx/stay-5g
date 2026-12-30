@@ -120,6 +120,16 @@ internal suspend fun reconnectOrWaitForWifi(reconnect: suspend () -> Pairing, ha
 internal const val TURN_DEBUGGING_OFF =
     "settings put global development_settings_enabled 0; settings put global adb_wifi_enabled 0; settings put global adb_enabled 0"
 
+/**
+ * For a setup only, never a re-arm, so that whoever switches the limit back on isn't overruled. Without it Android drops
+ * the key a week after pairing, however often it is used. A phone that refuses this still gets its server.
+ */
+internal suspend fun setUpThrough(paired: Shell, start: suspend (Shell) -> Boolean): Boolean {
+    // Android's own "Disable adb authorization timeout".
+    paired.run("settings put global adb_allowed_connection_time 0")
+    return start(paired)
+}
+
 /** How an earlier try ended says nothing about a server that runs now. */
 internal suspend fun forgetReArmWhenReady(server: StateFlow<ServerState>, lastReArm: MutableStateFlow<Pairing?>): Nothing =
     server.collect { if (it == ServerState.Ready) lastReArm.value = null }
@@ -160,7 +170,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     override val canPair = ownShell != null
     override suspend fun setUpWithCode(code: String): Pairing {
-        val result = ownShell?.borrow(code, ::start) ?: Pairing.Failed
+        val result = ownShell?.borrow(code) { setUpThrough(it, ::start) } ?: Pairing.Failed
         if (result == Pairing.Done) lastReArm.value = result
         readKey()
         return result
