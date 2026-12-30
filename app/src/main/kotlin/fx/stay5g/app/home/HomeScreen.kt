@@ -116,6 +116,7 @@ fun HomeScreen(
                             Text(stringResource(R.string.one_tap_debugging_off))
                             Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.one_tap_fix)) }
                         }
+                        OneTap.NoWifi -> Text(stringResource(R.string.one_tap_no_wifi))
                         else -> Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.set_up_one_tap)) }
                     }
                 }

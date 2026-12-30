@@ -32,6 +32,9 @@ enum class Pairing {
     /** Nothing of adb was found on this phone. */
     DebuggingOff,
 
+    /** A kept key found nothing of adb, and there is no Wi-Fi for it to listen on. */
+    NoWifi,
+
     /** This phone can't make the key for it, or a kept key didn't work. */
     Failed,
 }

@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Longer than the restore timer. The phone can refuse to switch back for a while, such as during a call. */
@@ -100,10 +102,23 @@ interface Phone {
 
 /**
  * Calls [reconnect] only when no server reports in. A live one pushes its binder to a fresh app process just every
- * 5 seconds, so a new app waits for that before starting a second one.
+ * 5 seconds, so a new app waits for that before starting a second one. One at a time, so that two of them can't both
+ * find none and start two.
  */
-internal suspend fun reArmUnlessAlive(server: StateFlow<ServerState>, reconnect: suspend () -> Pairing): Boolean =
-    withTimeoutOrNull(6.seconds) { server.first { it == ServerState.Ready } } != null || reconnect() == Pairing.Done
+internal suspend fun reArmUnlessAlive(server: StateFlow<ServerState>, lock: Mutex, reconnect: suspend () -> Pairing): Boolean =
+    lock.withLock { withTimeoutOrNull(6.seconds) { server.first { it == ServerState.Ready } } != null || reconnect() == Pairing.Done }
+
+/** Without Wi-Fi, adbd has no port whatever the settings say, so it waits for Wi-Fi rather than blame them. */
+internal suspend fun reconnectOrWaitForWifi(reconnect: suspend () -> Pairing, hasWifi: () -> Boolean, waitForWifi: () -> Unit): Pairing {
+    val result = reconnect()
+    if (result != Pairing.DebuggingOff || hasWifi()) return result
+    waitForWifi()
+    return Pairing.NoWifi
+}
+
+// adb_enabled goes last: stopping adbd kills the helper that runs these, so anything after it would be lost.
+internal const val TURN_DEBUGGING_OFF =
+    "settings put global development_settings_enabled 0; settings put global adb_wifi_enabled 0; settings put global adb_enabled 0"
 
 /** How an earlier try ended says nothing about a server that runs now. */
 internal suspend fun forgetReArmWhenReady(server: StateFlow<ServerState>, lastReArm: MutableStateFlow<Pairing?>): Nothing =
@@ -141,6 +156,8 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
         hasKey.value = ownShell?.hasKey() == true
     }
 
+    private val reArming = Mutex()
+
     override val canPair = ownShell != null
     override suspend fun setUpWithCode(code: String): Pairing {
         val result = ownShell?.borrow(code, ::start) ?: Pairing.Failed
@@ -149,16 +166,17 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
         return result
     }
 
-    override suspend fun reArm() = reArmUnlessAlive(server) {
+    override suspend fun reArm() = reArmUnlessAlive(server, reArming) {
         // Not kept when the server reported in meanwhile.
-        (ownShell?.reconnect(::start) ?: Pairing.Failed).also { if (server.value != ServerState.Ready) lastReArm.value = it }
+        reconnectOrWaitForWifi({ ownShell?.reconnect(::start) ?: Pairing.Failed }, context::hasWifi, context::reArmWhenWifi)
+            .also { if (server.value != ServerState.Ready) lastReArm.value = it }
     }
 
     private suspend fun start(paired: Shell) = startServer(paired, shell.launchCommand(), server)
 
     override fun turnDebuggingOff() {
         // The server is the only thing here with the privilege to do it, so it runs the change.
-        scope.launch { shell.run("settings put global adb_wifi_enabled 0; settings put global adb_enabled 0; settings put global development_settings_enabled 0") }
+        scope.launch { shell.run(TURN_DEBUGGING_OFF) }
     }
 
     override fun canRead() = canReadPhone(context)

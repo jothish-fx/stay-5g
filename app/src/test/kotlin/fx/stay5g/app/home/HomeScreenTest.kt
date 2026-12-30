@@ -240,9 +240,16 @@ class HomeScreenTest {
 
     @Test fun `with wireless debugging off, it asks to turn that back on`() {
         show(HomeState(oneTap = OneTap.DebuggingOff))
-        compose.onNodeWithText("Wireless debugging got turned off", substring = true).assertExists()
+        compose.onNodeWithText("can’t reach Wireless debugging", substring = true).assertExists()
         compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
         compose.onNodeWithText("Fix one-tap").assertExists()
+    }
+
+    @Test fun `without Wi-Fi, it says it is waiting, and offers no fix`() {
+        show(HomeState(oneTap = OneTap.NoWifi))
+        compose.onNodeWithText("waiting for Wi-Fi", substring = true).assertExists()
+        compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
+        compose.onNodeWithText("Fix one-tap").assertDoesNotExist()
     }
 
     @Test fun `phones that can't pair can still set up one-tap`() {

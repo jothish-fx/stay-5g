@@ -1,11 +1,15 @@
 package fx.stay5g.app
 
+import fx.stay5g.app.home.OneTap
+import fx.stay5g.app.home.oneTap
 import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.selfhost.ServerState
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -17,8 +21,16 @@ import org.junit.Test
 class PhoneReArmTest {
     private val server = MutableStateFlow(ServerState.NeedsSetup)
     private var reconnects = 0
+    private val lock = Mutex()
+    private var scheduled = 0
+    private var last: Pairing? = null
 
-    private suspend fun reArm(result: Pairing) = reArmUnlessAlive(server) { result.also { reconnects++ } }
+    /** A try as the app makes it, with [found] as what the kept key met. */
+    private suspend fun reArm(found: Pairing, wifi: Boolean) = reArmUnlessAlive(server, lock) {
+        reconnectOrWaitForWifi({ found }, { wifi }, { scheduled++ }).also { last = it }
+    }
+
+    private suspend fun reArm(result: Pairing) = reArmUnlessAlive(server, lock) { result.also { reconnects++ } }
 
     @Test
     fun reArmNoOpWhenServerAlive() = runTest {
@@ -63,5 +75,62 @@ class PhoneReArmTest {
         }
         assertTrue(reArm(Pairing.Done))
         assertEquals(0, reconnects)
+    }
+
+    @Test
+    fun withoutWifiItWaitsForIt() = runTest {
+        assertFalse(reArm(Pairing.DebuggingOff, wifi = false))
+        assertEquals(1, scheduled)
+        assertEquals(OneTap.NoWifi, oneTap(server.value, hasKey = true, last))
+    }
+
+    @Test
+    fun withWifiItIsWirelessDebuggingAndNothingWaits() = runTest {
+        assertFalse(reArm(Pairing.DebuggingOff, wifi = true))
+        assertEquals(0, scheduled)
+        assertEquals(OneTap.DebuggingOff, oneTap(server.value, hasKey = true, last))
+    }
+
+    @Test
+    fun withoutAKeyNothingWaits() = runTest {
+        reArm(Pairing.Failed, wifi = false)
+        assertEquals(0, scheduled)
+    }
+
+    @Test
+    fun aReadyServerSchedulesNothing() = runTest {
+        server.value = ServerState.Ready
+        reArm(Pairing.DebuggingOff, wifi = false)
+        assertEquals(0, scheduled)
+    }
+
+    /** Boot, focus, a death and the Wi-Fi job can come at once. */
+    @Test
+    fun twoAtOnceStartOneHelper() = runTest {
+        var running = 0
+        var most = 0
+        val reconnect: suspend () -> Pairing = {
+            most = maxOf(most, ++running)
+            reconnects++
+            delay(10.seconds)
+            running--
+            server.value = ServerState.Ready
+            Pairing.Done
+        }
+        val first = async { reArmUnlessAlive(server, lock, reconnect) }
+        val second = async { reArmUnlessAlive(server, lock, reconnect) }
+        assertTrue(first.await())
+        assertTrue(second.await())
+        assertEquals(1, most)
+        assertEquals(1, reconnects)
+    }
+
+    /** Stopping adbd kills the helper that runs these, so what comes after is lost. */
+    @Test
+    fun usbDebuggingGoesOffLast() {
+        assertEquals(
+            listOf("development_settings_enabled", "adb_wifi_enabled", "adb_enabled"),
+            TURN_DEBUGGING_OFF.split("; ").map { it.removeSuffix(" 0").substringAfterLast(' ') },
+        )
     }
 }

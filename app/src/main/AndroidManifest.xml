@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- To tell a missing Wi-Fi from wireless debugging being off, and to start the server again once Wi-Fi is back. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- To find Android's page for wireless debugging, which has a different name in each version. -->
     <queries>
         <intent>
@@ -68,6 +71,11 @@
             android:name=".setup.PairingService"
             android:exported="false"
             android:foregroundServiceType="shortService" />
+
+        <service
+            android:name=".WifiJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver android:name=".RestartReceiver" android:exported="false">
             <intent-filter>

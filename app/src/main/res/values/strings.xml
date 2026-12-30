@@ -36,7 +36,8 @@
     <string name="sim_number">SIM %1$d</string>
     <string name="set_up_one_tap">Set up one-tap</string>
     <string name="one_tap_rearming">One-tap is re-arming itself.</string>
-    <string name="one_tap_debugging_off">Wireless debugging got turned off — turn it back on. That needs Wi-Fi, but usually no new code.</string>
+    <string name="one_tap_debugging_off">Stay 5G can’t reach Wireless debugging. Switch it on, or off and on again, and tap “Allow” if Android asks. If it’s missing, turn on Developer options first. Usually no new code.</string>
+    <string name="one_tap_no_wifi">One-tap is waiting for Wi-Fi. Connect once and it starts by itself.</string>
     <string name="one_tap_fix">Fix one-tap</string>
 
     <!-- Results -->
@@ -99,9 +100,9 @@
     <string name="setup_phone">Allow phone access</string>
     <string name="setup_phone_more">So Stay 5G can see your SIM and whether you’re on 5G. Android may mention phone calls. Stay 5G never makes any.</string>
     <string name="setup_permission">Set up one-tap</string>
-    <string name="setup_permission_more">Stay 5G pairs with your own phone this once, and leaves a tiny helper running that does the switching. A restart stops the helper. If you set up on this phone, Stay 5G starts it again by itself while Wireless debugging stays on. If more than about a week has passed since it last started, you may need to set it up again. With a computer, run the command again. Pick a way.</string>
+    <string name="setup_permission_more">Stay 5G pairs with your own phone this once, and leaves a tiny helper running that does the switching. A restart stops the helper. If you set up on this phone, Stay 5G starts it again by itself once Wi-Fi is connected, while Wireless debugging stays on. If more than about a week has passed since it last started, you may need to set it up again. With a computer, run the command again. Pick a way.</string>
     <string name="way_this_phone">On this phone</string>
-    <string name="way_this_phone_more">About two minutes. Needs Wi-Fi this once.</string>
+    <string name="way_this_phone_more">About two minutes. Needs Wi-Fi now, and again after a restart.</string>
     <string name="phone_notify_title">You’ll type a code in a notification</string>
     <string name="phone_notify">Allow notifications</string>
     <string name="phone_notify_more">Android shows the code only while its own page is open, so you can’t type it here. If you’d rather not, choose another way.</string>
@@ -114,7 +115,7 @@
     <string name="phone_code">Tap “Pair device with pairing code” and leave the code open.</string>
     <string name="phone_reply">Swipe down from the top. On Stay 5G’s notification, tap “Enter code” and type the six digits.</string>
     <string name="phone_open">Open Wireless debugging</string>
-    <string name="phone_note">This is made for computers that work on a phone. Stay 5G takes the computer’s place and keeps a key, so it can start one-tap again after a restart. Android can drop that key after about a week, and then it takes a quick setup again. You can take away the key’s access anytime under Wireless debugging &gt; Paired devices.</string>
+    <string name="phone_note">This is made for computers that work on a phone. Stay 5G takes the computer’s place and keeps a key, so it can start one-tap again after a restart, once Wi-Fi is connected. Android can drop that key after about a week, and then it takes a quick setup again. You can take away the key’s access anytime under Wireless debugging &gt; Paired devices.</string>
     <string name="pairing_channel">One-tap setup</string>
     <string name="pairing_ask">Tap “Pair device with pairing code” and leave the code open. Then type it here.</string>
     <string name="pairing_reply">Enter code</string>
@@ -137,7 +138,7 @@
     <string name="setup_ready">One-tap is ready</string>
     <string name="setup_ready_more">Switch from the home screen, any time, or from a tile in Quick Settings.</string>
     <string name="debugging_title">Turn Developer options off again</string>
-    <string name="debugging_more">Your phone is safer without them, and some bank apps don’t open while they or USB debugging are on. But with them off, one-tap can’t start again by itself after a restart.</string>
+    <string name="debugging_more">Your phone is safer without them, and some bank apps don’t open while they or USB debugging are on. Turning them off also stops one-tap straight away, until Wireless debugging is on again.</string>
     <string name="debugging_turn_off">Turn them off</string>
     <string name="debugging_is_off">They’re off.</string>
     <string name="step_done">Done</string>

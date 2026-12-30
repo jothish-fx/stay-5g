@@ -161,6 +161,7 @@ private fun Setup(app: StayApplication, focused: Boolean, askForPhone: () -> Uni
     val context = LocalContext.current
     val home by app.home.state.collectAsStateWithLifecycle()
     val server by app.phone.server.collectAsStateWithLifecycle()
+    val hasKey by app.phone.hasKey.collectAsStateWithLifecycle()
     val pairing by PairingService.outcome.collectAsStateWithLifecycle()
     val notifications = remember { context.getSystemService(NotificationManager::class.java) }
     var canNotify by remember { mutableStateOf(notifications.areNotificationsEnabled()) }
@@ -176,7 +177,7 @@ private fun Setup(app: StayApplication, focused: Boolean, askForPhone: () -> Uni
     }
     LaunchedEffect(focused, server) { if (focused && server == ServerState.Ready) context.stopAskingForPairingCode() }
     SetupScreen(
-        SetupState(home.needsPhonePermission, server, app.phone.canPair, canNotify, hasDeveloperOptions, pairing, home.oneTap),
+        SetupState(home.needsPhonePermission, server, app.phone.canPair, canNotify, hasDeveloperOptions || hasKey, pairing, home.oneTap),
         onAction = {
             when (it) {
                 SetupAction.AllowPhone -> askForPhone()

@@ -72,7 +72,7 @@ fun SetupScreen(
 ) = Page(stringResource(R.string.setup_title), onBack) {
     val ready = state.server == ServerState.Ready
     // A kept key brings one-tap back, so there is no setup to show.
-    val kept = !ready && (state.oneTap == OneTap.ReArming || state.oneTap == OneTap.DebuggingOff)
+    val kept = !ready && state.oneTap in listOf(OneTap.ReArming, OneTap.DebuggingOff, OneTap.NoWifi)
     if (!ready && !kept) Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge)
     AnimatedVisibility(ready) { Ready(onBack) }
     if (!ready || state.needsPhone) {
@@ -92,17 +92,21 @@ fun SetupScreen(
 
 @Composable
 private fun KeptKey(state: SetupState, onAction: (SetupAction) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.medium)) {
-    val off = state.oneTap == OneTap.DebuggingOff
     Text(
-        stringResource(if (off) R.string.one_tap_debugging_off else R.string.one_tap_rearming),
+        stringResource(
+            when (state.oneTap) {
+                OneTap.DebuggingOff -> R.string.one_tap_debugging_off
+                OneTap.NoWifi -> R.string.one_tap_no_wifi
+                else -> R.string.one_tap_rearming
+            },
+        ),
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.bodyLarge,
     )
-    if (off) {
-        WithDeveloperOptions(state, onAction) {
-            Buttons {
+    // No step for developer options first: with a kept key they were on, and Android 17 can say they are off.
+    if (state.oneTap == OneTap.DebuggingOff) {
+        Buttons {
             Button({ onAction(SetupAction.OpenDebuggingSettings) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_open)) }
-            }
         }
     }
 }

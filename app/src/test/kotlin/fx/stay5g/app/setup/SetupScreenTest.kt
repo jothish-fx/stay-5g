@@ -120,25 +120,27 @@ class SetupScreenTest {
 
     @Test fun `with wireless debugging off, it opens that page without asking for a code`() {
         show(SetupState(canPair = true, oneTap = OneTap.DebuggingOff))
-        assertTrue(shows("Wireless debugging got turned off"))
+        assertTrue(shows("can’t reach Wireless debugging"))
         assertFalse(shows("Pair device with pairing code"))
         tap("Open Wireless debugging")
         assertEquals(listOf(SetupAction.OpenDebuggingSettings), done)
     }
 
-    @Test fun `with developer options off too, it has them turned on first`() {
+    /** Android 17 can say they are off when they are on. */
+    @Test fun `with a kept key, it goes straight to wireless debugging`() {
         show(SetupState(canPair = true, hasDeveloperOptions = false, oneTap = OneTap.DebuggingOff))
-        assertTrue(shows("seven times"))
-        assertFalse(shows("Open Wireless debugging"))
-        tap("About phone")
-        assertEquals(listOf(SetupAction.OpenAboutPhone), done)
-        state = state.copy(hasDeveloperOptions = true)
+        assertFalse(shows("seven times"))
         tap("Open Wireless debugging")
-        assertEquals(SetupAction.OpenDebuggingSettings, done.last())
+        assertEquals(listOf(SetupAction.OpenDebuggingSettings), done)
+    }
+
+    @Test fun `without Wi-Fi, it only says it is waiting`() {
+        show(SetupState(canPair = true, hasDeveloperOptions = false, oneTap = OneTap.NoWifi))
+        assertTrue(shows("waiting for Wi-Fi"))
+        assertFalse(shows("seven times"))
+        assertFalse(shows("Open Wireless debugging"))
         assertFalse(shows("Pair device with pairing code"))
-        state = state.copy(hasDeveloperOptions = false)
-        tap("They’re on")
-        assertTrue(shows("Open Wireless debugging"))
+        assertFalse(shows("With a computer"))
     }
 
     @Test fun `without a kept key, or with one that no longer works, it is the full setup`() {

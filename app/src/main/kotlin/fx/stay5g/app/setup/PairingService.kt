@@ -92,6 +92,8 @@ internal val Pairing.words
         Pairing.WrongCode -> R.string.pairing_wrong
         Pairing.CodeGone -> R.string.pairing_gone
         Pairing.DebuggingOff -> R.string.pairing_debugging_off
+        // Only a kept key can end this way, never a code.
+        Pairing.NoWifi -> R.string.one_tap_no_wifi
         Pairing.Refused -> R.string.setup_refused
         Pairing.Failed -> R.string.pairing_failed
     }
