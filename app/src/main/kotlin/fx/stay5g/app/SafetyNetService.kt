@@ -105,8 +105,9 @@ class RestartReceiver : BroadcastReceiver() {
             try {
                 val app = context.applicationContext as StayApplication
                 if (app.store.mayBeOnSlots.first().isNotEmpty()) context.startSafetyNet()
-                // The server went with the restart. An update of the app leaves it running.
-                if (intent.action == Intent.ACTION_BOOT_COMPLETED) app.phone.reArm()
+                // The server went with the restart. An update of the app leaves it running. The Wi-Fi job starts it, because
+                // adbd opens its port a moment after Wi-Fi connects, too late for a single try from here.
+                if (intent.action == Intent.ACTION_BOOT_COMPLETED && app.phone.keepsKey()) context.reArmWhenWifi()
             } finally {
                 done.finish()
             }

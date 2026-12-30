@@ -10,6 +10,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import android.net.NetworkRequest
 import android.os.Build
+import fx.stay5g.network.adb.Pairing
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -47,13 +48,16 @@ internal suspend fun tryAFewTimes(attempt: suspend () -> Boolean) {
     }
 }
 
+/** Only a missing port is worth another try. A refused key stays refused. */
+internal suspend fun Phone.doneTrying(): Boolean = reArm() || lastReArm.value != Pairing.DebuggingOff
+
 /** Starts the server again once Wi-Fi is back. It doesn't ask to be run again: this may be a Wi-Fi that never opens a port. */
 class WifiJobService : JobService() {
     private var work: Job? = null
 
     override fun onStartJob(params: JobParameters?): Boolean {
         work = MainScope().launch {
-            tryAFewTimes((application as StayApplication).phone::reArm)
+            tryAFewTimes((application as StayApplication).phone::doneTrying)
             jobFinished(params, false)
         }
         return true

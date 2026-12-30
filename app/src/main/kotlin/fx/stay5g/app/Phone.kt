@@ -48,6 +48,9 @@ interface Phone {
     /** Whether the key from a setup is kept, so the server can start again without a code. */
     val hasKey: StateFlow<Boolean>
 
+    /** As [hasKey], but read now: a process that has only just started may not have read it yet. */
+    suspend fun keepsKey(): Boolean
+
     /** How the latest try to start it again ended. Null until one has. */
     val lastReArm: StateFlow<Pairing?>
 
@@ -167,6 +170,8 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     }
 
     private val reArming = Mutex()
+
+    override suspend fun keepsKey() = ownShell?.hasKey() == true
 
     override val canPair = ownShell != null
     override suspend fun setUpWithCode(code: String): Pairing {

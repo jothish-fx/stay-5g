@@ -66,6 +66,9 @@ class FakePhone : Phone {
     var reArms = 0
     override suspend fun reArm() = ready.also { reArms++ }
     override val hasKey = MutableStateFlow(false)
+    /** What is stored, which [hasKey] may not show yet. */
+    var keptKey = false
+    override suspend fun keepsKey() = keptKey
     override val lastReArm = MutableStateFlow<Pairing?>(null)
     override val canPair = true
     override suspend fun setUpWithCode(code: String) = pairing.also { codes += code }

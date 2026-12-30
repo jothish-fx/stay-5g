@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import android.os.Looper
 import fx.stay5g.app.setup.FakeApplication
+import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.selfhost.ServerState
 import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -47,7 +48,19 @@ class WifiJobTest {
         assertEquals(3, tries)
     }
 
+    private fun triesEndingIn(result: Pairing) = app.phone.run {
+        server.value = ServerState.NeedsSetup
+        lastReArm.value = result
+        runTest { tryAFewTimes(::doneTrying) }
+        reArms
+    }
+
+    @Test fun `it keeps looking while there is no port`() = assertEquals(3, triesEndingIn(Pairing.DebuggingOff))
+
+    @Test fun `a refused key is not tried again`() = assertEquals(1, triesEndingIn(Pairing.Failed))
+
     @Test fun `a stopped job tries no more`() {
+        app.phone.lastReArm.value = Pairing.DebuggingOff
         app.phone.server.value = ServerState.NeedsSetup
         val service = Robolectric.buildService(WifiJobService::class.java).create().get()
         assertTrue(service.onStartJob(null))
