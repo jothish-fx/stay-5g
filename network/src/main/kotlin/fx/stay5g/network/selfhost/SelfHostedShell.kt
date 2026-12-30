@@ -30,7 +30,8 @@ private const val SERVER_MAIN = "fx.stay5g.network.selfhost.ServerMain"
 
 /** The one command a self-paired shell runs to leave the server behind; see [ServerMain] for the receiving end. */
 fun serverLaunchCommand(apkPath: String, packageName: String): String =
-    "setsid sh -c \"CLASSPATH='$apkPath' exec app_process /system/bin " +
+    // The hang-up when an adb terminal closes would kill the server before setsid has taken it out of the session.
+    "trap '' HUP; setsid sh -c \"CLASSPATH='$apkPath' exec app_process /system/bin " +
         "--nice-name='$packageName:server' $SERVER_MAIN --authority='$packageName.server' --package='$packageName'\" " +
         ">/dev/null 2>&1 </dev/null &"
 

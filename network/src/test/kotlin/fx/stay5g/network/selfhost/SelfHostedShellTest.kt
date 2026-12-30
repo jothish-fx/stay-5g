@@ -28,6 +28,6 @@ class SelfHostedShellTest {
         assertTrue("main class", "fx.stay5g.network.selfhost.ServerMain" in command)
         assertTrue("authority", "--authority='fx.stay5g.server'" in command)
         assertTrue("package", "--package='fx.stay5g'" in command)
-        assertTrue("detached", command.startsWith("setsid") && command.trimEnd().endsWith("&"))
+        assertTrue("detached", command.startsWith("trap '' HUP; setsid ") && command.trimEnd().endsWith("&"))
     }
 }
