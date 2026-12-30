@@ -198,10 +198,12 @@ class SafetyNetTest {
         assertEquals(listOf<SafetyNet?>(SafetyNet.On, SafetyNet.CantSwitchBack), seen)
     }
 
-    @Test fun `without a key, a dead server still warns`() = test {
+    /** A notification that never leaves is only for people who set the app up to switch by itself. */
+    @Test fun `without a key, a dead server ends it`() = test {
         val model = on5gOnly()
+        assertEquals(SafetyNet.On, model.safetyNet.first())
         phone.server.value = ServerState.NeedsSetup
-        assertEquals(SafetyNet.CantSwitchBack, model.safetyNet.first())
+        assertNull(model.safetyNet.first())
     }
 
     @Test fun `doesn't promise a switch back after a restart while nothing watches`() = test {
@@ -234,6 +236,6 @@ class SafetyNetTest {
 
     @Test fun `isn't promised when the app can't switch`() = test {
         phone.server.value = ServerState.NeedsSetup
-        assertEquals(SafetyNet.CantSwitchBack, on5gOnly().safetyNet.first())
+        assertNull(on5gOnly().safetyNet.first())
     }
 }
