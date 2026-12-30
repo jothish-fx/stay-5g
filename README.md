@@ -6,40 +6,39 @@ Keeps your phone on 5G, and tells you honestly whether it worked. No root, no ad
 
 ## How it works
 
-- **One tap, with the tap helper:** Stay 5G opens the phone's own network screen and makes the choices for you, with no Wi-Fi, computer or other app. The phone has to be unlocked, and the network screen shows for a few seconds. If 5G doesn't appear within about 25 seconds, it opens that screen again and switches back.
-- **One tap in the background, with [Shizuku](https://github.com/RikkaApps/Shizuku):** switches on Android 12 and later without showing the network screen. Shizuku takes longer to set up and needs Wi-Fi to start, again after each restart. A timer inside the phone switches back by itself unless 5G lasts for a few seconds, within about 30 seconds of switching. When Shizuku isn't running, the tap helper takes over.
-- **By hand:** Stay 5G opens the network screen, and you choose "NR only" yourself.
-- **Safety net, with either one:** after 3 minutes without mobile service, Stay 5G switches back to Automatic, even while the app is closed. Airplane mode doesn't count. With Shizuku this also works while the phone is locked, but only as long as Shizuku is running, so set up the tap helper too. The tap helper has to wait until you unlock it, and then opens the network screen for a few seconds. Android requires a notification for this. It's silent, only there while you're on 5G only, and you can turn it off without losing the safety net.
-- **Calls over 5G (VoNR), with Shizuku:** shows whether it's on and turns it on or off, even on phones that hide the setting. It needs a network that supports it, and Android 13 or later.
-- **Quick Settings tile, with either one:** switches from the notification shade. Otherwise, it opens the app.
+- **One tap:** a small helper, which Stay 5G starts on your phone, does the switching. It works without Wi-Fi and without showing another screen, on Android 12 and later. A timer inside the phone switches back by itself unless 5G lasts for a few seconds, within about 30 seconds of switching. Stay 5G reads the phone's real setting each time you open it, so it's right even if you changed it somewhere else.
+- **By hand:** Stay 5G opens the phone's own hidden network screen, and you choose "NR only" yourself. A small window shows the steps on top of it. Not every phone has this screen.
+- **Safety net, with one-tap:** after 3 minutes without mobile service, Stay 5G switches back to Automatic, even while the app is closed or the phone is locked. Airplane mode doesn't count. It only works while the helper runs, so not between a restart and the next Wi-Fi. Android requires a notification for this. It's silent, only there while you're on 5G only, and you can turn it off without losing the safety net.
+- **Calls over 5G (VoNR), with one-tap:** shows whether it's on and turns it on or off, even on phones that hide the setting. It needs a network that supports it, and Android 13 or later.
+- **Quick Settings tile, with one-tap:** switches from the notification shade. Otherwise, it opens the app.
 - **Compare speed:** run any speed test in your browser, and Stay 5G measures your mobile data and keeps the fastest moment for standalone 5G and for 4G. The app measures only; your browser does the test.
 
 ### Setting up one-tap
 
-To switch, Stay 5G turns on its tap helper, an accessibility service, for a few seconds. It taps the right choice on the phone's hidden network screen and turns itself off again. For that it needs `WRITE_SECURE_SETTINGS`, a permission to change protected settings that Android doesn't offer in a pop-up. You give it once, and it survives restarts.
-
 Open Stay 5G, tap **Set up one-tap**, allow phone access and pick a way:
 
-| Way | Needs | How |
-| --- | --- | --- |
-| **On this phone** | Android 12 or later, Wi-Fi once | Turn on Android's wireless debugging, open its pairing code and type it into Stay 5G's notification. |
-| **With Shizuku** | Android 12 or later, the free [Shizuku](https://github.com/RikkaApps/Shizuku) app | Start Shizuku and allow Stay 5G. While it runs, Stay 5G can also switch with the phone locked. |
-| **With a computer** | adb and a USB cable | Run the command below. |
-| **Without the permission** | Nothing | Turn on the tap helper by hand. It then stays on, and some bank apps won't open. |
+| Way | Needs | How | After a restart |
+| --- | --- | --- | --- |
+| **On this phone** | Android 12 or later, and Wi-Fi | Turn on Android's Wireless debugging, open its pairing code and type it into Stay 5G's notification. | Starts again by itself once Wi-Fi connects, without a new code, if Wireless debugging is on. |
+| **With a computer** | Android 12 or later, adb and a USB cable | Run the command that Stay 5G shows you. | Run the command again. |
 
-    adb shell pm grant fx.stay5g android.permission.WRITE_SECURE_SETTINGS
+A restart always stops the helper. Starting it on the phone needs Wi-Fi, because Android only offers Wireless debugging there. Using it doesn't.
 
-Stay 5G uses the permission to turn its tap helper on and off and, only when you tap **Turn them off**, to turn off Developer options and debugging after setup. While it gets the permission on the phone or through Shizuku, it also takes its own helper out of Android's accessibility shortcuts, so no floating icon is left. To take the permission back, use `pm revoke` in the same way, or uninstall the app.
+**Before Android 17**, two more things apply:
 
-If you turn on the helper by hand, leave the shortcut on that page off. It's a separate switch that puts Android's floating icon on your screen. If Android calls the switch a restricted setting, open **App info**, tap the three dots and choose **Allow restricted settings**.
+- Keep **USB debugging** on in Developer options. Without it, Android stops one-tap when you leave Wi-Fi.
+- A restart can switch Wireless debugging off. Then switch it on again; you usually don't need a new code.
+
+Some bank apps don't open while Developer options or USB debugging are on. After setup, **Turn them off** in Stay 5G switches them and Wireless debugging off, but that also stops one-tap.
 
 ### Privacy
 
 No ads, no accounts, no tracking. Nothing the app reads leaves your phone, unless you share a report of what works on it yourself.
 
-- **Internet permission:** Android requires it even for a connection that stays inside the phone. Stay 5G uses it only for the **On this phone** setup and to start one-tap again after a restart, to talk to the phone's own debugging service. Android grants it at install without asking. All connections are made in one function, [`connectToThisPhone`](network/src/main/kotlin/fx/stay5g/network/adb/AdbKey.kt), and a test fails if any other code opens one.
-- **Setup key:** Stay 5G keeps the key that pairing makes, so it can start one-tap again after a restart without a new code. The key stays in Android's keystore and can't be copied off the phone, but it lets the app run shell commands on the phone while wireless debugging is on. The phone lists it as "Stay-5G" under **Wireless debugging > Paired devices**; remove it there anytime to take that access away.
-- **Tap helper:** it looks only at the phone's network screen, which also shows your number and IMEI. Stay 5G doesn't save or send them.
+- **Internet permission:** Android requires it even for a connection that stays inside the phone. Stay 5G uses it only to set up one-tap on the phone and to start it again after a restart, by talking to the phone's own debugging service. Android grants it at install without asking. All connections are made in one function, [`connectToThisPhone`](network/src/main/kotlin/fx/stay5g/network/adb/AdbKey.kt), and a test fails if any other code opens one.
+- **Helper:** it runs with the same rights as a computer connected over adb, which is more than switching networks takes. Stay 5G uses it only for the phone's network settings and, when you tap **Turn them off**, to turn off Developer options and debugging.
+- **Setup key:** when you set up on the phone, Stay 5G keeps the key that pairing makes, so it can start the helper again without a new code. The key stays in Android's keystore and can't be copied off the phone. The phone lists it as "Stay-5G" under **Wireless debugging > Paired devices**. To take the access away, remove it there and restart the phone.
+- **Computers you allowed before:** Android would drop the setup key a week after pairing, so setting up on the phone also switches on **Disable adb authorization timeout** in Developer options. Computers you already allowed to debug this phone then stay allowed too. You can switch it off again there, but then you need a new code when the key runs out.
 
 ### Know this first
 
@@ -47,10 +46,12 @@ On 5G only, calls may not work, including emergency calls. It needs a carrier wi
 
 ## Build
 
-You need JDK 21 and Android SDK 37.1.
+You need JDK 21 and Android SDK 37.1. Gradle itself runs on JDK 25, and downloads it if you don't have it.
 
     ./gradlew :app:assembleDebug testDebugUnitTest verifyRoborazziDebug
 
 ## Licence
 
 GNU General Public License v3. See [LICENSE](LICENSE).
+
+The helper adapts a technique from [Shizuku](https://github.com/RikkaApps/Shizuku) by RikkaW (Apache License 2.0). See [NOTICE](NOTICE).

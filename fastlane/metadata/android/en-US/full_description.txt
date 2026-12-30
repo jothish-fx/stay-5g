@@ -1,19 +1,23 @@
 Stay 5G keeps your phone on 5G only, and tells you whether it really worked.
 
-<b>Three ways to switch</b>
-• With one tap. Stay 5G turns on its tap helper, an accessibility service, for a few seconds. It taps the right choice on your phone's own network screen and turns itself off again. It looks only at that screen, which also shows your number and IMEI, and saves and sends nothing. This needs one permission, once. You can give it on the phone itself (Android 12 and later, needs Wi-Fi that once), with Shizuku or with a computer. Or turn the helper on by hand and leave it on.
-• With one tap in the background, using Shizuku (Android 12 and later).
-• By hand. Stay 5G opens the network screen, and a small window shows the steps on top of it.
+<b>Two ways to switch</b>
+• With one tap (Android 12 and later). A small helper on your phone does the switching, with no Wi-Fi needed and no other screen. You set it up on the phone itself, over Wi-Fi, or with one command from a computer.
+• By hand. Stay 5G opens the phone's hidden network screen, if it has one, and a small window shows the steps on top of it.
 
-<b>More</b>
-• Switches back to Automatic after 3 minutes without service (with one-tap). A silent notification shows while you're on 5G only.
-• A Quick Settings tile (with one-tap).
-• Turn calls over 5G (VoNR) on or off, even on phones that hide the setting (Android 13 and later, with Shizuku).
-• Allow 5G again when battery saver blocks it (with Shizuku).
+<b>After a restart</b>
+A restart stops the helper. If you set up on the phone, it starts again by itself once Wi-Fi connects, if Wireless debugging is on. Before Android 17, you may have to switch Wireless debugging on again, and USB debugging has to stay on for one-tap to keep working away from Wi-Fi. If you used a computer, run the command again. Some bank apps don't open while debugging is on.
+
+<b>More, with one-tap</b>
+• Switches back to Automatic after 3 minutes without service. A silent notification shows while you're on 5G only.
+• A Quick Settings tile.
+• Turn calls over 5G (VoNR) on or off, even on phones that hide the setting (Android 13 and later).
+• Allow 5G again when battery saver blocks it.
+
+<b>Without one-tap too</b>
 • Compare your speed on standalone 5G and with 4G.
 
 <b>Know this first</b>
 On 5G only, calls may not work, including emergency calls. If you lose 5G later, you have no mobile service until you switch back, or for at least 3 minutes with one-tap. You need a carrier with standalone 5G. Not every phone or carrier allows 5G only.
 
 <b>Private</b>
-No ads, no accounts and no tracking. Nothing it reads leaves your phone, unless you share a report yourself. It uses Android's internet permission only to talk to the phone's own debugging service while you set up one-tap.
+No ads, no accounts and no tracking. Nothing it reads leaves your phone, unless you share a report yourself. It uses Android's internet permission only to talk to the phone's own debugging service, to set up one-tap and start it again after a restart. Setting up on the phone also switches on Android's "Disable adb authorization timeout", so computers you already allowed to debug this phone stay allowed. You can switch it off in Developer options.
