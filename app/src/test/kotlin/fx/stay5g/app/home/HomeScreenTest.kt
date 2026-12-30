@@ -260,10 +260,16 @@ class HomeScreenTest {
         compose.onNodeWithText("by itself", substring = true).assertDoesNotExist()
     }
 
-    @Test fun `phones that can't pair can still set up one-tap`() {
-        show(HomeState(canSetUpOneTap = false))
+    @Test fun `phones that can set up one-tap are offered it`() {
+        show(HomeState())
         tap("Set up one-tap")
         assertEquals(1, setups)
+    }
+
+    @Test fun `before Android 12, only switching by hand is offered`() {
+        show(HomeState(canSetUpOneTap = false))
+        compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
+        compose.onNodeWithText("Set 5G only").assertExists()
     }
 
     @Test fun `with the server the chosen side does nothing`() {

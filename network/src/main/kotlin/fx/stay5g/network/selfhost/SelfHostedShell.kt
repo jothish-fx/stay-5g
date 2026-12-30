@@ -49,8 +49,8 @@ class SelfHostedShell(
     private val context: Context,
     scope: CoroutineScope,
     private val binders: StateFlow<IBinder?> = ServerReceiver.received,
-    // The server runs on every version the app supports; only self-pairing needs more (see Phone.canPair).
-    private val supported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
+    // The server would run on older versions too, but they have no command to switch with.
+    private val supported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
 ) : Shell {
     val state: StateFlow<ServerState> = binders
         .map { serverState(it, supported) }

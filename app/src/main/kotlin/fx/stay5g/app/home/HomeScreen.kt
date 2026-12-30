@@ -107,9 +107,7 @@ fun HomeScreen(
             controls = {
                 SimPicker(state, onAction)
                 Results(state, onAction, onAskPermission, onSetup, onUseHiddenScreen = { sheet = it })
-                // No point offering setup on a phone whose hidden screen is missing too.
-                val canSetUp = state.canSetUpOneTap || state.notice != Notice.NoHiddenScreen
-                if (state.route == Route.HiddenScreen && canSetUp) {
+                if (state.route == Route.HiddenScreen && state.canSetUpOneTap) {
                     when (state.oneTap) {
                         OneTap.ReArming -> Text(stringResource(R.string.one_tap_rearming))
                         OneTap.DebuggingOff -> {

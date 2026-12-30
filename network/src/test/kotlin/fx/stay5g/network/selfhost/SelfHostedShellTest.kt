@@ -1,17 +1,34 @@
 package fx.stay5g.network.selfhost
 
 import android.os.Binder
+import android.os.IBinder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class SelfHostedShellTest {
-    @Test fun `unsupported before Android 12`() {
-        assertEquals(ServerState.Unsupported, serverState(Binder(), supported = false))
+    /** The server itself would run there, but Android 11 has no command to switch with. */
+    @Config(sdk = [30])
+    @Test fun `unsupported before Android 12, even with a server`() {
+        assertEquals(ServerState.Unsupported, stateWith(Binder()))
     }
+
+    @Config(sdk = [31])
+    @Test fun `supported from Android 12`() {
+        assertEquals(ServerState.NeedsSetup, stateWith(null))
+        assertEquals(ServerState.Ready, stateWith(Binder()))
+    }
+
+    private fun stateWith(binder: IBinder?) =
+        SelfHostedShell(RuntimeEnvironment.getApplication(), CoroutineScope(Job()), MutableStateFlow(binder)).state.value
 
     @Test fun `needs setup when no binder`() {
         assertEquals(ServerState.NeedsSetup, serverState(null, supported = true))

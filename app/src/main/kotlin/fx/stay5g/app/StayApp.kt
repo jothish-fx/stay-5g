@@ -139,7 +139,11 @@ fun StayApp(app: StayApplication, asked: Int) {
                     back,
                 )
             }
-            entry<About> { AboutScreen({ context.sharePhoneReport(home.state.value, it) }, { open(LicenceText(it)) }, { open(Setup) }, back) }
+            entry<About> {
+                val state by home.state.collectAsStateWithLifecycle()
+                val setUp = { open(Setup) }.takeIf { state.canSetUpOneTap }
+                AboutScreen({ context.sharePhoneReport(home.state.value, it) }, { open(LicenceText(it)) }, setUp, back)
+            }
             entry<LicenceText> { LicenceScreen(it.licence, back) }
         },
     )

@@ -33,7 +33,7 @@ val noWifiText get() = if (beforeAndroid17) R.string.one_tap_no_wifi_off else R.
 data class HomeState(
     val connection: Connection = Connection.Unknown,
     val route: Route = Route.HiddenScreen,
-    /** The self-hosted server gives one-tap, and needs Android 12 to pair. */
+    /** One-tap needs Android 12, which brought the command to switch with. */
     val canSetUpOneTap: Boolean = true,
     val oneTap: OneTap = OneTap.NeedsSetup,
     /** Whether the phone is on 5G only. Null when it can't be read. */
