@@ -12,13 +12,11 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import androidx.core.app.ServiceCompat
 import fx.stay5g.app.home.SafetyNet
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Goes back to Automatic after minutes without service, also while the app is closed.
@@ -41,8 +39,6 @@ class SafetyNetService : Service() {
         scope.launch { home.keepSafe() }
         scope.launch {
             do {
-                // Right after a restart, the key isn't read yet and the server hasn't reported in.
-                withTimeoutOrNull(15.seconds) { home.safetyNet.first { it != null } }
                 home.safetyNet.takeWhile { it != null }.collect {
                     latest = it!!
                     show()

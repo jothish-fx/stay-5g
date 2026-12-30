@@ -38,6 +38,10 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
         .map { all -> SLOTS.filter { all[mayBeOnKey(it)] == true }.toSet() }
         .distinctUntilChanged()
 
+    /** Whether the server ever ran here, so the app was set up to switch by itself. */
+    val serverWasReady: Flow<Boolean> = data.data.map { it[SERVER_WAS_READY] == true }.distinctUntilChanged()
+    suspend fun setServerWasReady() = write { it[SERVER_WAS_READY] = true }
+
     suspend fun speed(slot: Int, side: Side): Speed? = read(speedKey(slot, side, "down"))?.let {
         Speed(it, read(speedKey(slot, side, "up")) ?: 0)
     }
@@ -56,6 +60,7 @@ class Store(private val data: DataStore<Preferences>) : RestoreStore {
         /** No phone has more. */
         val SLOTS = 0..3
         val SLOT = intPreferencesKey("slot")
+        val SERVER_WAS_READY = booleanPreferencesKey("server_was_ready")
         fun goBackTo(slot: Int) = longPreferencesKey("go_back_to_$slot")
         fun unconfirmedKey(slot: Int) = booleanPreferencesKey("unconfirmed_$slot")
         fun speedKey(slot: Int, side: Side, way: String) = longPreferencesKey("speed_${slot}_${side}_$way")

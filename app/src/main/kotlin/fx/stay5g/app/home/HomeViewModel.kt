@@ -57,6 +57,7 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 // Launched, because re-arming takes seconds.
                 if (before == ServerState.Ready && server == ServerState.NeedsSetup && phone.hasKey.value) launch { phone.reArm() }
                 before = server
+                if (server == ServerState.Ready) launch { store.setServerWasReady() }
                 current.update {
                     it.copy(
                         route = if (server == ServerState.Ready) Route.OneTap else Route.HiddenScreen,
@@ -133,16 +134,16 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
     private val gaveUp = MutableStateFlow(false)
 
     /**
-     * Null when no SIM is on 5G only (saved, so a dead server isn't asked), or when nothing can switch and there is no
-     * kept key: without one, the notification could stay for good.
+     * Null when no SIM is on 5G only, or when nothing can switch and the server never ran here: without a setup, the
+     * notification could stay for good. Both are saved, so a dead server isn't asked.
      *
      * It goes by the same [HomeState.route] as [keepSafe], so [SafetyNet.On] is only said while that watches.
      */
-    val safetyNet: Flow<SafetyNet?> = combine(store.mayBeOnSlots, current.map { it.route }, gaveUp, phone.hasKey) { slots, route, failed, hasKey ->
+    val safetyNet: Flow<SafetyNet?> = combine(store.mayBeOnSlots, current.map { it.route }, gaveUp, store.serverWasReady) { slots, route, failed, wasReady ->
         when {
             // A moment of null stops the service.
             slots.isEmpty() -> null
-            route != Route.OneTap -> SafetyNet.CantSwitchBack.takeIf { hasKey }
+            route != Route.OneTap -> SafetyNet.CantSwitchBack.takeIf { wasReady }
             failed -> SafetyNet.Failed
             else -> SafetyNet.On
         }
