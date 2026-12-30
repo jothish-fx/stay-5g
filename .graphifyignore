@@ -1,0 +1,12 @@
+# Test screenshots, licence copies and local notes add cost, not knowledge.
+*.png
+LICENSE
+app/src/main/res/raw/
+fastlane/
+gradle/wrapper/
+gradlew
+gradlew.bat
+research_notes/
+reports/
+.superpowers/
+build/
