@@ -9,30 +9,30 @@ re-pair — find Wi-Fi, open wireless debugging, read a 6-digit code, type it. T
 is the whole friction, and it is worst exactly where the app matters most:
 outdoors, on mobile data, after a restart.
 
-This design makes one-tap **survive reboots with no user action and no Wi-Fi**, so
-that after a single setup the app re-arms itself. It also makes the app reflect
+This design makes one-tap **come back after a reboot without a new code, once Wi-Fi
+connects**, so that after a single setup the app re-arms itself. It also makes the app reflect
 the **real** selected mode even when the mode changes outside the app.
 
 ## Why this is possible (measured 2026-12-29, Pixel 8a, Android 17)
 
 A spike settled the one fact everything hinged on:
 
-1. **Wireless debugging survives Wi-Fi off.** With Wi-Fi disabled,
-   `adb_wifi_enabled` stayed `1` and the loopback adbd listener
-   (`127.0.0.1:…` / `*:…`) kept running. Only the Wi-Fi-IP-bound listeners died,
-   which is irrelevant: the app connects over `127.0.0.1` (`connectToThisPhone`).
-2. **Wireless debugging auto-starts after reboot.** ~20 s after a real reboot
-   (`uptime` reset to 0), the device re-advertised, `adb_wifi_enabled` was still
-   `1`, and a loopback adbd listener was present (port rotates each boot).
+1. **Corrected 2026-12-30: adbd is NOT reachable with Wi-Fi off.** The spike saw
+   `adb_wifi_enabled` stay `1` and took another app's loopback listener for adbd's.
+   Filtered by uid 2000, adbd's port closes within 3 s of Wi-Fi going off and a new
+   one opens only when a trusted Wi-Fi network connects. The setting stays `1`
+   throughout, so it says nothing about whether adbd can be reached.
+2. **Wireless debugging comes back after a reboot once Wi-Fi connects**, on a new port.
+3. **A running server does not need Wi-Fi.** It stayed up for 40 s with Wi-Fi off.
 
-Together: **after a reboot, with no Wi-Fi, adbd is reachable on loopback.** So the
-app can reconnect over loopback with a kept key and relaunch the server — no
-re-pair, no code, no accessibility, no root. This is the whole basis of the design.
+Together: **starting the server needs Wi-Fi; using it does not.** After a reboot the
+app can relaunch it with the kept key, with no code, but only once Wi-Fi connects.
 
 ## Goals
 
 - After one setup, one-tap survives reboots automatically — no re-pair, no code.
-- Switching works outdoors / on mobile data (loopback needs no network).
+- Switching works outdoors / on mobile data while the server runs. After a reboot it
+  needs Wi-Fi once first.
 - The app always shows the **true** allowed-network mode, including changes made
   outside the app (Settings, another app, the system reverting it, a reboot).
 - Degrade honestly on devices where the preconditions don't hold.
@@ -44,7 +44,7 @@ re-pair, no code, no accessibility, no root. This is the whole basis of the desi
 - **No root.** Out of scope.
 - **Not** removing the one-time Wi-Fi moment. Android still gates *turning
   wireless debugging on* (and the first mDNS pairing) behind Wi-Fi. First setup
-  needs Wi-Fi once, ever. Everything after is Wi-Fi-free.
+  needs Wi-Fi, and so does the first start after each reboot.
 - **Not** broadening grant methods (LADB, OTG, WebADB). The proven funnel stays;
   adding transports is a separate effort.
 - **Anti-goal:** silently holding a standing shell credential the user didn't
@@ -56,9 +56,13 @@ re-pair, no code, no accessibility, no root. This is the whole basis of the desi
   Older devices keep the Computer one-liner path; they are unaffected by this work.
 - The adb key already lives in `AndroidKeyStore` (alias `adb`, non-exportable).
   Persisting it means **not deleting the alias**, not exporting anything.
-- The device keeps the paired key in its own authorized set across reboot
-  (standard wireless-debugging "paired devices" behaviour). Re-pairing is only
-  needed if the user removes the pairing or wireless debugging is turned off.
+- The device keeps the paired key across reboots, but by default drops it 7 days after
+  **pairing**, however often it is used (measured on Android 15). Self-pairing therefore
+  switches on Android's "Disable adb authorization timeout" and says so on the page.
+- **Android 12 to 16 differ** (measured on 15, read in source for the rest): losing Wi-Fi
+  switches wireless debugging off for good, and stops adbd unless USB debugging is on.
+  The server shares adbd's cgroup and dies with it, so setup asks for USB debugging there.
+  After a reboot without Wi-Fi the person switches wireless debugging on again, no code.
 - **Precondition for automatic re-arm: wireless debugging stays on.** It persisted
   across reboot on Pixel/AOSP. **OEMs may differ** (the project's notes already
   flag Samsung turning Wi-Fi/toggles back by itself). The design must detect this
@@ -191,7 +195,7 @@ may veto; if vetoed, the fallback is Approach C (manual re-arm), not accessibili
    when the pairing is gone, and drives the right UI in each case.
 4. Mode re-read reconciles the UI after an external change (set the mode by shell,
    confirm the app's shown mode follows).
-5. End-to-end on a SIM device: reboot → no Wi-Fi → open app → server re-arms →
+5. End-to-end on a SIM device: reboot → Wi-Fi connects → server re-arms → Wi-Fi off →
    5G-only switch runs. (The Pixel has no SIM; needs the S24/S25 or Pixel 7.)
 
 ## Out of scope / follow-up
