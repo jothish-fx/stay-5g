@@ -105,6 +105,10 @@ interface Phone {
 internal suspend fun reArmUnlessAlive(server: StateFlow<ServerState>, reconnect: suspend () -> Pairing): Boolean =
     withTimeoutOrNull(6.seconds) { server.first { it == ServerState.Ready } } != null || reconnect() == Pairing.Done
 
+/** How an earlier try ended says nothing about a server that runs now. */
+internal suspend fun forgetReArmWhenReady(server: StateFlow<ServerState>, lastReArm: MutableStateFlow<Pairing?>): Nothing =
+    server.collect { if (it == ServerState.Ready) lastReArm.value = null }
+
 /** Launches the detached server through the just-paired shell, then waits for it to hand its binder back. */
 internal suspend fun startServer(paired: Shell, command: String, server: StateFlow<ServerState>): Boolean {
     paired.run(command) ?: return false
@@ -129,6 +133,7 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
 
     init {
         scope.launch { readKey() }
+        scope.launch { forgetReArmWhenReady(server, lastReArm) }
     }
 
     /** Not read while pairing, because the key is made before the code has proven right. */
@@ -145,7 +150,8 @@ class RealPhone(private val context: Context, store: RestoreStore) : Phone {
     }
 
     override suspend fun reArm() = reArmUnlessAlive(server) {
-        (ownShell?.reconnect(::start) ?: Pairing.Failed).also { lastReArm.value = it }
+        // Not kept when the server reported in meanwhile.
+        (ownShell?.reconnect(::start) ?: Pairing.Failed).also { if (server.value != ServerState.Ready) lastReArm.value = it }
     }
 
     private suspend fun start(paired: Shell) = startServer(paired, shell.launchCommand(), server)

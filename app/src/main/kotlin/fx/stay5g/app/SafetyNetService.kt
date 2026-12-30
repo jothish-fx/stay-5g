@@ -12,13 +12,11 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import androidx.core.app.ServiceCompat
 import fx.stay5g.app.home.SafetyNet
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Goes back to Automatic after minutes without service, also while the app is closed.
@@ -28,7 +26,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class SafetyNetService : Service() {
     private val scope = MainScope()
     private var lastStart = 0
-    private var latest = SafetyNet.On
+    private var latest = SafetyNet.CantSwitchBack
     private val home get() = (application as StayApplication).home
 
     override fun onBind(intent: Intent?) = null
@@ -41,8 +39,6 @@ class SafetyNetService : Service() {
         scope.launch { home.keepSafe() }
         scope.launch {
             do {
-                // Right after a restart, the app doesn't know yet how it can switch.
-                withTimeoutOrNull(15.seconds) { home.safetyNet.first { it != null } }
                 home.safetyNet.takeWhile { it != null }.collect {
                     latest = it!!
                     show()
@@ -68,6 +64,7 @@ class SafetyNetService : Service() {
             when (latest) {
                 SafetyNet.On -> R.string.safety_on
                 SafetyNet.Failed -> R.string.safety_failed
+                SafetyNet.CantSwitchBack -> R.string.safety_cant_switch
             },
         )
         val notification = Notification.Builder(this, CHANNEL)

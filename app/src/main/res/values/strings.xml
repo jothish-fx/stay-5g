@@ -166,6 +166,7 @@
     <string name="safety_channel">While on 5G only</string>
     <string name="safety_on">Switches back after 3 min without service.</string>
     <string name="safety_failed">No service, and we couldn’t switch back. Open Stay 5G and choose Automatic.</string>
+    <string name="safety_cant_switch">Stay 5G can’t switch back right now. Open it to fix this.</string>
 
     <!-- Quick Settings tile. Very little room. -->
     <string name="tile_checking">Checking…</string>

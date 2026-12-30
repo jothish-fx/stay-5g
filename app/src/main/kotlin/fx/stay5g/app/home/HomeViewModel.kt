@@ -132,11 +132,16 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
 
     private val gaveUp = MutableStateFlow(false)
 
-    /** Null when no SIM is on 5G only, or when nothing here could switch it back. */
-    val safetyNet: Flow<SafetyNet?> = combine(store.mayBeOnSlots, current.map { it.oneTap }, gaveUp) { slots, oneTap, failed ->
+    /**
+     * Null only when no SIM is on 5G only. Saved, so a dead server isn't asked.
+     *
+     * It goes by the same [HomeState.route] as [keepSafe], so [SafetyNet.On] is only said while that watches.
+     */
+    val safetyNet: Flow<SafetyNet?> = combine(store.mayBeOnSlots, current.map { it.route }, gaveUp) { slots, route, failed ->
         when {
-            // Kept while re-arming, because a moment of null stops the service.
-            slots.isEmpty() || oneTap == OneTap.NeedsSetup || oneTap == OneTap.DebuggingOff -> null
+            // A moment of null stops the service.
+            slots.isEmpty() -> null
+            route != Route.OneTap -> SafetyNet.CantSwitchBack
             failed -> SafetyNet.Failed
             else -> SafetyNet.On
         }

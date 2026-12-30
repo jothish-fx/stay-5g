@@ -184,21 +184,56 @@ class SafetyNetTest {
         assertNull(model.safetyNet.first())
     }
 
-    @Test fun `stays while a dead server is re-armed, and ends if that can't work`() = test {
+    @Test fun `a dead server that can't be re-armed still warns, and never stops the service`() = test {
         phone.hasKey.value = true
         phone.lastReArm.value = Pairing.Done
         val model = on5gOnly()
         val seen = mutableListOf<SafetyNet?>()
         backgroundScope.launch { model.safetyNet.collect { seen += it } }
         phone.server.value = ServerState.NeedsSetup
-        // Even a moment of nothing would stop the service.
-        assertEquals(listOf<SafetyNet?>(SafetyNet.On), seen)
         phone.lastReArm.value = Pairing.Failed
+        phone.lastReArm.value = Pairing.DebuggingOff
+        advanceTimeBy(1.minutes)
+        // Even a moment of nothing would stop the service.
+        assertEquals(listOf<SafetyNet?>(SafetyNet.On, SafetyNet.CantSwitchBack), seen)
+    }
+
+    @Test fun `without a key, a dead server still warns`() = test {
+        val model = on5gOnly()
+        phone.server.value = ServerState.NeedsSetup
+        assertEquals(SafetyNet.CantSwitchBack, model.safetyNet.first())
+    }
+
+    @Test fun `doesn't promise a switch back after a restart while nothing watches`() = test {
+        phone.hasKey.value = true
+        phone.server.value = ServerState.NeedsSetup
+        val model = on5gOnly()
+        assertEquals(SafetyNet.CantSwitchBack, model.safetyNet.first())
+        phone.connections.value = Connection.NoService
+        advanceTimeBy(10.minutes)
+        assertEquals(emptyList<Int>(), phone.automatics)
+    }
+
+    @Test fun `watches again once the server is back`() = test {
+        phone.hasKey.value = true
+        phone.server.value = ServerState.NeedsSetup
+        val model = on5gOnly()
+        phone.connections.value = Connection.NoService
+        phone.server.value = ServerState.Ready
+        assertEquals(SafetyNet.On, model.safetyNet.first())
+        advanceTimeBy(181.seconds)
+        assertEquals(listOf(0), phone.automatics)
+    }
+
+    @Test fun `isn't there without a SIM on 5G only, server or not`() = test {
+        val model = HomeViewModel(phone, store)
+        backgroundScope.launch { model.state.collect {} }
+        phone.server.value = ServerState.NeedsSetup
         assertNull(model.safetyNet.first())
     }
 
     @Test fun `isn't promised when the app can't switch`() = test {
         phone.server.value = ServerState.NeedsSetup
-        assertNull(on5gOnly().safetyNet.first())
+        assertEquals(SafetyNet.CantSwitchBack, on5gOnly().safetyNet.first())
     }
 }

@@ -68,6 +68,9 @@ enum class SafetyNet {
 
     /** Tried, and couldn't. */
     Failed,
+
+    /** Nothing here can switch back right now, so only the person can. */
+    CantSwitchBack,
 }
 
 sealed interface HomeAction {
