@@ -36,6 +36,7 @@ import fx.stay5g.app.Page
 import fx.stay5g.app.R
 import fx.stay5g.app.canOfferTile
 import fx.stay5g.app.home.OneTap
+import fx.stay5g.app.home.beforeAndroid17
 import fx.stay5g.app.home.noWifiText
 import fx.stay5g.app.offerTile
 import fx.stay5g.designsystem.Space
@@ -107,8 +108,10 @@ private fun KeptKey(state: SetupState, onAction: (SetupAction) -> Unit) = Column
     )
     // No step for developer options first: with a kept key they were on, and Android 17 can say they are off.
     if (state.oneTap == OneTap.DebuggingOff) {
+        if (beforeAndroid17) Text(stringResource(R.string.phone_usb), style = MaterialTheme.typography.bodyLarge)
         Buttons {
             Button({ onAction(SetupAction.OpenDebuggingSettings) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_open)) }
+            if (beforeAndroid17) DeveloperOptionsButton(onAction)
         }
     }
 }

@@ -163,6 +163,21 @@ class SetupScreenTest {
     }
 
     @Config(sdk = [36])
+    @Test fun `before Android 17, a kept key asks for USB debugging too`() {
+        show(SetupState(canPair = true, oneTap = OneTap.DebuggingOff))
+        assertTrue(shows("Turn on “USB debugging” in Developer options too"))
+        tap("Open Developer options")
+        assertEquals(listOf(SetupAction.OpenDeveloperOptions), done)
+    }
+
+    @Config(sdk = [37])
+    @Test fun `from Android 17, a kept key doesn't`() {
+        show(SetupState(canPair = true, oneTap = OneTap.DebuggingOff))
+        assertFalse(shows("USB debugging"))
+        assertFalse(shows("Open Developer options"))
+    }
+
+    @Config(sdk = [36])
     @Test fun `before Android 17, without Wi-Fi, it doesn't promise to start by itself`() {
         show(SetupState(canPair = true, oneTap = OneTap.NoWifi))
         assertTrue(shows("then switch Wireless debugging on"))
@@ -180,6 +195,7 @@ class SetupScreenTest {
         show(SetupState(server = ServerState.Ready))
         assertTrue(shows("One-tap is ready"))
         assertTrue(shows("Turn Developer options off"))
+        assertTrue("a computer leaves no key to come back with", shows("run the command on your computer again"))
         tap("Turn them off")
         assertEquals(listOf(SetupAction.TurnDebuggingOff), done)
         assertTrue(shows("They’re off"))

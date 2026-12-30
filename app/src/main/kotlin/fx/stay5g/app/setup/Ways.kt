@@ -75,11 +75,7 @@ private fun OnThisPhone(state: SetupState, onAction: (SetupAction) -> Unit) {
             Buttons {
                 Button({ onAction(SetupAction.OpenWirelessDebugging) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_open)) }
                 // USB debugging is one page further out than the button above leads.
-                if (usb != null) {
-                    FilledTonalButton({ onAction(SetupAction.OpenDeveloperOptions) }, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(R.string.phone_open_developer))
-                    }
-                }
+                if (usb != null) DeveloperOptionsButton(onAction)
             }
             Text(
                 stringResource(R.string.phone_note),
@@ -144,3 +140,9 @@ private fun Problem(@StringRes text: Int) = Text(
     color = MaterialTheme.colorScheme.error,
     style = MaterialTheme.typography.bodyLarge,
 )
+
+@Composable
+internal fun DeveloperOptionsButton(onAction: (SetupAction) -> Unit) =
+    FilledTonalButton({ onAction(SetupAction.OpenDeveloperOptions) }, shapes = ButtonDefaults.shapes()) {
+        Text(stringResource(R.string.phone_open_developer))
+    }

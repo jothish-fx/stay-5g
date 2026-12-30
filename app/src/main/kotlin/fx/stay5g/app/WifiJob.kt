@@ -7,6 +7,7 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import android.net.NetworkRequest
 import android.os.Build
@@ -31,9 +32,10 @@ internal fun Context.reArmWhenWifi() {
     // Expedited jobs need Android 12, and so does the pairing that leaves a key to get here with.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     val scheduler = getSystemService(JobScheduler::class.java)
-    // Not setRequiredNetworkType, which waits for working internet.
+    // Not setRequiredNetworkType, which waits for working internet. Android looks only at the default network, and with a
+    // VPN on that is the VPN.
     val job = JobInfo.Builder(WIFI_JOB, ComponentName(this, WifiJobService::class.java))
-        .setRequiredNetwork(NetworkRequest.Builder().addTransportType(TRANSPORT_WIFI).build())
+        .setRequiredNetwork(NetworkRequest.Builder().addTransportType(TRANSPORT_WIFI).removeCapability(NET_CAPABILITY_NOT_VPN).build())
     // Android can run out of room for expedited ones.
     if (scheduler.schedule(job.setExpedited(true).build()) == JobScheduler.RESULT_FAILURE) {
         scheduler.schedule(job.setExpedited(false).build())

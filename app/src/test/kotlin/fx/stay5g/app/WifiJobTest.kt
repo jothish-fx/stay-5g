@@ -2,6 +2,7 @@ package fx.stay5g.app
 
 import android.app.job.JobScheduler
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import android.os.Looper
 import fx.stay5g.app.setup.FakeApplication
@@ -9,10 +10,6 @@ import fx.stay5g.network.adb.Pairing
 import fx.stay5g.network.selfhost.ServerState
 import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,11 +68,22 @@ class WifiJobTest {
         assertEquals(1, app.phone.reArms)
     }
 
+    @Test fun `a job that got its answer lets Android go`() {
+        app.phone.lastReArm.value = Pairing.Failed
+        app.phone.server.value = ServerState.NeedsSetup
+        val service = Robolectric.buildService(WifiJobService::class.java).create().get()
+        service.onStartJob(null)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(shadowOf(service).isJobFinished)
+        assertFalse(shadowOf(service).isRescheduleNeeded)
+    }
+
     @Test fun `the job waits for any Wi-Fi, at once`() {
         app.reArmWhenWifi()
         val job = app.getSystemService(JobScheduler::class.java).allPendingJobs.single()
         assertEquals(WifiJobService::class.java.name, job.service.className)
         assertTrue(job.requiredNetwork!!.hasTransport(TRANSPORT_WIFI))
+        assertFalse("with a VPN on, only the VPN is looked at", job.requiredNetwork!!.hasCapability(NET_CAPABILITY_NOT_VPN))
         assertTrue(job.isExpedited)
         assertFalse(job.isPersisted)
     }

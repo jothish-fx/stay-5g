@@ -45,13 +45,13 @@
     <string name="confirmed">Your phone is on 5G only. After 3 minutes without service, we’ll switch you back to Automatic.</string>
     <string name="switched_back">You had no service for 3 minutes, so we switched you back to Automatic.</string>
     <string name="needs_permission">Allow phone access first, so we can check that 5G works and switch back if it doesn’t.</string>
-    <string name="needs_setup">Shizuku isn’t running, so nothing changed.</string>
+    <string name="needs_setup">One-tap isn’t running, so nothing changed.</string>
     <string name="ignored">Your phone ignored the change. Try its own network screen.</string>
     <string name="no_5g_service">No 5G-only service here, so we switched you back.</string>
     <string name="lost_control">We couldn’t finish. If 5G only was turned on, your phone should switch back by itself in about 30 seconds. With the screen off or during a call, it can take longer.</string>
     <string name="unreadable">We couldn’t read your phone’s current setting, so we didn’t switch.</string>
     <string name="switch_undone">The last switch wasn’t confirmed, so your phone went back to its old setting.</string>
-    <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap with Shizuku instead.</string>
+    <string name="no_hidden_screen">This phone has no hidden network screen. Set up one-tap instead.</string>
     <string name="no_way_to_switch">This phone has no hidden network screen, and one-tap needs Android 12 or later.</string>
     <string name="blocked_5g">Your phone is blocking 5G to save battery.</string>
     <string name="allow_5g">Allow 5G</string>
@@ -141,7 +141,7 @@
     <string name="setup_ready">One-tap is ready</string>
     <string name="setup_ready_more">Switch from the home screen, any time, or from a tile in Quick Settings.</string>
     <string name="debugging_title">Turn Developer options off again</string>
-    <string name="debugging_more">Your phone is safer without them, and some bank apps don’t open while they or USB debugging are on. Turning them off also stops one-tap straight away, until Wireless debugging is on again.</string>
+    <string name="debugging_more">Your phone is safer without them, and some bank apps don’t open while they or USB debugging are on. Turning them off also stops one-tap straight away, until Wireless debugging is on again or, if you used a computer, until you run the command on your computer again.</string>
     <string name="debugging_turn_off">Turn them off</string>
     <string name="debugging_is_off">They’re off.</string>
     <string name="step_done">Done</string>
@@ -182,7 +182,7 @@
     <!-- About -->
     <string name="version">Version %1$s</string>
     <string name="privacy">Privacy</string>
-    <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. Nothing it reads leaves your phone, unless you share a report yourself. It has Android’s internet permission for one thing: to set up one-tap and to try to start it again after a restart, it talks to your phone’s own debugging service, inside the phone. It connects to nothing else, and anyone can check that in the source code. The tap helper looks only at your phone’s network screen, and only while it switches for you.</string>
+    <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. Nothing it reads leaves your phone, unless you share a report yourself. It has Android’s internet permission for one thing: to set up one-tap and to try to start it again after a restart, it talks to your phone’s own debugging service, inside the phone. It connects to nothing else, and anyone can check that in the source code.</string>
     <string name="report">Report your phone</string>
     <string name="report_text">Tell others what works on your phone. The report has your phone’s model and settings, never your number or SIM names. You see it before you share it.</string>
     <string name="report_share">Share report</string>
