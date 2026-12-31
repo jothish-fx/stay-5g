@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (31 December 2026)
 
 - Uninstalling Stay 5G now ends its helper too. Before, it ran until the next restart, and an app installed anew picked it up and didn't offer its own setup.
+- Half the size: 1.5 MB to download instead of 3 MB.
 
 ## 0.3.0 (31 December 2026)
 

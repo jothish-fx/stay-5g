@@ -1,0 +1,2 @@
+• Fixed: uninstalling Stay 5G now ends its helper too. Before, it ran until the next restart, and an app installed anew didn't offer its setup.
+• Half the size to download
