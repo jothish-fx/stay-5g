@@ -32,6 +32,14 @@ Shipped inside the app, all under the Apache License 2.0
   JSpecify annotations, by The JSpecify Authors
 
 
+Drawn from other work
+
+  The letters in the app's icon are outlines from Google Sans Flex,
+  Copyright 2015 The Google Sans Flex Authors
+  https://github.com/googlefonts/googlesans-flex
+  SIL Open Font License 1.1. The font itself isn't in the app.
+
+
 In this repository only
 
   Gradle Wrapper, by Gradle Inc. (Apache License 2.0)

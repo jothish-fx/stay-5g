@@ -1,0 +1,7 @@
+• New home screen: its colour shows how much 5G there is
+• The switch and the call warning always stay on the screen
+• The risk for calls is shown before you choose 5G only
+• Setup shows one step at a time, and says what it changes first
+• Settings replaces the About page
+• A new app icon, and shorter, plainer texts
+• Fixed: a failed setup could leave a debugging setting changed

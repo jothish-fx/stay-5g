@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (31 December 2026)
 
 - A new home screen. Its colour shows the connection: the more 5G, the deeper the green, and grey without any.
 - The switch and the call warning stay on the screen, also with large text and sideways.
@@ -8,7 +8,8 @@
 - Without one-tap, the app now says that nothing switches back by itself.
 - Setup shows one step at a time, ticks off what is done, and says what pairing changes before you pair.
 - Settings replaces the About page, with one-tap, the tile and calls over 5G at the top.
-- Shorter, plainer texts and new icons.
+- A new app icon, and shorter, plainer texts and new icons inside.
+- Fixed: a setup that failed could leave Android's "Disable adb authorization timeout" on.
 
 ## 0.2.0 (31 December 2026)
 

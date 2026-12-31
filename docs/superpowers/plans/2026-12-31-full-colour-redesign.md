@@ -464,4 +464,4 @@ Commit: `docs: new pictures and names after the redesign`
 
 ## After this plan
 
-Only when asked: merge into `main`, push through the Mac mini, sign a 0.3.0 release, and install it on the S24. That phone still has a debug-signed copy, which has to be uninstalled first.
+Only when asked: merge into `main`, push, and publish a signed 0.3.0.
