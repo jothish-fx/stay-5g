@@ -20,7 +20,7 @@ class MainActivityTest {
     /** The check and the call warning are only there. */
     @Test fun `the tile opens Home, whatever page was open`() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup()
-        compose.onNodeWithContentDescription("About").performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Privacy").assertExists()
         activity.newIntent(Intent())
         compose.onNodeWithText("Privacy").assertDoesNotExist()
@@ -32,6 +32,6 @@ class MainActivityTest {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup()
         compose.onNodeWithText("Set up one-tap").performClick()
         activity.newIntent(Intent(Intent.ACTION_MAIN))
-        compose.onNodeWithText("One-tap setup").assertExists()
+        compose.onNodeWithText("A small helper on your phone", substring = true).assertExists()
     }
 }

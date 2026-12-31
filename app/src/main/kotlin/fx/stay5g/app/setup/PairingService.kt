@@ -99,16 +99,26 @@ internal val Pairing.words
         Pairing.Failed -> R.string.pairing_failed
     }
 
+/** How far it is, for a glance at the shade. */
+@StringRes
+private fun titleFor(@StringRes text: Int) = when (text) {
+    R.string.pairing_ask -> R.string.pairing_title_wait
+    R.string.pairing_busy -> R.string.pairing_title_busy
+    Pairing.Done.words -> R.string.setup_ready
+    Pairing.WrongCode.words, Pairing.CodeGone.words, Pairing.DebuggingOff.words -> R.string.pairing_title_again
+    else -> R.string.pairing_title_failed
+}
+
 private fun Context.notify(@StringRes text: Int, canReply: Boolean) =
     getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(text, canReply))
 
 private fun Context.notification(@StringRes text: Int, canReply: Boolean): Notification {
-    val title = if (text == R.string.pairing_done) R.string.setup_ready else R.string.setup_permission
+    val title = if (text == R.string.pairing_done) R.string.setup_ready else R.string.set_up_one_tap
     // Like the app's icon, so that it leads back to the page that was open.
     val back = checkNotNull(packageManager.getLaunchIntentForPackage(packageName)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     return Notification.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.ic_tile)
-        .setContentTitle(getString(title))
+        .setContentTitle(getString(titleFor(text)))
         .setContentText(getString(text))
         .setStyle(Notification.BigTextStyle().bigText(getString(text)))
         .setContentIntent(PendingIntent.getActivity(this, 0, back, PendingIntent.FLAG_IMMUTABLE))

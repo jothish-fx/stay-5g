@@ -113,9 +113,11 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
         /** Taken in light only. They differ from the ones above just in words. */
         private val lightOnly: Map<String, @Composable () -> Unit> =
             mapOf<String, @Composable () -> Unit>(
-                "setup-phone" to setup(SetupState(needsPhone = true)),
+                "setup-phone" to setup(SetupState(needsPhone = true, canPair = true)),
                 "setup-notifications" to setup(SetupState(canPair = true, canNotify = false)),
                 "setup-developer" to setup(SetupState(canPair = true, hasDeveloperOptions = false)),
+                "setup-wifi" to setup(SetupState(canPair = true, onWifi = false)),
+                "setup-debugging-off" to setup(SetupState(canPair = true, oneTap = OneTap.DebuggingOff)),
                 "setup-wrong-code" to setup(SetupState(canPair = true, pairing = Pairing.WrongCode)),
                 "setup-computer" to setup(SetupState(canPair = false)),
                 "setup-done" to setup(SetupState(server = ServerState.Ready)),

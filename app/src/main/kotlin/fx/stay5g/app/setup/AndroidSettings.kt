@@ -28,11 +28,15 @@ internal fun Context.openWirelessDebugging() {
 
 internal fun Context.openDeveloperOptions() = open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
 
+internal fun Context.openWifi() = open(Intent(Settings.ACTION_WIFI_SETTINGS))
+
 /** Where the build number is, which turns on the developer options. */
 internal fun Context.openAboutPhone() = open(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
 
 /** Some versions of Android answer no even when they are on. */
 internal fun Context.seesDeveloperOptions() = Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0
+
+internal fun Context.seesUsbDebugging() = Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) != 0
 
 /** On a page of its own, whatever was open in the settings before. False when this phone has no such page. */
 private fun Context.open(page: Intent) = try {

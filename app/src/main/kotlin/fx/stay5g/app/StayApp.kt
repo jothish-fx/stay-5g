@@ -54,8 +54,10 @@ import fx.stay5g.app.setup.SetupState
 import fx.stay5g.app.setup.askForPairingCode
 import fx.stay5g.app.setup.openAboutPhone
 import fx.stay5g.app.setup.openDeveloperOptions
+import fx.stay5g.app.setup.openWifi
 import fx.stay5g.app.setup.openWirelessDebugging
 import fx.stay5g.app.setup.seesDeveloperOptions
+import fx.stay5g.app.setup.seesUsbDebugging
 import fx.stay5g.app.setup.stopAskingForPairingCode
 import fx.stay5g.app.speed.FloatingSpeed
 import fx.stay5g.app.speed.SPEED_TEST
@@ -178,23 +180,38 @@ private fun Setup(app: StayApplication, focused: Boolean, askForPhone: () -> Uni
     val notifications = remember { context.getSystemService(NotificationManager::class.java) }
     var canNotify by remember { mutableStateOf(notifications.areNotificationsEnabled()) }
     var hasDeveloperOptions by remember { mutableStateOf(context.seesDeveloperOptions()) }
+    var usbDebugging by remember { mutableStateOf(context.seesUsbDebugging()) }
+    var onWifi by remember { mutableStateOf(context.hasWifi()) }
     val askForNotifications = rememberPermission(POST_NOTIFICATIONS) {}
     // Nothing announces these. A command on a computer even changes one while the page just stays there.
     LaunchedEffect(focused) {
         while (focused) {
             canNotify = notifications.areNotificationsEnabled()
             hasDeveloperOptions = context.seesDeveloperOptions()
+            usbDebugging = context.seesUsbDebugging()
+            onWifi = context.hasWifi()
             delay(1.seconds)
         }
     }
     LaunchedEffect(focused, server) { if (focused && server == ServerState.Ready) context.stopAskingForPairingCode() }
     SetupScreen(
-        SetupState(home.needsPhonePermission, server, app.phone.canPair, canNotify, hasDeveloperOptions || hasKey, pairing, home.oneTap),
+        SetupState(
+            needsPhone = home.needsPhonePermission,
+            server = server,
+            canPair = app.phone.canPair,
+            canNotify = canNotify,
+            hasDeveloperOptions = hasDeveloperOptions || hasKey,
+            usbDebugging = usbDebugging,
+            onWifi = onWifi,
+            pairing = pairing,
+            oneTap = home.oneTap,
+        ),
         onAction = {
             when (it) {
                 SetupAction.AllowPhone -> askForPhone()
                 SetupAction.AllowNotifications -> askForNotifications()
                 SetupAction.OpenAboutPhone -> context.openAboutPhone()
+                SetupAction.OpenWifi -> context.openWifi()
                 SetupAction.OpenWirelessDebugging -> {
                     context.askForPairingCode()
                     context.openWirelessDebugging()

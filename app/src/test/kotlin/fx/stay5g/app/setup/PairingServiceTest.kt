@@ -32,6 +32,8 @@ class PairingServiceTest {
     private val shown get() = notifications.activeNotifications.single().notification
     private val text get() = shown.extras.getString(Notification.EXTRA_TEXT).orEmpty()
 
+    private val title get() = shown.extras.getString(Notification.EXTRA_TITLE).orEmpty()
+
     /** What Android does with what the person types into the notification. */
     private fun reply(code: String) {
         val action = shown.actions.single()
@@ -58,6 +60,23 @@ class PairingServiceTest {
         assertTrue(shown.actions.isNullOrEmpty())
     }
 
+    @Test fun `the title says how far it is`() {
+        app.askForPairingCode()
+        assertEquals("Waiting for your code", title)
+        listOf(Pairing.WrongCode, Pairing.CodeGone, Pairing.DebuggingOff).forEach {
+            app.phone.pairing = it
+            reply("111111")
+            assertEquals("$it", "Type the code again", title)
+        }
+        app.phone.pairing = Pairing.Failed
+        reply("123456")
+        assertEquals("Pairing did not work", title)
+        app.askForPairingCode()
+        app.phone.pairing = Pairing.Done
+        reply("123456")
+        assertEquals("One-tap is ready", title)
+    }
+
     @Test fun `it doesn't pop up over the switch to turn on`() {
         app.askForPairingCode()
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, notifications.getNotificationChannel(shown.channelId).importance)
@@ -74,7 +93,7 @@ class PairingServiceTest {
         app.phone.pairing = Pairing.WrongCode
         app.askForPairingCode()
         reply("111111")
-        assertTrue("didn’t work" in text)
+        assertTrue("did not work" in text)
         app.phone.pairing = Pairing.Done
         reply("123456")
         assertEquals(listOf("111111", "123456"), app.phone.codes)

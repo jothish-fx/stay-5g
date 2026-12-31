@@ -1,18 +1,11 @@
 package fx.stay5g.app.setup
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,24 +14,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import fx.stay5g.app.Page
 import fx.stay5g.app.R
 import fx.stay5g.app.canOfferTile
 import fx.stay5g.app.home.OneTap
 import fx.stay5g.app.home.beforeAndroid17
 import fx.stay5g.app.home.noWifiText
+import fx.stay5g.app.home.noWifiTitle
 import fx.stay5g.app.offerTile
+import fx.stay5g.designsystem.MessageCard
+import fx.stay5g.designsystem.OpeningRow
+import fx.stay5g.designsystem.RowGroup
 import fx.stay5g.designsystem.Space
 import fx.stay5g.designsystem.StayTheme
 import fx.stay5g.network.adb.Pairing
@@ -52,6 +46,8 @@ data class SetupState(
     val canPair: Boolean = false,
     val canNotify: Boolean = true,
     val hasDeveloperOptions: Boolean = true,
+    val usbDebugging: Boolean = true,
+    val onWifi: Boolean = true,
     val pairing: Pairing? = null,
     val oneTap: OneTap = OneTap.NeedsSetup,
 )
@@ -60,6 +56,7 @@ enum class SetupAction {
     AllowPhone,
     AllowNotifications,
     OpenAboutPhone,
+    OpenWifi,
     OpenWirelessDebugging,
     OpenDeveloperOptions,
     TurnDebuggingOff,
@@ -76,43 +73,66 @@ fun SetupScreen(
     val ready = state.server == ServerState.Ready
     // A kept key brings one-tap back, so there is no setup to show.
     val kept = !ready && state.oneTap in listOf(OneTap.ReArming, OneTap.DebuggingOff, OneTap.NoWifi)
-    if (!ready && !kept) Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge)
     AnimatedVisibility(ready) { Ready(onBack) }
-    if (!ready || state.needsPhone) {
-        Step(1, state.needsPhone, !state.needsPhone, R.string.setup_phone, R.string.setup_phone_more) {
-            Button({ onAction(SetupAction.AllowPhone) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.allow)) }
+    when {
+        ready || kept -> {
+            if (state.needsPhone) StepList(listOf(SetupStep.Phone), state, onAction)
+            if (kept) KeptKey(state, onAction) else DebuggingOff { onAction(SetupAction.TurnDebuggingOff) }
         }
-    }
-    if (kept) {
-        KeptKey(state, onAction)
-    } else if (!ready) {
-        Step(2, now = !state.needsPhone, done = false, R.string.setup_permission, R.string.setup_permission_more)
-        if (!state.needsPhone) Ways(state, onAction)
-    } else {
-        DebuggingOff { onAction(SetupAction.TurnDebuggingOff) }
+        else -> {
+            Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge)
+            StepList(stepsFor(state.canPair, beforeAndroid17), state, onAction)
+            Text(
+                stringResource(R.string.setup_stops),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            RowGroup {
+                OpeningRow(DesignR.drawable.ic_info, stringResource(R.string.setup_stops_title)) {
+                    listOf(R.string.setup_stops_restart, R.string.setup_stops_usb, R.string.setup_stops_computer).forEach { Text(stringResource(it)) }
+                }
+                if (!state.needsPhone) {
+                    OpeningRow(
+                        DesignR.drawable.ic_computer,
+                        stringResource(R.string.way_computer),
+                        stringResource(R.string.way_computer_more),
+                        startsOpen = !state.canPair,
+                    ) { WithComputer() }
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun KeptKey(state: SetupState, onAction: (SetupAction) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.medium)) {
-    Text(
-        stringResource(
-            when (state.oneTap) {
-                OneTap.DebuggingOff -> R.string.one_tap_debugging_off
-                OneTap.NoWifi -> noWifiText
-                else -> R.string.one_tap_rearming
-            },
-        ),
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.bodyLarge,
-    )
-    // No step for developer options first: with a kept key they were on, and Android 17 can say they are off.
-    if (state.oneTap == OneTap.DebuggingOff) {
-        if (beforeAndroid17) Text(stringResource(R.string.phone_usb), style = MaterialTheme.typography.bodyLarge)
-        Buttons {
-            Button({ onAction(SetupAction.OpenDebuggingSettings) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_open)) }
-            if (beforeAndroid17) DeveloperOptionsButton(onAction)
+    val container = MaterialTheme.colorScheme.surfaceContainer
+    when (state.oneTap) {
+        OneTap.DebuggingOff -> {
+            MessageCard(
+                DesignR.drawable.ic_developer,
+                stringResource(R.string.one_tap_debugging_off),
+                title = stringResource(R.string.one_tap_debugging_off_title),
+                container = container,
+            )
+            // No step for developer options first: with a kept key they were on, and Android 17 can say they are off.
+            Text(stringResource(R.string.one_tap_no_options), style = MaterialTheme.typography.bodyLarge)
+            if (beforeAndroid17) {
+                Text(stringResource(R.string.phone_usb_title), style = MaterialTheme.typography.titleMediumEmphasized)
+                Text(stringResource(R.string.phone_usb), style = MaterialTheme.typography.bodyLarge)
+            }
+            Buttons {
+                Button({ onAction(SetupAction.OpenDebuggingSettings) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.phone_open)) }
+                if (beforeAndroid17) DeveloperOptionsButton(onAction)
+            }
         }
+        OneTap.NoWifi -> MessageCard(DesignR.drawable.ic_wifi, stringResource(noWifiText), title = stringResource(noWifiTitle), container = container)
+        else -> MessageCard(
+            DesignR.drawable.ic_sync,
+            stringResource(R.string.one_tap_rearming),
+            title = stringResource(R.string.one_tap_rearming_title),
+            container = container,
+        )
     }
 }
 
@@ -164,43 +184,6 @@ private fun Section(title: Int, content: @Composable () -> Unit) = Column(vertic
     content()
 }
 
-/** Shows its help only while it is the step to do. */
-@Composable
-private fun Step(
-    number: Int,
-    now: Boolean,
-    done: Boolean,
-    title: Int,
-    help: Int,
-    button: (@Composable () -> Unit)? = null,
-) = Row(horizontalArrangement = Arrangement.spacedBy(Space.medium)) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        Modifier.size(40.dp).background(if (now) colors.primary else colors.surfaceContainerHighest, CircleShape),
-        Alignment.Center,
-    ) {
-        val tint = if (now) colors.onPrimary else colors.onSurfaceVariant
-        if (done) {
-            Icon(painterResource(DesignR.drawable.ic_check), stringResource(R.string.step_done), tint = tint)
-        } else {
-            Text("$number", color = tint, style = MaterialTheme.typography.titleMediumEmphasized)
-        }
-    }
-    Column(Modifier.weight(1f).padding(top = 6.dp)) {
-        Text(
-            stringResource(title),
-            color = if (now) colors.onSurface else colors.onSurfaceVariant,
-            style = MaterialTheme.typography.titleLargeEmphasized,
-        )
-        AnimatedVisibility(now) {
-            Column(Modifier.padding(top = Space.small), Arrangement.spacedBy(Space.medium)) {
-                Text(stringResource(help), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
-                button?.invoke()
-            }
-        }
-    }
-}
-
 @PreviewLightDark
 @Composable
-private fun SetupPreview() = StayTheme { SetupScreen(SetupState(), {}, {}) }
+private fun SetupPreview() = StayTheme { SetupScreen(SetupState(canPair = true), {}, {}) }
