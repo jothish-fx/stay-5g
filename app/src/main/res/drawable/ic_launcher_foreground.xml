@@ -3,10 +3,17 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFF"
-        android:pathData="M54,35 L73,48.8 L65.7,71.2 L42.3,71.2 L35,48.8 Z"
-        android:strokeWidth="8"
-        android:strokeColor="#FFF"
-        android:strokeLineJoin="round" />
+    <!-- 53 x 51 dp. Android asks for at least 48 x 48, and clips anything beyond 66 x 66. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.15"
+        android:scaleY="1.15">
+        <path
+            android:fillColor="#FFF"
+            android:pathData="M54,35 L73,48.8 L65.7,71.2 L42.3,71.2 L35,48.8 Z"
+            android:strokeWidth="8"
+            android:strokeColor="#FFF"
+            android:strokeLineJoin="round" />
+    </group>
 </vector>

@@ -25,7 +25,7 @@ Code adapted from other projects
 Shipped inside the app, all under the Apache License 2.0
 
   AndroidX and Jetpack Compose, by The Android Open Source Project
-  Material Icons, by Google
+  Material Symbols, by Google
   Kotlin and kotlinx libraries, by JetBrains
   Okio, by Square
   Guava ListenableFuture, by Google
