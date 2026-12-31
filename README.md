@@ -12,9 +12,9 @@ One tap locks your Android phone to 5G, checks that it really worked,<br>and bri
 
 [Get it](#get-it) · [Set up one-tap](#set-up-one-tap) · [Does it work on my phone?](#does-it-work-on-my-phone) · [Privacy](PRIVACY.md)
 
-<img src="app/src/test/screenshots/dark/automatic.png" width="220" alt="Home screen on Automatic: the phone is using 5G together with 4G">&nbsp;&nbsp;
-<img src="app/src/test/screenshots/dark/confirmed.png" width="220" alt="Home screen on 5G only: the phone is on standalone 5G and isn't using 4G at all">&nbsp;&nbsp;
-<img src="app/src/test/screenshots/dark/speed.png" width="220" alt="Speed comparison between standalone 5G and 4G">
+<img src="app/src/test/screenshots/dark/automatic.png" width="220" alt="Home screen on Automatic: the phone is on 5G with 4G">&nbsp;&nbsp;
+<img src="app/src/test/screenshots/dark/confirmed.png" width="220" alt="Home screen on 5G only, in green: the phone is on 5G without 4G, and a warning about calls sits above the switch">&nbsp;&nbsp;
+<img src="app/src/test/screenshots/dark/speed.png" width="220" alt="Speed comparison between 5G without 4G and with 4G">
 
 </div>
 
@@ -59,7 +59,7 @@ You need Android 10 or later, and a carrier with standalone 5G (5G that doesn't 
 
 ## Set up one-tap
 
-Open Stay 5G, tap **Set up one-tap**, allow phone access and pick a way:
+Open Stay 5G, tap **Set up one-tap**, and follow the steps. There are two ways:
 
 | Way | Needs | How | After a restart |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ Starting the helper on the phone needs Wi-Fi, because Android only offers Wirele
 - Keep **USB debugging** on in Developer options. Without it, Android stops one-tap when you leave Wi-Fi.
 - A restart can switch Wireless debugging off. Then switch it on again; you usually don't need a new code.
 
-Some bank apps don't open while Developer options or USB debugging are on. After setup, **Turn them off** in Stay 5G switches them and Wireless debugging off, but that also stops one-tap.
+Some bank apps don't open while Developer options or USB debugging are on. After setup, **Turn off Developer options** in Stay 5G switches them and Wireless debugging off, but that also stops one-tap.
 
 ## Does it work on my phone?
 
@@ -86,14 +86,14 @@ Some bank apps don't open while Developer options or USB debugging are on. After
 
 It was also tested on Android 15 and 17 emulators. Anything else is untested, so it may or may not work.
 
-**[Tell us about your phone](https://github.com/jothish-fx/stay-5g/issues/new?template=report-your-phone.yml).** It takes a minute, and it's the most useful thing you can do for the next person. The app writes most of the report for you, under **About > Report your phone**.
+**[Tell us about your phone](https://github.com/jothish-fx/stay-5g/issues/new?template=report-your-phone.yml).** It takes a minute, and it's the most useful thing you can do for the next person. The app writes most of the report for you, under **Settings > Report your phone**.
 
 ## Privacy
 
 Nothing the app reads leaves your phone, unless you share a phone report yourself. The full [privacy policy](PRIVACY.md) is short. The parts people ask about most:
 
 - **Internet permission:** Android requires it even for a connection that stays inside the phone. Stay 5G uses it only to set up one-tap on the phone and to start it again after a restart, by talking to the phone's own debugging service. Android grants it at install without asking. All connections are made in one function, [`connectToThisPhone`](network/src/main/kotlin/fx/stay5g/network/adb/AdbKey.kt), and a test fails if any other code opens one.
-- **Helper:** it runs with the same rights as a computer connected over adb, which is more than switching networks takes. Stay 5G uses it only for the phone's network settings and, when you tap **Turn them off**, to turn off Developer options and debugging.
+- **Helper:** it runs with the same rights as a computer connected over adb, which is more than switching networks takes. Stay 5G uses it only for the phone's network settings and, when you tap **Turn off Developer options**, to turn off Developer options and debugging.
 - **Setup key:** when you set up on the phone, Stay 5G keeps the key that pairing makes, so it can start the helper again without a new code. The key stays in Android's keystore and can't be copied off the phone. The phone lists it as "Stay-5G" under **Wireless debugging > Paired devices**. To take the access away, remove it there and restart the phone.
 - **Computers you allowed before:** Android would drop the setup key a week after pairing, so setting up on the phone also switches on **Disable adb authorization timeout** in Developer options. Computers you already allowed to debug this phone then stay allowed too. You can switch it off again there, but then you need a new code when the key runs out.
 

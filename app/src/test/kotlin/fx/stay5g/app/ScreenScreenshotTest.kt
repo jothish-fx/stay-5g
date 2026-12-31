@@ -96,7 +96,6 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
             "confirmed" to home(oneTap.copy(Connection.Standalone5g, held = true, notice = Notice.Confirmed, showCallWarning = true)),
             "blocked" to home(oneTap.copy(Connection.FourG, sims = twoSims, slot = 1, blocked5g = true)),
             "calls-off" to home(oneTap.copy(Connection.Standalone5g, held = true, showCallWarning = true, sims = twoSims, callsOver5g = false)),
-            "calls-on" to home(oneTap.copy(callsOver5g = true)),
             "hidden" to home(HomeState(Connection.FourG)),
             "hidden-set" to home(HomeState(Connection.NoService, showCallWarning = true, sims = twoSims)),
             "no-permission" to home(HomeState(needsPhonePermission = true)),

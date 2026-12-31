@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- A new home screen. Its colour shows the connection: the more 5G, the deeper the green, and grey without any.
+- The switch and the call warning stay on the screen, also with large text and sideways.
+- The risk for calls is shown before you choose 5G only, not just after.
+- Without one-tap, the app now says that nothing switches back by itself.
+- Setup shows one step at a time, ticks off what is done, and says what pairing changes before you pair.
+- Settings replaces the About page, with one-tap, the tile and calls over 5G at the top.
+- Shorter, plainer texts and new icons.
+
 ## 0.2.0 (31 December 2026)
 
 The first public version.

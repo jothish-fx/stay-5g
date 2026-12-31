@@ -26,13 +26,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /** Rows that belong together. The group is round, the rows in it hardly are. */
@@ -43,7 +46,11 @@ fun RowGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 /** Does something when tapped. Without [onClick] it only says something. */
 @Composable
 fun ActionRow(@DrawableRes icon: Int, title: String, summary: String?, onClick: (() -> Unit)?) = RowSurface {
-    Header(icon, title, summary, if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
+    Header(icon, title, summary, if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)) {
+        // It leads somewhere else, so it points to the side, where the others open downwards.
+        val aside = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -90f else 90f
+        if (onClick != null) Icon(painterResource(R.drawable.ic_expand), contentDescription = null, Modifier.rotate(aside))
+    }
 }
 
 @Composable

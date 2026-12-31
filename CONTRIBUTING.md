@@ -4,7 +4,7 @@ Thanks for helping. You don't need to write code to be useful here.
 
 ## Report your phone
 
-This helps the most. Use the [Report your phone](https://github.com/jothish-fx/stay-5g/issues/new?template=report-your-phone.yml) form and say what worked. The app writes most of it for you, under **About > Report your phone**.
+This helps the most. Use the [Report your phone](https://github.com/jothish-fx/stay-5g/issues/new?template=report-your-phone.yml) form and say what worked. The app writes most of it for you, under **Settings > Report your phone**.
 
 **Never include phone numbers, SIM numbers, cell IDs or pairing codes** in a report, a screenshot or a log.
 
