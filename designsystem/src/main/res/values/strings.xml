@@ -1,0 +1,5 @@
+<resources>
+    <!-- TalkBack says these for a row that opens in place. -->
+    <string name="row_open">Open</string>
+    <string name="row_closed">Closed</string>
+</resources>

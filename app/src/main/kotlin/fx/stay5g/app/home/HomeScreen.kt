@@ -174,7 +174,8 @@ private fun Status(state: HomeState, shape: Dp, onAskPermission: () -> Unit) {
             state.checking -> ShapeState.Checking
             state.connection == Connection.Standalone5g -> ShapeState.Pentagon
             state.connection == Connection.NoService -> ShapeState.Hollow
-            else -> ShapeState.Soft
+            state.connection == Connection.FiveGWith4g -> ShapeState.With4g
+            else -> ShapeState.Plain
         },
         label = stringResource(if (state.checking) R.string.short_5g else words.short),
         modifier = Modifier.size(shape),

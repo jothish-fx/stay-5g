@@ -1,5 +1,6 @@
 package fx.stay5g.designsystem
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -9,8 +10,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,8 +30,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.abs
@@ -39,38 +47,38 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.launch
 
 enum class ShapeState {
-    /** Connected, but not to standalone 5G. */
-    Soft,
+    /** On standalone 5G. The only shape with five sides. */
+    Pentagon,
+
+    /** On 5G that leans on 4G. */
+    With4g,
 
     /** Waiting for the phone. Turns until the answer comes. */
     Checking,
 
-    /** On standalone 5G. The only shape with five sides. */
-    Pentagon,
+    /** Connected, but not to 5G, or not known. */
+    Plain,
 
     /** No service. */
     Hollow,
 }
 
-/** Shows the connection as a shape. Hidden from TalkBack, so say the same thing in text next to it. */
+/**
+ * Shows the connection as a shape, with a [label] and a small [note] or an [icon] in it. Hidden from TalkBack, so say the
+ * same thing in text next to it. For the same reason, the label grows with the shape and not with the text setting.
+ */
 @Composable
-fun StateShape(state: ShapeState, label: String, modifier: Modifier = Modifier) {
+fun StateShape(state: ShapeState, label: String?, modifier: Modifier = Modifier, note: String? = null, @DrawableRes icon: Int? = null) {
     val motion = MaterialTheme.motionScheme
     val shape = remember { MorphingShape(state) }
     LaunchedEffect(state) { shape.show(state, motion.slowSpatialSpec()) }
 
-    val colors = MaterialTheme.colorScheme
-    val (fillTarget, contentTarget) = when (state) {
-        ShapeState.Soft -> colors.primaryContainer to colors.onPrimaryContainer
-        ShapeState.Checking -> colors.tertiaryContainer to colors.onTertiaryContainer
-        ShapeState.Pentagon -> colors.primary to colors.onPrimary
-        ShapeState.Hollow -> colors.surface to colors.onSurface
-    }
-    val fill by animateColorAsState(fillTarget, motion.slowEffectsSpec(), label = "fill")
-    val content by animateColorAsState(contentTarget, motion.slowEffectsSpec(), label = "content")
+    val colors = stateColors(state)
+    val fill by animateColorAsState(colors.shape, motion.slowEffectsSpec(), label = "fill")
+    val content by animateColorAsState(colors.label, motion.slowEffectsSpec(), label = "content")
     val outline by animateFloatAsState(if (state == ShapeState.Hollow) 1f else 0f, motion.slowEffectsSpec(), label = "outline")
 
-    Box(
+    BoxWithConstraints(
         modifier
             .aspectRatio(1f)
             .clearAndSetSemantics {}
@@ -79,20 +87,33 @@ fun StateShape(state: ShapeState, label: String, modifier: Modifier = Modifier) 
                 rotate(shape.degrees) {
                     val path = shape.path(center, (size.minDimension - stroke) / 2)
                     drawPath(path, fill)
-                    if (outline > 0f) drawPath(path, colors.outline, alpha = outline.coerceAtMost(1f), style = Stroke(stroke))
+                    if (outline > 0f) drawPath(path, content, alpha = outline.coerceAtMost(1f), style = Stroke(stroke))
                 }
             },
         contentAlignment = Alignment.Center,
     ) {
+        val width = maxWidth
         AnimatedContent(
-            targetState = label,
+            targetState = Triple(label, note, icon),
             transitionSpec = {
                 (fadeIn(motion.defaultEffectsSpec()) + scaleIn(motion.defaultSpatialSpec(), initialScale = .8f))
                     .togetherWith(fadeOut(motion.fastEffectsSpec()))
             },
             label = "label",
-        ) { Text(it, color = content, style = MaterialTheme.typography.displayMediumEmphasized, maxLines = 1) }
+        ) { (label, note, icon) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (icon != null) Icon(painterResource(icon), contentDescription = null, Modifier.size(width * .34f), tint = content)
+                if (label != null) Words(label, width * if (label.length > 2) .19f else .27f, content)
+                if (note != null) Words(note, width * .12f, content)
+            }
+        }
     }
+}
+
+@Composable
+private fun Words(text: String, height: Dp, color: Color) {
+    val size = with(LocalDensity.current) { height.toSp() }
+    Text(text, color = color, fontSize = size, lineHeight = size * 1.15f, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
 }
 
 /**
@@ -152,7 +173,7 @@ private fun angle(i: Int) = i * TURN / POINTS
 
 private fun outlineOf(state: ShapeState) = FloatArray(POINTS) {
     when (state) {
-        ShapeState.Soft, ShapeState.Hollow -> .95f + .05f * cos(COOKIE_BUMPS * angle(it))
+        ShapeState.With4g, ShapeState.Plain, ShapeState.Hollow -> .95f + .05f * cos(COOKIE_BUMPS * angle(it))
         ShapeState.Checking -> roundedPolygon(4, angle(it), inner = .78f, corner = .42f)
         ShapeState.Pentagon -> roundedPolygon(5, angle(it), inner = .87f, corner = .26f)
     }
@@ -178,4 +199,4 @@ private fun PentagonPreview() = StayTheme { StateShape(ShapeState.Pentagon, "5G"
 
 @PreviewLightDark
 @Composable
-private fun SoftPreview() = StayTheme { StateShape(ShapeState.Soft, "4G") }
+private fun With4gPreview() = StayTheme { StateShape(ShapeState.With4g, "5G", note = "+4G") }
