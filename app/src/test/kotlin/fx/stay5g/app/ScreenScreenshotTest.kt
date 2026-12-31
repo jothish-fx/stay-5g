@@ -12,13 +12,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
-import fx.stay5g.app.about.AboutScreen
 import fx.stay5g.app.home.FloatingStepsContent
 import fx.stay5g.app.home.HiddenScreenSteps
 import fx.stay5g.app.home.HomeScreen
 import fx.stay5g.app.home.HomeState
 import fx.stay5g.app.home.Notice
+import fx.stay5g.app.home.OneTap
 import fx.stay5g.app.home.Route
+import fx.stay5g.app.settings.SettingsScreen
 import fx.stay5g.app.setup.SetupScreen
 import fx.stay5g.app.setup.SetupState
 import fx.stay5g.app.speed.FloatingSpeed
@@ -106,7 +107,7 @@ abstract class ScreenScreenshotTest(private val look: String, private val screen
             "setup" to setup(SetupState(canPair = true)),
             "speed" to { SpeedScreen(SpeedState(results = speeds), {}, {}, {}, {}, {}) },
             "speed-floating" to { Box(Modifier.size(180.dp, 120.dp)) { FloatingSpeed(SpeedState(measuring = true, now = Speed(412_000_000, 3_400_000))) } },
-            "about" to { AboutScreen({}, {}, {}, {}) },
+            "settings" to { SettingsScreen(oneTap.copy(oneTap = OneTap.Ready, callsOver5g = true), {}, {}, {}, {}, {}) },
         )
 
         /** Taken in light only. They differ from the ones above just in words. */

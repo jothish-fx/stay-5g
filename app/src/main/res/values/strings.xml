@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">Stay 5G</string>
     <string name="back">Back</string>
-    <string name="about">About</string>
     <string name="settings">Settings</string>
+    <string name="version">Version</string>
 
     <!-- What the phone is connected to. The short ones go inside the shape. -->
     <string name="short_5g">5G</string>
@@ -40,11 +40,17 @@
     <string name="call_warning_off">Calls over 5G is off. Calls may not work, including emergency calls.</string>
     <string name="turn_on">Turn on</string>
     <string name="call_warning_other">%1$s may still be on 5G only. Calls on that SIM may not work, including emergency calls.</string>
-    <string name="calls_over_5g">Calls over 5G</string>
-    <string name="calls_over_5g_on">On. This works where your network supports it.</string>
-    <string name="calls_over_5g_off">Off. On 5G only, your calls may fail.</string>
+    <string name="calls_over_5g">Calls over 5G (VoNR)</string>
+    <string name="calls_over_5g_on">On. Works only if your network supports it.</string>
+    <string name="calls_over_5g_off">Off. On 5G only, calls may fail, including emergency calls.</string>
     <string name="sim_number">SIM %1$d</string>
     <string name="one_tap_offer_title">Switch with one tap</string>
+    <string name="one_tap">One-tap</string>
+    <string name="one_tap_state_ready">Ready</string>
+    <string name="one_tap_state_starting">Starting again</string>
+    <string name="one_tap_state_debugging">Needs Wireless debugging</string>
+    <string name="one_tap_state_wifi">Waiting for Wi-Fi</string>
+    <string name="one_tap_state_setup">Not set up</string>
     <string name="one_tap_offer">Set it up once. It takes about 2 minutes.</string>
     <string name="one_tap_rearming_title">One-tap is starting again</string>
     <string name="set_up_one_tap">Set up one-tap</string>
@@ -191,18 +197,20 @@
     <!-- Quick Settings tile. Very little room. -->
     <string name="tile_checking">Checking…</string>
     <string name="tile_unknown">Open app</string>
-    <string name="tile_title">Quick Settings</string>
-    <string name="tile_text">Switch from the notification shade. It needs one-tap. Otherwise, the tile only opens Stay 5G.</string>
+    <string name="tile_title">Quick Settings tile</string>
+    <string name="tile_text">Add it to switch from the notification shade.</string>
     <string name="tile_add">Add tile</string>
 
     <!-- About -->
-    <string name="version">Version %1$s</string>
     <string name="privacy">Privacy</string>
+    <string name="privacy_short">No ads, accounts or tracking</string>
     <string name="privacy_text">Stay 5G has no ads, no accounts and no tracking. Nothing it reads leaves your phone, unless you share a report yourself. It has Android’s internet permission for one thing: to set up one-tap and to try to start it again after a restart, it talks to your phone’s own debugging service, inside the phone. It connects to nothing else, and anyone can check that in the source code.</string>
     <string name="report">Report your phone</string>
+    <string name="report_short">Tell others what works</string>
     <string name="report_text">Tell others what works on your phone. The report has your phone’s model and settings, never your number or SIM names. You see it before you share it.</string>
     <string name="report_share">Share report</string>
     <string name="open_source">Open source</string>
+    <string name="open_source_short">Free software, GNU GPL v3</string>
     <string name="open_source_text">Stay 5G is free software under the GNU General Public License, version 3. It comes with no warranty.\n\nIt is built with Kotlin, Jetpack Compose, Material Icons and other AndroidX libraries (Apache License 2.0). Its one-tap helper adapts code from Shizuku (Apache License 2.0) and Shizuku-API (MIT License), both by RikkaW.</string>
     <string name="gpl">GNU GPL v3</string>
     <string name="apache">Apache License 2.0</string>

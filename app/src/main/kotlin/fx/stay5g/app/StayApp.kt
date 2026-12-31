@@ -39,14 +39,14 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import fx.stay5g.app.about.AboutScreen
-import fx.stay5g.app.about.Licence
-import fx.stay5g.app.about.LicenceScreen
-import fx.stay5g.app.about.sharePhoneReport
 import fx.stay5g.app.home.FloatingStepsContent
 import fx.stay5g.app.home.HomeAction
 import fx.stay5g.app.home.HomeScreen
 import fx.stay5g.app.home.HomeViewModel
+import fx.stay5g.app.settings.Licence
+import fx.stay5g.app.settings.LicenceScreen
+import fx.stay5g.app.settings.SettingsScreen
+import fx.stay5g.app.settings.sharePhoneReport
 import fx.stay5g.app.setup.PairingService
 import fx.stay5g.app.setup.SetupAction
 import fx.stay5g.app.setup.SetupScreen
@@ -69,7 +69,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object Home : NavKey
 @Serializable data object Setup : NavKey
 @Serializable data object Speed : NavKey
-@Serializable data object About : NavKey
+/** The page called Settings, which is also the name of an Android class. */
+@Serializable data object Options : NavKey
 @Serializable data class LicenceText(val licence: Licence) : NavKey
 
 @Composable
@@ -118,7 +119,7 @@ fun StayApp(app: StayApplication, asked: Int) {
                 LaunchedEffect(focused, owner) {
                     if (focused) owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { home.watch() }
                 }
-                HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onSpeed = { open(Speed) }, onSettings = { open(About) })
+                HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onSpeed = { open(Speed) }, onSettings = { open(Options) })
             }
             entry<Setup> {
                 Setup(app, focused, askPermission, back)
@@ -139,10 +140,16 @@ fun StayApp(app: StayApplication, asked: Int) {
                     back,
                 )
             }
-            entry<About> {
+            entry<Options> {
                 val state by home.state.collectAsStateWithLifecycle()
-                val setUp = { open(Setup) }.takeIf { state.canSetUpOneTap }
-                AboutScreen({ context.sharePhoneReport(home.state.value, it) }, { open(LicenceText(it)) }, setUp, back)
+                SettingsScreen(
+                    state,
+                    home::onAction,
+                    onReport = { context.sharePhoneReport(home.state.value, it) },
+                    onLicence = { open(LicenceText(it)) },
+                    onSetup = { open(Setup) },
+                    back,
+                )
             }
             entry<LicenceText> { LicenceScreen(it.licence, back) }
         },

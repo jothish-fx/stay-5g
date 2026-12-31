@@ -1,4 +1,4 @@
-package fx.stay5g.app.about
+package fx.stay5g.app.settings
 
 import fx.stay5g.app.home.HomeState
 import fx.stay5g.app.home.Route

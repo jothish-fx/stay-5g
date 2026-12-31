@@ -1,4 +1,4 @@
-package fx.stay5g.app.about
+package fx.stay5g.app.settings
 
 import android.content.Context
 import android.content.Intent
