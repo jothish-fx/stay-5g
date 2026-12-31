@@ -44,7 +44,7 @@ fun MessageCard(
                 Text(text, style = if (title == null) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium)
             }
         }
-        if (buttons != null) FlowRow(Modifier.align(Alignment.End), content = buttons)
+        if (buttons != null) FlowRow(Modifier.align(Alignment.End).padding(top = Space.small), content = buttons)
     }
 }
 

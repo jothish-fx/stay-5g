@@ -118,7 +118,7 @@ fun StayApp(app: StayApplication, asked: Int) {
                 LaunchedEffect(focused, owner) {
                     if (focused) owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { home.watch() }
                 }
-                HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onSpeed = { open(Speed) }, onAbout = { open(About) })
+                HomeScreen(state, home::onAction, askPermission, onSetup = { open(Setup) }, onSpeed = { open(Speed) }, onSettings = { open(About) })
             }
             entry<Setup> {
                 Setup(app, focused, askPermission, back)

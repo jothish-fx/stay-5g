@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import fx.stay5g.app.R
+import fx.stay5g.designsystem.CautionNote
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.designsystem.Space
 import fx.stay5g.designsystem.StayTheme
@@ -58,6 +59,7 @@ fun HiddenScreenSteps(purpose: ModeChoice, sim: Sim?, onOpen: () -> Unit) = Colu
             Text(step, style = MaterialTheme.typography.bodyLarge)
         }
     }
+    if (on) CautionNote(stringResource(R.string.call_warning), more = stringResource(R.string.sheet_no_safety))
     Button(
         onOpen,
         modifier = Modifier.fillMaxWidth().padding(top = Space.small).heightIn(ButtonDefaults.MediumContainerHeight),

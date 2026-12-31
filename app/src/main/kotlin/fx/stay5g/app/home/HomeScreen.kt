@@ -1,127 +1,165 @@
 package fx.stay5g.app.home
 
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import fx.stay5g.app.R
 import fx.stay5g.designsystem.CautionNote
+import fx.stay5g.designsystem.MessageCard
 import fx.stay5g.designsystem.ModeChoice
 import fx.stay5g.designsystem.ModeControl
-import fx.stay5g.designsystem.ShapeState
 import fx.stay5g.designsystem.Space
 import fx.stay5g.designsystem.StateShape
 import fx.stay5g.designsystem.StayTheme
+import fx.stay5g.designsystem.stateColors
 import fx.stay5g.network.Connection
 import fx.stay5g.designsystem.R as DesignR
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The colour of the state fills everything but the panel, which holds what must always be in reach. */
 @Composable
 fun HomeScreen(
-    latest: HomeState,
+    state: HomeState,
     onAction: (HomeAction) -> Unit,
     onAskPermission: () -> Unit,
     onSetup: () -> Unit,
     onSpeed: () -> Unit,
-    onAbout: () -> Unit,
+    onSettings: () -> Unit,
 ) {
-    // The phone can leave 5G again before the message about it is gone.
-    val on4g = latest.connection == Connection.FourG || latest.connection == Connection.FiveGWith4g
-    val state = if (on4g && latest.notice == Notice.Confirmed) latest.copy(notice = null) else latest
     var sheet by rememberSaveable { mutableStateOf<ModeChoice?>(null) }
     ResultHaptics(state)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    IconButton(onSpeed) { Icon(painterResource(DesignR.drawable.ic_speed), stringResource(R.string.speed_title)) }
-                    IconButton(onAbout) { Icon(painterResource(DesignR.drawable.ic_info), stringResource(R.string.about)) }
-                },
-            )
-        },
-    ) { padding ->
-        Panes(
-            padding,
-            status = { shape -> Status(state, shape, onAskPermission) },
-            controls = {
-                SimPicker(state, onAction)
-                Results(state, onAction, onAskPermission, onSetup, onUseHiddenScreen = { sheet = it })
-                if (state.route == Route.HiddenScreen && state.canSetUpOneTap) {
-                    when (state.oneTap) {
-                        OneTap.ReArming -> Text(stringResource(R.string.one_tap_rearming))
-                        OneTap.DebuggingOff -> {
-                            Text(stringResource(R.string.one_tap_debugging_off))
-                            Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.one_tap_fix)) }
+    val status = statusOf(state)
+    val colors = stateColors(status.shape)
+    val motion = MaterialTheme.motionScheme
+    val area by animateColorAsState(colors.area, motion.slowEffectsSpec(), label = "area")
+    val text by animateColorAsState(colors.text, motion.slowEffectsSpec(), label = "text")
+    val surface = MaterialTheme.colorScheme.surface
+
+    val result = (messageOf(state) as? Message.Result)?.notice
+    val message: @Composable (Color) -> Unit = { container ->
+        CurrentMessage(state, container, onAction, onAskPermission, onSetup, onUseHiddenScreen = { sheet = it })
+    }
+    val top: @Composable (Dp) -> Unit = { height ->
+        val large = LocalDensity.current.fontScale > 1.3f
+        Connection(state, status, text, (if (large) 104.dp else 208.dp).coerceAtMost(height * .42f), onAskPermission)
+    }
+    val controls: @Composable () -> Unit = { Controls(state, onAction, onUseHiddenScreen = { sheet = it }) }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(area)) {
+        val height = maxHeight
+        // An unfolded phone is wide too, but side by side would leave most of it empty.
+        if (maxWidth < 600.dp || maxWidth < maxHeight) {
+            StatusBarIcons(dark = colors.area.luminance() > .5f)
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+                Bar(text, onSpeed, onSettings)
+                Scrolling(Modifier.weight(1f), result) { space ->
+                    SimPicker(state, text, onAction)
+                    top(space)
+                    message(surface)
+                }
+                Panel(state, onAction, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), Modifier.heightIn(max = height * .6f), controls)
+            }
+        } else {
+            StatusBarIcons(dark = surface.luminance() > .5f)
+            Column {
+                Spacer(Modifier.fillMaxWidth().background(surface).windowInsetsTopHeight(WindowInsets.safeDrawing))
+                Row(Modifier.weight(1f)) {
+                    Scrolling(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Start))) { space ->
+                        SimPicker(state, text, onAction)
+                        top(space)
+                        Spacer(Modifier)
+                    }
+                    Surface(Modifier.weight(1f).fillMaxHeight(), RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)) {
+                        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))) {
+                            Bar(MaterialTheme.colorScheme.onSurface, onSpeed, onSettings)
+                            Scrolling(Modifier.weight(1f), result) {
+                                Spacer(Modifier)
+                                message(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            }
+                            // Without a message there is nothing to leave room for.
+                            val share = if (messageOf(state) == null) .8f else .6f
+                            Panel(state, onAction, RoundedCornerShape(topStart = 28.dp), Modifier.heightIn(max = height * share), controls)
                         }
-                        OneTap.NoWifi -> Text(stringResource(noWifiText))
-                        else -> Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.set_up_one_tap)) }
                     }
                 }
-                Controls(state, onAction, onUseHiddenScreen = { sheet = it })
-                CallsOver5g(state, onAction)
-            },
-        )
+            }
+        }
     }
 
     sheet?.let { purpose ->
@@ -137,115 +175,162 @@ fun HomeScreen(
     }
 }
 
-/** Controls at the bottom, within reach of a thumb, or beside the status when there is room. */
+/** The clock and battery are drawn on this screen's colour, which can be dark in the light theme. */
 @Composable
-private fun Panes(padding: PaddingValues, status: @Composable (shape: Dp) -> Unit, controls: @Composable () -> Unit) =
-    BoxWithConstraints(Modifier.fillMaxSize().padding(padding), Alignment.TopCenter) {
-        val height = maxHeight
-        // Smaller when the words need the room.
-        val shape = (if (LocalDensity.current.fontScale > 1.3f) 160.dp else 232.dp).coerceAtMost(height * .45f)
-        val pane = Modifier.verticalScroll(rememberScrollState()).heightIn(min = height).padding(Space.large)
-        if (maxWidth >= 600.dp) {
-            Row(Modifier.fillMaxSize(), Arrangement.Center) {
-                Column(pane.weight(1f), Arrangement.Center, Alignment.CenterHorizontally) { status(shape) }
-                Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).heightIn(min = height).padding(Space.large),
-                    Arrangement.spacedBy(Space.medium, Alignment.CenterVertically),
-                    Alignment.CenterHorizontally,
-                ) { controls() }
-            }
-        } else {
-            Column(pane, Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
-                Column(Modifier.padding(vertical = Space.medium), horizontalAlignment = Alignment.CenterHorizontally) { status(shape) }
-                Column(
-                    Modifier.widthIn(max = Space.contentWidth),
-                    Arrangement.spacedBy(Space.medium),
-                    Alignment.CenterHorizontally,
-                ) { controls() }
-            }
-        }
+private fun StatusBarIcons(dark: Boolean) {
+    val window = LocalActivity.current?.window ?: return
+    val view = LocalView.current
+    DisposableEffect(window, dark) {
+        val bars = WindowCompat.getInsetsController(window, view)
+        val before = bars.isAppearanceLightStatusBars
+        bars.isAppearanceLightStatusBars = dark
+        onDispose { bars.isAppearanceLightStatusBars = before }
     }
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Status(state: HomeState, shape: Dp, onAskPermission: () -> Unit) {
-    val words = wordsFor(state.connection)
-    StateShape(
-        when {
-            state.checking -> ShapeState.Checking
-            state.connection == Connection.Standalone5g -> ShapeState.Pentagon
-            state.connection == Connection.NoService -> ShapeState.Hollow
-            state.connection == Connection.FiveGWith4g -> ShapeState.With4g
-            else -> ShapeState.Plain
-        },
-        label = stringResource(if (state.checking) R.string.short_5g else words.short),
-        modifier = Modifier.size(shape),
-    )
+private fun Bar(color: Color, onSpeed: () -> Unit, onSettings: () -> Unit) = TopAppBar(
+    title = { Text(stringResource(R.string.app_name)) },
+    actions = {
+        IconButton(onSpeed) { Icon(painterResource(DesignR.drawable.ic_speed), stringResource(R.string.speed_title)) }
+        IconButton(onSettings) { Icon(painterResource(DesignR.drawable.ic_settings), stringResource(R.string.settings)) }
+    },
+    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, titleContentColor = color, actionIconContentColor = color),
+    windowInsets = WindowInsets(),
+)
+
+/** Spreads its content over the height, and scrolls once that is too little. What just happened is at the end, so [result] scrolls there. */
+@Composable
+private fun Scrolling(modifier: Modifier, result: Notice? = null, content: @Composable (height: Dp) -> Unit) = BoxWithConstraints(modifier.fillMaxWidth(), Alignment.TopCenter) {
+    val height = maxHeight
+    val scroll = rememberScrollState()
+    // It grows while it appears, so the end moves.
+    LaunchedEffect(result) { if (result != null) snapshotFlow { scroll.maxValue }.collect(scroll::animateScrollTo) }
     Column(
-        Modifier.padding(top = Space.large).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        Arrangement.spacedBy(Space.small),
+        Modifier.verticalScroll(scroll).heightIn(min = height).widthIn(max = Space.contentWidth)
+            .padding(horizontal = Space.medium).padding(bottom = Space.medium),
+        Arrangement.SpaceBetween,
         Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(if (state.checking) R.string.checking else words.title),
-            Modifier.semantics { heading() },
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
-        )
-        val more = when {
-            state.checking -> R.string.checking_more
-            state.needsPhonePermission -> R.string.unknown_permission
-            // The warning shows while 5G only is meant to be on, but a notice can be about leaving it.
-            state.showCallWarning && state.notice == null && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) ->
-                R.string.not_in_effect
-            state.showCallWarning && state.connection == Connection.NoService && (state.notice == null || state.notice == Notice.Confirmed) ->
-                R.string.no_signal_on_5g_only
-            state.weak5g && state.connection == Connection.Standalone5g -> R.string.weak_5g
-            else -> words.more
-        }
-        if (more != null) {
-            Text(
-                stringResource(more),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-    }
-    // The notice has the same button.
-    if (state.needsPhonePermission && state.notice != Notice.NeedsPermission) {
-        TextButton(onAskPermission) { Text(stringResource(R.string.allow_phone_access)) }
-    }
-}
-
-private class Words(@StringRes val short: Int, @StringRes val title: Int, @StringRes val more: Int? = null)
-
-private fun wordsFor(connection: Connection) = when (connection) {
-    Connection.Standalone5g -> Words(R.string.short_5g, R.string.standalone_5g, R.string.standalone_5g_more)
-    Connection.FiveGWith4g -> Words(R.string.short_5g, R.string.five_g_with_4g, R.string.five_g_with_4g_more)
-    Connection.FourG -> Words(R.string.short_4g, R.string.four_g)
-    Connection.Older -> Words(R.string.short_older, R.string.older)
-    Connection.NoService -> Words(R.string.short_none, R.string.no_service)
-    Connection.Unknown -> Words(R.string.short_unknown, R.string.unknown)
+    ) { content(height) }
 }
 
 @Composable
-private fun SimPicker(state: HomeState, onAction: (HomeAction) -> Unit) {
-    if (state.sims.size < 2) return
+private fun Connection(state: HomeState, status: Status, color: Color, shape: Dp, onAskPermission: () -> Unit) =
+    Column(Modifier.padding(vertical = Space.medium), horizontalAlignment = Alignment.CenterHorizontally) {
+        StateShape(
+            status.shape,
+            status.label?.let { stringResource(it) },
+            Modifier.size(shape),
+            status.note?.let { stringResource(it) },
+            status.icon,
+        )
+        Column(
+            Modifier.padding(top = Space.medium).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            Arrangement.spacedBy(Space.small),
+            Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(status.title),
+                Modifier.semantics { heading() },
+                color = color,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
+            )
+            Text(stringResource(status.more), color = color, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
+        }
+        // The notice has the same button.
+        if (state.needsPhonePermission && !state.checking && state.notice != Notice.NeedsPermission) {
+            OutlinedButton(
+                onAskPermission,
+                ButtonDefaults.shapes(),
+                Modifier.padding(top = Space.medium),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
+                border = BorderStroke(1.dp, color),
+            ) {
+                Text(stringResource(R.string.allow_phone_access))
+            }
+        }
+    }
+
+@Composable
+private fun SimPicker(state: HomeState, color: Color, onAction: (HomeAction) -> Unit) {
+    if (state.sims.size < 2) return Spacer(Modifier)
+    val colors = MaterialTheme.colorScheme
+    val waiting = color.copy(alpha = .6f)
     FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(Space.small, Alignment.CenterHorizontally)) {
         state.sims.forEach { sim ->
+            val chosen = sim.slot == state.slot
             FilterChip(
-                selected = sim.slot == state.slot,
+                selected = chosen,
                 onClick = { onAction(HomeAction.PickSim(sim.slot)) },
                 enabled = !state.checking,
                 label = { Text(sim.name.ifBlank { stringResource(R.string.sim_number, sim.slot + 1) }) },
+                leadingIcon = {
+                    Icon(
+                        painterResource(if (chosen) DesignR.drawable.ic_sim_filled else DesignR.drawable.ic_sim),
+                        contentDescription = null,
+                        Modifier.size(FilterChipDefaults.IconSize),
+                    )
+                },
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = Color.Transparent,
+                    labelColor = color,
+                    iconColor = color,
+                    disabledLabelColor = waiting,
+                    disabledLeadingIconColor = waiting,
+                    selectedContainerColor = colors.surface,
+                    selectedLabelColor = colors.onSurface,
+                    selectedLeadingIconColor = colors.onSurface,
+                ),
+                border = FilterChipDefaults.filterChipBorder(!state.checking, chosen, borderColor = color, disabledBorderColor = waiting),
             )
         }
     }
 }
 
+/** What must always be on the screen: what 5G only does to calls, and the switch. Only the words scroll when they need to. */
 @Composable
-private fun Results(
+private fun Panel(state: HomeState, onAction: (HomeAction) -> Unit, shape: RoundedCornerShape, modifier: Modifier, controls: @Composable () -> Unit) =
+    Surface(Modifier.fillMaxWidth(), shape) {
+        Column(
+            modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(Space.medium)
+                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterHorizontally,
+        ) {
+            Column(
+                Modifier.weight(1f, fill = false).widthIn(max = Space.contentWidth).verticalScroll(rememberScrollState()),
+                Arrangement.spacedBy(Space.small),
+            ) { callLinesOf(state).forEach { CallLine(it, state, onAction) } }
+            Box(Modifier.widthIn(max = Space.contentWidth)) { controls() }
+        }
+    }
+
+@Composable
+private fun CallLine(line: CallLine, state: HomeState, onAction: (HomeAction) -> Unit) = when (line) {
+    CallLine.Risk -> Row(Modifier.fillMaxWidth().padding(Space.small), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+        Icon(painterResource(DesignR.drawable.ic_call), contentDescription = null, tint = quiet)
+        Text(stringResource(R.string.call_risk), color = quiet, style = MaterialTheme.typography.bodyMedium)
+    }
+    CallLine.Warning -> CautionNote(stringResource(R.string.call_warning), more = stringResource(R.string.call_warning_do))
+    CallLine.WarningOff -> CautionNote(
+        stringResource(R.string.call_warning_off),
+        action = stringResource(R.string.turn_on).takeUnless { state.checking },
+        onAction = { onAction(HomeAction.CallsOver5g(true)) },
+    )
+    CallLine.OtherSim -> {
+        val sim = state.alsoOn
+        CautionNote(stringResource(R.string.call_warning_other, sim?.name.orEmpty().ifBlank { stringResource(R.string.sim_number, (sim?.slot ?: 0) + 1) }))
+    }
+}
+
+@Composable
+private fun CurrentMessage(
     state: HomeState,
+    container: Color,
     onAction: (HomeAction) -> Unit,
     onAskPermission: () -> Unit,
     onSetup: () -> Unit,
@@ -253,100 +338,79 @@ private fun Results(
 ) {
     val motion = MaterialTheme.motionScheme
     AnimatedContent(
-        state.notice,
+        messageOf(state),
         transitionSpec = {
             fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) using
                 SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() }
         },
-        label = "notice",
-    ) { notice ->
-        if (notice != null) {
-            NoticeCard(
-                when {
-                    notice == Notice.NoHiddenScreen && !state.canSetUpOneTap -> R.string.no_way_to_switch
-                    else -> textFor(notice)
-                },
-                notice,
-                onDismiss = { onAction(HomeAction.DismissNotice) },
-                action = when (notice) {
-                    Notice.NeedsPermission -> R.string.allow_phone_access to onAskPermission
-                    Notice.NeedsSetup -> R.string.set_up_one_tap to onSetup
-                    Notice.NoHiddenScreen -> (R.string.set_up_one_tap to onSetup).takeIf { state.canSetUpOneTap }
-                    // The phone kept its mode, so what was asked for is the other one.
-                    Notice.Ignored, Notice.ScreenFailed -> R.string.use_network_screen to {
-                        onUseHiddenScreen(if (state.isOn == true) ModeChoice.Automatic else ModeChoice.FiveGOnly)
-                    }
-                    Notice.Unfinished, Notice.ScreenUnsure -> R.string.use_network_screen to { onUseHiddenScreen(ModeChoice.Automatic) }
-                    Notice.ConfirmAutomatic -> R.string.yes to { onAction(HomeAction.ConfirmedOff) }
-                    Notice.Confirm5gOnly -> R.string.no to { onAction(HomeAction.ConfirmedOff) }
-                    else -> null
-                },
-            )
+        label = "message",
+    ) { message ->
+        when (message) {
+            null -> Spacer(Modifier.fillMaxWidth())
+            is Message.Result -> Result(message.notice, state, container, onAction, onAskPermission, onSetup, onUseHiddenScreen)
+            Message.Blocked5g -> MessageCard(DesignR.drawable.ic_battery, stringResource(R.string.blocked_5g), container = container) {
+                TextButton({ onAction(HomeAction.Allow5g) }) { Text(stringResource(R.string.allow_5g)) }
+            }
+            is Message.NeedsOneTap -> OneTapMessage(message.oneTap, container, onSetup)
         }
     }
-    val enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec())
-    val exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec())
-    AnimatedVisibility(state.blocked5g && !state.checking, enter = enter, exit = exit) {
-        Message(R.string.blocked_5g) {
-            TextButton({ onAction(HomeAction.Allow5g) }) { Text(stringResource(R.string.allow_5g)) }
-        }
-    }
-    AnimatedVisibility(state.showCallWarning, enter = enter, exit = exit) {
-        CautionNote(stringResource(if (state.callsOver5g == false) R.string.call_warning_off else R.string.call_warning))
-    }
-    state.alsoOn?.let { sim ->
-        CautionNote(stringResource(R.string.call_warning_other, sim.name.ifBlank { stringResource(R.string.sim_number, sim.slot + 1) }))
-    }
-}
-
-private fun textFor(notice: Notice) = when (notice) {
-    Notice.Confirmed -> R.string.confirmed
-    Notice.SwitchedBack -> R.string.switched_back
-    Notice.NeedsPermission -> R.string.needs_permission
-    Notice.NeedsSetup -> R.string.needs_setup
-    Notice.Ignored -> R.string.ignored
-    Notice.NoService -> R.string.no_5g_service
-    Notice.LostControl -> R.string.lost_control
-    Notice.Unreadable -> R.string.unreadable
-    Notice.SwitchUndone -> R.string.switch_undone
-    Notice.NoHiddenScreen -> R.string.no_hidden_screen
-    Notice.Allowed5g -> R.string.allowed_5g
-    Notice.StillBlocked -> R.string.still_blocked
-    Notice.Refused -> R.string.refused
-    Notice.InCall -> R.string.in_call
-    Notice.Retrying -> R.string.retrying
-    Notice.Unfinished -> R.string.unfinished
-    Notice.ConfirmAutomatic -> R.string.confirm_automatic
-    Notice.Confirm5gOnly -> R.string.confirm_5g_only
-    Notice.CallsUnchanged -> R.string.calls_unchanged
-    Notice.ScreenFailed -> R.string.screen_failed
-    Notice.ScreenUnsure -> R.string.screen_unsure
 }
 
 @Composable
-private fun NoticeCard(@StringRes text: Int, notice: Notice, onDismiss: () -> Unit, action: Pair<Int, () -> Unit>?) = Message(text) {
-    val dismiss = when (notice) {
+private fun OneTapMessage(oneTap: OneTap, container: Color, onSetup: () -> Unit) = when (oneTap) {
+    OneTap.ReArming -> MessageCard(
+        DesignR.drawable.ic_sync,
+        stringResource(R.string.one_tap_rearming),
+        title = stringResource(R.string.one_tap_rearming_title),
+        container = container,
+    )
+    OneTap.NoWifi -> MessageCard(DesignR.drawable.ic_wifi, stringResource(noWifiText), title = stringResource(noWifiTitle), container = container)
+    OneTap.DebuggingOff -> MessageCard(
+        DesignR.drawable.ic_developer,
+        stringResource(R.string.one_tap_debugging_off),
+        title = stringResource(R.string.one_tap_debugging_off_title),
+        container = container,
+    ) { Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.one_tap_fix)) } }
+    OneTap.NeedsSetup, OneTap.Ready -> MessageCard(
+        DesignR.drawable.ic_bolt,
+        stringResource(R.string.one_tap_offer),
+        title = stringResource(R.string.one_tap_offer_title),
+        container = container,
+    ) { Button(onSetup, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.set_up_one_tap)) } }
+}
+
+@Composable
+private fun Result(
+    notice: Notice,
+    state: HomeState,
+    container: Color,
+    onAction: (HomeAction) -> Unit,
+    onAskPermission: () -> Unit,
+    onSetup: () -> Unit,
+    onUseHiddenScreen: (ModeChoice) -> Unit,
+) {
+    val action: Pair<Int, () -> Unit>? = when (notice) {
+        Notice.NeedsPermission -> R.string.allow_phone_access to onAskPermission
+        Notice.NeedsSetup -> R.string.set_up_one_tap to onSetup
+        Notice.NoHiddenScreen -> (R.string.set_up_one_tap to onSetup).takeIf { state.canSetUpOneTap }
+        // The phone kept its mode, so what was asked for is the other one.
+        Notice.Ignored, Notice.ScreenFailed -> R.string.use_network_screen to {
+            onUseHiddenScreen(if (state.isOn == true) ModeChoice.Automatic else ModeChoice.FiveGOnly)
+        }
+        Notice.Unfinished, Notice.ScreenUnsure -> R.string.use_network_screen to { onUseHiddenScreen(ModeChoice.Automatic) }
+        Notice.ConfirmAutomatic -> R.string.yes to { onAction(HomeAction.ConfirmedOff) }
+        Notice.Confirm5gOnly -> R.string.no to { onAction(HomeAction.ConfirmedOff) }
+        else -> null
+    }
+    @StringRes val dismiss = when (notice) {
         Notice.ConfirmAutomatic -> R.string.not_yet
         Notice.Confirm5gOnly -> R.string.yes
         else -> R.string.ok
     }
-    TextButton(onDismiss) { Text(stringResource(dismiss)) }
-    if (action != null) TextButton(action.second) { Text(stringResource(action.first)) }
-}
-
-@Composable
-private fun Message(@StringRes text: Int, buttons: @Composable () -> Unit) = Surface(
-    Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-) {
-    Column(Modifier.padding(start = Space.medium, top = Space.medium, end = Space.small, bottom = Space.small)) {
-        Text(
-            stringResource(text),
-            Modifier.padding(end = Space.small).semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        FlowRow(Modifier.align(Alignment.End)) { buttons() }
+    val text = if (notice == Notice.NoHiddenScreen && !state.canSetUpOneTap) R.string.no_way_to_switch else textFor(notice)
+    MessageCard(iconFor(notice), stringResource(text), container = container) {
+        TextButton({ onAction(HomeAction.DismissNotice) }) { Text(stringResource(dismiss)) }
+        if (action != null) TextButton(action.second) { Text(stringResource(action.first)) }
     }
 }
 
@@ -373,30 +437,6 @@ private fun Controls(state: HomeState, onAction: (HomeAction) -> Unit, onUseHidd
             }
         },
     )
-}
-
-@Composable
-private fun CallsOver5g(state: HomeState, onAction: (HomeAction) -> Unit) {
-    val on = state.callsOver5g ?: return
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .toggleable(on, enabled = !state.checking, role = Role.Switch) { onAction(HomeAction.CallsOver5g(it)) }
-            .padding(Space.medium),
-        Arrangement.spacedBy(Space.medium),
-        Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.calls_over_5g), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                stringResource(if (on) R.string.calls_over_5g_on else R.string.calls_over_5g_off),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Switch(on, onCheckedChange = null, enabled = !state.checking)
-    }
 }
 
 /** One vibration when a check ends. Rotating the phone doesn't repeat it. */

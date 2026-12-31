@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.ComposeUiTestConfig
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsDisplayed
@@ -34,10 +33,11 @@ class HomeScreenTest {
     private var setups = 0
 
     private fun show(state: HomeState) = compose.setContent {
-        StayTheme { HomeScreen(state, { sent += it }, onAskPermission = { asked++ }, onSetup = { setups++ }, onSpeed = {}, onAbout = {}) }
+        StayTheme { HomeScreen(state, { sent += it }, onAskPermission = { asked++ }, onSetup = { setups++ }, onSpeed = {}, onSettings = {}) }
     }
 
-    private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    /** The switch isn't in a part that scrolls, because it is always on the screen. */
+    private fun tap(text: String) = compose.onNodeWithText(text).run { if (text !in SWITCH) performScrollTo() else this }.performClick()
 
     @Test fun `one-tap switches straight away`() {
         show(HomeState(route = Route.OneTap, held = false))
@@ -53,30 +53,9 @@ class HomeScreenTest {
         assertEquals(listOf<HomeAction>(HomeAction.Allow5g), sent)
     }
 
-    @Test fun `calls over 5G says whether it's on and switches`() {
-        var state by mutableStateOf(HomeState(route = Route.OneTap, held = true, callsOver5g = false))
-        compose.setContent { StayTheme { HomeScreen(state, { sent += it }, {}, {}, {}, {}) } }
-        compose.onNodeWithText("Calls over 5G").assertIsOff()
-        compose.onNodeWithText("Off.", substring = true).assertExists()
-        tap("Calls over 5G")
-        state = state.copy(callsOver5g = true)
-        compose.onNodeWithText("Calls over 5G").assertIsOn()
-        compose.onNodeWithText("On.", substring = true).assertExists()
-        tap("Calls over 5G")
-        assertEquals(listOf<HomeAction>(HomeAction.CallsOver5g(true), HomeAction.CallsOver5g(false)), sent)
-    }
-
-    @Test fun `calls over 5G is hidden when it can't be read, and waits for a check`() {
-        var state by mutableStateOf(HomeState(route = Route.OneTap, held = false))
-        compose.setContent { StayTheme { HomeScreen(state, {}, {}, {}, {}, {}) } }
-        compose.onNodeWithText("Calls over 5G").assertDoesNotExist()
-        state = state.copy(callsOver5g = true, checking = true)
-        compose.onNodeWithText("Calls over 5G").assertIsNotEnabled()
-    }
-
     @Test fun `4G after choosing 5G only is explained`() {
         show(HomeState(Connection.FourG, showCallWarning = true))
-        compose.onNodeWithText("5G only didn’t take effect. This SIM may need 4G too.").assertExists()
+        compose.onNodeWithText("5G only did not start. This SIM may also need 4G.").assertExists()
     }
 
     @Test fun `going back to automatic isn't called a failure`() {
@@ -86,7 +65,7 @@ class HomeScreenTest {
         }
         listOf(Notice.ConfirmAutomatic, Notice.Retrying, Notice.Unfinished).forEach {
             notice = it
-            compose.onNodeWithText("take effect", substring = true).assertDoesNotExist()
+            compose.onNodeWithText("did not start", substring = true).assertDoesNotExist()
         }
     }
 
@@ -98,7 +77,7 @@ class HomeScreenTest {
 
     @Test fun `asks whether 5G only was chosen before calling it a failure`() {
         show(HomeState(Connection.FourG, showCallWarning = true, notice = Notice.Confirm5gOnly))
-        compose.onNodeWithText("take effect", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("did not start", substring = true).assertDoesNotExist()
         tap("No")
         tap("Yes")
         assertEquals(listOf(HomeAction.ConfirmedOff, HomeAction.DismissNotice), sent)
@@ -118,7 +97,7 @@ class HomeScreenTest {
 
     @Test fun `hidden route shows neither side as on, and explains before opening`() {
         show(HomeState(route = Route.HiddenScreen))
-        compose.onNodeWithText("Back to automatic").assertIsOff()
+        compose.onNodeWithText("Back to Automatic").assertIsOff()
         compose.onNodeWithText("Set 5G only").assertIsOff()
         tap("Set 5G only")
         assertEquals(emptyList<HomeAction>(), sent)
@@ -129,7 +108,7 @@ class HomeScreenTest {
     @Test fun `the steps name the only SIM when it is in the second slot`() {
         show(HomeState(sims = listOf(Sim(1, "Jio")), slot = 1))
         tap("Set 5G only")
-        compose.onNodeWithText("Choose “Phone 1” at the top. That’s Jio.").assertExists()
+        compose.onNodeWithText("Choose “Phone 1” at the top. That is Jio.").assertExists()
     }
 
     @Test fun `the steps stay general when the SIMs are unknown`() {
@@ -141,7 +120,7 @@ class HomeScreenTest {
     @Test fun `the call warning shows with the way back`() {
         show(HomeState(showCallWarning = true))
         compose.onNodeWithText("Calls may not work, including emergency calls.").assertIsDisplayed()
-        compose.onNodeWithText("Back to automatic").assertIsDisplayed()
+        compose.onNodeWithText("Back to Automatic").assertIsDisplayed()
     }
 
     @Test fun `ignored offers the hidden screen for what was asked`() {
@@ -188,18 +167,38 @@ class HomeScreenTest {
         }
         listOf(null, Notice.Confirmed).forEach {
             notice = it
-            compose.onNodeWithText("5G only finds no signal here. Go back to automatic to use 4G.").assertExists()
+            compose.onNodeWithText("No signal on 5G only here. Choose Automatic to use 4G.").assertExists()
         }
     }
 
     @Test fun `no signal on automatic doesn't blame 5G only`() {
         show(HomeState(Connection.NoService, Route.OneTap, held = false))
-        compose.onNodeWithText("5G only finds no signal", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("No signal on 5G only", substring = true).assertDoesNotExist()
     }
 
     @Test fun `the call warning says when calls over 5G is off`() {
         show(HomeState(showCallWarning = true, callsOver5g = false))
-        compose.onNodeWithText("Calls over 5G is off, so calls may not work, including emergency calls. Turn it on below.").assertExists()
+        compose.onNodeWithText("Calls over 5G is off. Calls may not work, including emergency calls.").assertExists()
+    }
+
+    @Test fun `calls over 5G can be turned on from the warning, but not during a check`() {
+        var state by mutableStateOf(HomeState(route = Route.OneTap, held = true, showCallWarning = true, callsOver5g = false))
+        compose.setContent { StayTheme { HomeScreen(state, { sent += it }, {}, {}, {}, {}) } }
+        tap("Turn on")
+        assertEquals(listOf<HomeAction>(HomeAction.CallsOver5g(true)), sent)
+        state = state.copy(checking = true)
+        compose.onNodeWithText("Turn on").assertDoesNotExist()
+    }
+
+    @Test fun `the call risk is there before switching`() {
+        show(HomeState(route = Route.OneTap, held = false))
+        compose.onNodeWithText("On 5G only, calls may not work, including emergency calls.").assertIsDisplayed()
+    }
+
+    @Test fun `by hand, the steps say that nothing switches back by itself`() {
+        show(HomeState())
+        tap("Set 5G only")
+        compose.onNodeWithText("cannot switch back by itself", substring = true).assertExists()
     }
 
     @Test fun `one-tap isn't offered where it can't work`() {
@@ -211,7 +210,7 @@ class HomeScreenTest {
     @Test fun `weak 5G is only mentioned on standalone 5G`() {
         var state by mutableStateOf(HomeState(Connection.Standalone5g, weak5g = true))
         compose.setContent { StayTheme { HomeScreen(state, {}, {}, {}, {}, {}) } }
-        compose.onNodeWithText("The 5G signal is weak here, so calls and data may drop.").assertExists()
+        compose.onNodeWithText("The 5G signal is weak here. Calls and data may stop.").assertExists()
         state = state.copy(connection = Connection.FourG)
         compose.onNodeWithText("weak", substring = true).assertDoesNotExist()
     }
@@ -223,24 +222,24 @@ class HomeScreenTest {
 
     @Test fun `on 5G only isn't claimed while the phone is on 4G`() {
         show(HomeState(Connection.FourG, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true))
-        compose.onNodeWithText("Your phone is on 5G only.", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("5G only didn’t take effect.", substring = true).assertExists()
+        compose.onNodeWithText("switches back to Automatic after", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("5G only did not start.", substring = true).assertExists()
     }
 
     @Test fun `the result says when it switches back later`() {
         show(HomeState(Connection.Standalone5g, Route.OneTap, held = true, notice = Notice.Confirmed, showCallWarning = true))
-        compose.onNodeWithText("After 3 minutes without service", substring = true).assertExists()
+        compose.onNodeWithText("after 3 minutes without service", substring = true).assertExists()
     }
 
     @Test fun `while one-tap re-arms itself, it doesn't offer a new setup`() {
         show(HomeState(oneTap = OneTap.ReArming))
-        compose.onNodeWithText("re-arming itself", substring = true).assertExists()
+        compose.onNodeWithText("starting again", substring = true).assertExists()
         compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
     }
 
     @Test fun `with wireless debugging off, it asks to turn that back on`() {
         show(HomeState(oneTap = OneTap.DebuggingOff))
-        compose.onNodeWithText("can’t reach Wireless debugging", substring = true).assertExists()
+        compose.onNodeWithText("needs Wireless debugging", substring = true).assertExists()
         compose.onNodeWithText("Set up one-tap").assertDoesNotExist()
         compose.onNodeWithText("Fix one-tap").assertExists()
     }
@@ -256,7 +255,7 @@ class HomeScreenTest {
     @Config(sdk = [36])
     @Test fun `before Android 17, without Wi-Fi, it says to switch wireless debugging on`() {
         show(HomeState(oneTap = OneTap.NoWifi))
-        compose.onNodeWithText("then switch Wireless debugging on", substring = true).assertExists()
+        compose.onNodeWithText("then turn on “Wireless debugging”", substring = true).assertExists()
         compose.onNodeWithText("by itself", substring = true).assertDoesNotExist()
     }
 
@@ -289,4 +288,6 @@ class HomeScreenTest {
         val setUp = compose.onNodeWithText("Set up one-tap").fetchSemanticsNode().positionInRoot.y
         assertEquals(true, setUp < compose.onNodeWithText("Set 5G only").fetchSemanticsNode().positionInRoot.y)
     }
+
+    private companion object { val SWITCH = listOf("Automatic", "5G only", "Back to Automatic", "Set 5G only") }
 }

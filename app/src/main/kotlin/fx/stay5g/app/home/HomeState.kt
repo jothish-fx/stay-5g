@@ -29,6 +29,9 @@ val beforeAndroid17 get() = Build.VERSION.SDK_INT < 37
 @get:StringRes
 val noWifiText get() = if (beforeAndroid17) R.string.one_tap_no_wifi_off else R.string.one_tap_no_wifi
 
+@get:StringRes
+val noWifiTitle get() = if (beforeAndroid17) R.string.one_tap_no_wifi_off_title else R.string.one_tap_no_wifi_title
+
 @Immutable
 data class HomeState(
     val connection: Connection = Connection.Unknown,
