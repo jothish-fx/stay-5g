@@ -2,6 +2,7 @@ package fx.stay5g.network.selfhost
 
 import android.os.Binder
 import android.os.IBinder
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,12 @@ class SelfHostedShellTest {
 
     private fun stateWith(binder: IBinder?) =
         SelfHostedShell(RuntimeEnvironment.getApplication(), CoroutineScope(Job()), MutableStateFlow(binder)).state.value
+
+    /** Nothing in the code calls them: the shell starts one by name, and the other crosses between two app versions. */
+    @Test fun `the release build keeps what the server is started with`() {
+        val kept = File("consumer-rules.pro").readLines().filter { it.startsWith("-keep class") }.map { it.split(" ")[2] }
+        assertEquals(emptyList<String>(), listOf(ServerMain::class.java.name, BinderCarrier::class.java.name) - kept.toSet())
+    }
 
     @Test fun `needs setup when no binder`() {
         assertEquals(ServerState.NeedsSetup, serverState(null, supported = true))

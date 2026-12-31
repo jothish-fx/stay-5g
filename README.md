@@ -33,7 +33,18 @@ Android can do it, but it hides the switch. Stay 5G gives you that switch, and i
 
 ## Get it
 
-**Stay 5G is an early version, and there's no download yet.** For now you can [build it yourself](#build) in a few commands. Use **Watch > Custom > Releases** at the top of this page to hear about the first download.
+**[Download the latest version](https://github.com/jothish-fx/stay-5g/releases/latest)**, open the `.apk` file on your phone and allow the install when Android asks.
+
+This is an early version, tested on a few phones only. There are no automatic updates yet: use **Watch > Custom > Releases** at the top of this page to hear about new ones. You can also [build it yourself](#build).
+
+<details>
+<summary>Check that a download is really ours</summary>
+
+Every release is signed with the same key. `apksigner verify --print-certs stay-5g-*.apk` should show this SHA-256 certificate digest:
+
+    6b609f1748f697b0dc637c2a4d0072453a6068129cdf177e9543b7fa0e0ac283
+
+</details>
 
 You need Android 10 or later, and a carrier with standalone 5G (5G that doesn't lean on 4G). One-tap needs Android 12 or later.
 

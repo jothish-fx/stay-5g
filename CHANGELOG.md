@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2.0 (not released yet)
+## 0.2.0 (31 December 2026)
+
+The first public version.
 
 - One-tap switching with Stay 5G's own helper. It needs no root and no other app, and no Wi-Fi once it runs.
 - Setup on the phone itself, or with one command from a computer.

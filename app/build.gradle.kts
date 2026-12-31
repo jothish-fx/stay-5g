@@ -21,8 +21,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Debug key until there is a real release.
-            signingConfig = signingConfigs.getByName("debug")
+            // Left unsigned. The project's key isn't in this repository, and whoever holds it signs by hand.
         }
     }
     testOptions.unitTests.isIncludeAndroidResources = true
