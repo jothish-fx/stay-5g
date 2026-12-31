@@ -8,6 +8,7 @@ import android.os.Looper
 import android.os.Process
 import android.util.Log
 import fx.stay5g.network.ShellService
+import kotlin.system.exitProcess
 
 /**
  * Runs as the phone's shell user, started once from a self-paired adb shell and left behind:
@@ -17,7 +18,8 @@ import fx.stay5g.network.ShellService
  *
  * It holds a [ShellService] binder and hands it to the app's [ServerReceiver] through the app's own content provider —
  * the same route Shizuku uses, which sidesteps the SELinux rules that forbid an app talking to a shell-domain process
- * over a raw socket. It then waits, so the privileged binder outlives the shell that launched it.
+ * over a raw socket. It then waits, so the privileged binder outlives the shell that launched it. It ends with a restart, or
+ * when its app is uninstalled.
  *
  * The handoff reflection is adapted from Shizuku's ServiceStarter (Apache 2.0, © RikkaW). app_process is not subject to
  * the app hidden-API limits, so the reflection here is free to reach the framework.
@@ -37,9 +39,15 @@ object ServerMain {
         // Re-push on a loop so the binder reaches each fresh app process without re-pairing. The app ignores a push it
         // already has, so this only lands after a restart. ponytail: a 5 s poll, not a UID observer; the observer needs
         // hidden-API stubs to subclass IUidObserver — add it if the poll's wakeups ever matter.
+        val app = AppWatch { uidOf(pkg) }
         Thread {
             var sent = false
             while (true) {
+                // Before the push, or an app installed anew would get this server and never ask for a setup of its own.
+                if (app.isGone()) {
+                    Log.i(TAG, "app uninstalled")
+                    exitProcess(0)
+                }
                 val ok = runCatching { sendBinder(authority, pkg, shell) }.getOrDefault(false)
                 if (ok != sent) {
                     Log.i(TAG, if (ok) "binder sent" else "app gone")

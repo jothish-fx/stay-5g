@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Uninstalling Stay 5G now ends its helper too. Before, it ran until the next restart, and an app installed anew picked it up and didn't offer its own setup.
+
 ## 0.3.0 (31 December 2026)
 
 - A new home screen. Its colour shows the connection: the more 5G, the deeper the green, and grey without any.
