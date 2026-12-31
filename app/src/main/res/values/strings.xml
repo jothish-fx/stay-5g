@@ -169,7 +169,9 @@
     <string name="pairing_wrong">That code did not work. Check the six digits and type them again.</string>
     <string name="pairing_gone">Android only listens while the code is open. Open it again, leave it open and type the new code.</string>
     <string name="pairing_debugging_off">Wireless debugging is off. Turn it on, open the code and type it again.</string>
-    <string name="pairing_failed">Pairing does not work on this phone. Open Stay 5G and set up with a computer instead.</string>
+    <string name="pairing_failed">Pairing does not work on this phone. Set up with a computer instead.</string>
+    <string name="pairing_failed_shade">Pairing does not work on this phone. Open Stay 5G and set up with a computer instead.</string>
+    <string name="pairing_refused_shade">Your phone did not allow this. Open Stay 5G and see “If it does not work”, then try again.</string>
     <string name="way_computer">Set up with a computer instead</string>
     <string name="way_computer_more">One command over USB.</string>
     <string name="computer_adb">On the computer, install adb. It is part of Android’s free “SDK Platform-Tools”.</string>
@@ -182,7 +184,7 @@
     <string name="setup_ready">One-tap is ready</string>
     <string name="setup_ready_more">Switch from the home screen or from a Quick Settings tile. On 5G only, calls may not work, including emergency calls.</string>
     <string name="debugging_title">Turn off Developer options</string>
-    <string name="debugging_more">Your phone is safer with them off, and some bank apps do not open while they are on. But one-tap stops at once. To use it again, turn on Wireless debugging, or run the command on your computer again.</string>
+    <string name="debugging_more">Your phone is safer with them off, and some bank apps do not open while they or USB debugging are on. But one-tap stops at once. To use it again, turn on Wireless debugging, or run the command on your computer again.</string>
     <string name="debugging_turn_off">Turn off Developer options</string>
     <string name="debugging_is_off">Developer options are off.</string>
     <string name="step_done">Done</string>

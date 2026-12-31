@@ -201,6 +201,13 @@ class HomeScreenTest {
         compose.onNodeWithText("cannot switch back by itself", substring = true).assertExists()
     }
 
+    @Test fun `with one-tap running, the steps don't say that nothing switches back`() {
+        show(HomeState(route = Route.OneTap, held = false, notice = Notice.Ignored))
+        tap("Use network screen")
+        compose.onNodeWithText("cannot switch back by itself", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Calls may not work, including emergency calls.").assertExists()
+    }
+
     @Test fun `one-tap isn't offered where it can't work`() {
         show(HomeState(canSetUpOneTap = false, notice = Notice.NoHiddenScreen))
         compose.onNodeWithText("Set up one-tap").assertDoesNotExist()

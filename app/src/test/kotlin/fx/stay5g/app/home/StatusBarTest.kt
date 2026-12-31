@@ -11,7 +11,6 @@ import androidx.core.view.WindowCompat
 import fx.stay5g.designsystem.StayTheme
 import fx.stay5g.network.Connection
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,8 +25,8 @@ class StatusBarTest {
     private val bars get() = compose.activity.window.let { WindowCompat.getInsetsController(it, it.decorView) }
     private var shown by mutableStateOf<Connection?>(Connection.FourG)
 
-    @Before fun show() {
-        compose.runOnUiThread { bars.isAppearanceLightStatusBars = true }
+    private fun show(darkBefore: Boolean) {
+        compose.runOnUiThread { bars.isAppearanceLightStatusBars = darkBefore }
         compose.setContent { StayTheme { shown?.let { HomeScreen(HomeState(it), {}, {}, {}, {}, {}) } } }
     }
 
@@ -38,6 +37,7 @@ class StatusBarTest {
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-notnight") fun `they are light on the dark green only, and go back when Home closes`() {
+        show(darkBefore = true)
         assertEquals(true, darkIcons(Connection.FourG))
         assertEquals(false, darkIcons(Connection.Standalone5g))
         assertEquals(true, darkIcons(Connection.FiveGWith4g))
@@ -45,5 +45,8 @@ class StatusBarTest {
         assertEquals(true, darkIcons(null))
     }
 
-    @Test @Config(qualifiers = "w800dp-h360dp-land-notnight") fun `side by side, the bar is above the colour`() = assertEquals(true, darkIcons(Connection.Standalone5g))
+    @Test @Config(qualifiers = "w800dp-h360dp-land-notnight") fun `side by side, the bar is above the colour`() {
+        show(darkBefore = false)
+        assertEquals(true, darkIcons(Connection.Standalone5g))
+    }
 }

@@ -105,6 +105,7 @@ class PairingServiceTest {
         app.askForPairingCode()
         reply("123456")
         assertTrue(shown.actions.isNullOrEmpty())
+        assertTrue("the help is in the app, not in the shade", "Open Stay 5G" in text)
     }
 
     @Test fun `asking again forgets how it went`() {

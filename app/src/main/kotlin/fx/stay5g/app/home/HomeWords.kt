@@ -44,11 +44,11 @@ private fun moreAbout(state: HomeState): Int? {
         meantToBeOn && (state.connection == Connection.FourG || state.connection == Connection.FiveGWith4g) -> R.string.not_in_effect
         meantToBeOn && state.connection == Connection.NoService -> R.string.no_signal_on_5g_only
         state.connection != Connection.Standalone5g -> null
+        // Only one-tap can switch back, and without it a weak signal makes that matter even more.
+        state.showCallWarning && state.route != Route.OneTap -> R.string.safety_none
         state.weak5g -> R.string.weak_5g
-        !state.showCallWarning -> null
-        // Only one-tap can switch back. Never promise it without.
-        state.route == Route.OneTap -> R.string.safety_rule
-        else -> R.string.safety_none
+        state.showCallWarning -> R.string.safety_rule
+        else -> null
     }
 }
 

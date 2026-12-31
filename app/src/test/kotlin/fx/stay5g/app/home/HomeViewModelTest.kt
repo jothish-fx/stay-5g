@@ -227,6 +227,10 @@ class HomeViewModelTest {
         model.onAction(CallsOver5g(true))
         assertEquals(false, phone.calls5g)
         assertEquals(Notice.InCall, model.state.value.notice)
+        phone.inCall = false
+        model.onAction(CallsOver5g(true))
+        assertEquals(true, phone.calls5g)
+        assertNull("it isn't true any more", model.state.value.notice)
     }
 
     @Test fun `checking shows until the result`() = test {

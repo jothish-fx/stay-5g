@@ -2,6 +2,7 @@ package fx.stay5g.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,13 +32,18 @@ fun CautionNote(text: String, modifier: Modifier = Modifier, more: String? = nul
     color = MaterialTheme.caution.container,
     contentColor = MaterialTheme.caution.content,
 ) {
-    val button = @Composable {
-        if (action != null) {
-            TextButton(onAction, colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) { Text(action) }
-        }
-    }
     // Large words need the whole width.
     val large = LocalDensity.current.fontScale > 1.3f
+    val button = @Composable {
+        if (action != null) {
+            TextButton(
+                onAction,
+                colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+                // Below the words, it starts where they start.
+                contentPadding = if (large) PaddingValues(end = Space.medium) else ButtonDefaults.TextButtonContentPadding,
+            ) { Text(action) }
+        }
+    }
     Row(Modifier.padding(horizontal = Space.medium, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
         Column(Modifier.weight(1f)) {

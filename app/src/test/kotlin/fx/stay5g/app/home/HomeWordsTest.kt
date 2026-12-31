@@ -40,6 +40,9 @@ class HomeWordsTest {
     @Test fun `without one-tap it doesn't promise that`() =
         assertEquals(R.string.safety_none, statusOf(on.copy(route = Route.HiddenScreen, held = null)).more)
 
+    @Test fun `weak 5G without one-tap still says that nothing switches back`() =
+        assertEquals(R.string.safety_none, statusOf(on.copy(route = Route.HiddenScreen, held = null, weak5g = true)).more)
+
     @Test fun `on Automatic there is nothing to switch back from`() =
         assertEquals(R.string.standalone_5g_more, statusOf(on.copy(held = false, showCallWarning = false)).more)
 

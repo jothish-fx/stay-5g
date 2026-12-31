@@ -128,9 +128,10 @@ internal const val TURN_DEBUGGING_OFF =
  * the key a week after pairing, however often it is used. A phone that refuses this still gets its server.
  */
 internal suspend fun setUpThrough(paired: Shell, start: suspend (Shell) -> Boolean): Boolean {
-    // Android's own "Disable adb authorization timeout".
+    if (!start(paired)) return false
+    // Android's own "Disable adb authorization timeout". Last, so that a setup that fails changes nothing.
     paired.run("settings put global adb_allowed_connection_time 0")
-    return start(paired)
+    return true
 }
 
 /** How an earlier try ended says nothing about a server that runs now. */

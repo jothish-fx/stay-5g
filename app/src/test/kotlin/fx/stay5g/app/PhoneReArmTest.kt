@@ -145,17 +145,24 @@ class PhoneReArmTest {
 
     /** Or Android drops the key a week after pairing, however often it is used. */
     @Test
-    fun setupTurnsTheKeyLimitOffBeforeTheLaunch() = runTest {
+    fun setupTurnsTheKeyLimitOff() = runTest {
         server.value = ServerState.Ready
         assertTrue(setUpThrough(shell()) { startServer(it, "launch", server) })
-        assertEquals(listOf("settings put global adb_allowed_connection_time 0", "launch"), ran)
+        assertEquals(listOf("launch", "settings put global adb_allowed_connection_time 0"), ran)
     }
 
     @Test
     fun aRefusedKeyLimitDoesNotStopSetup() = runTest {
         server.value = ServerState.Ready
         assertTrue(setUpThrough(shell(refuses = "settings")) { startServer(it, "launch", server) })
-        assertEquals("launch", ran.last())
+        assertEquals("launch", ran.first())
+    }
+
+    /** Setup says that nothing changed then, and computers allowed earlier would stay allowed for nothing. */
+    @Test
+    fun aFailedSetupLeavesTheKeyLimitAlone() = runTest {
+        assertFalse(setUpThrough(shell(refuses = "launch")) { startServer(it, "launch", server) })
+        assertEquals(listOf("launch"), ran)
     }
 
     /** Whoever switches the limit back on isn't overruled. Re-arming only starts the server. */

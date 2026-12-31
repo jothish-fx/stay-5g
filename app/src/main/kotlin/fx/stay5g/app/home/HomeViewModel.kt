@@ -378,7 +378,8 @@ class HomeViewModel(private val phone: Phone, private val store: Store) : ViewMo
                 it.copy(
                     callsOver5g = now,
                     notice = when (now) {
-                        on -> it.notice.takeIf { notice -> notice != Notice.CallsUnchanged }
+                        // Whatever stopped an earlier try no longer does.
+                        on -> it.notice.takeIf { notice -> notice !in listOf(Notice.CallsUnchanged, Notice.InCall, Notice.NeedsSetup) }
                         null -> Notice.NeedsSetup
                         else -> Notice.CallsUnchanged
                     },

@@ -166,6 +166,7 @@ fun HomeScreen(
         HiddenScreenSheet(
             purpose,
             state.sims.find { it.slot == state.slot },
+            switchesBack = state.route == Route.OneTap,
             onOpen = {
                 sheet = null
                 onAction(HomeAction.OpenHiddenScreen(purpose))
@@ -313,7 +314,7 @@ private fun CallLine(line: CallLine, state: HomeState, onAction: (HomeAction) ->
     CallLine.Risk -> Row(Modifier.fillMaxWidth().padding(Space.small), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         val quiet = MaterialTheme.colorScheme.onSurfaceVariant
         Icon(painterResource(DesignR.drawable.ic_call), contentDescription = null, tint = quiet)
-        Text(stringResource(R.string.call_risk), color = quiet, style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.call_risk), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = quiet, style = MaterialTheme.typography.bodyMedium)
     }
     CallLine.Warning -> CautionNote(stringResource(R.string.call_warning), more = stringResource(R.string.call_warning_do))
     CallLine.WarningOff -> CautionNote(

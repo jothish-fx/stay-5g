@@ -52,7 +52,7 @@ class PairingService : Service() {
         latest.value = result
         // Taken over by a normal notification, which the person can put away.
         stopForeground(STOP_FOREGROUND_DETACH)
-        notify(result.words, result.canTryAgain)
+        notify(result.shadeWords, result.canTryAgain)
         stopSelf()
     }
 
@@ -99,6 +99,15 @@ internal val Pairing.words
         Pairing.Failed -> R.string.pairing_failed
     }
 
+/** The same for the notification, which is outside the app and has no help below it. */
+@get:StringRes
+private val Pairing.shadeWords
+    get() = when (this) {
+        Pairing.Refused -> R.string.pairing_refused_shade
+        Pairing.Failed -> R.string.pairing_failed_shade
+        else -> words
+    }
+
 /** How far it is, for a glance at the shade. */
 @StringRes
 private fun titleFor(@StringRes text: Int) = when (text) {
@@ -113,7 +122,6 @@ private fun Context.notify(@StringRes text: Int, canReply: Boolean) =
     getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(text, canReply))
 
 private fun Context.notification(@StringRes text: Int, canReply: Boolean): Notification {
-    val title = if (text == R.string.pairing_done) R.string.setup_ready else R.string.set_up_one_tap
     // Like the app's icon, so that it leads back to the page that was open.
     val back = checkNotNull(packageManager.getLaunchIntentForPackage(packageName)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     return Notification.Builder(this, CHANNEL)

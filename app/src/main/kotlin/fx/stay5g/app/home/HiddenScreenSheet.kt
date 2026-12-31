@@ -31,14 +31,17 @@ import fx.stay5g.network.Sim
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HiddenScreenSheet(purpose: ModeChoice, sim: Sim?, onOpen: () -> Unit, onDismiss: () -> Unit) =
+fun HiddenScreenSheet(purpose: ModeChoice, sim: Sim?, switchesBack: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit) =
     ModalBottomSheet(onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
-        HiddenScreenSteps(purpose, sim, onOpen)
+        HiddenScreenSteps(purpose, sim, switchesBack, onOpen)
     }
 
-/** @param sim null when phone access was refused, so the person has to find their SIM. */
+/**
+ * @param sim null when phone access was refused, so the person has to find their SIM.
+ * @param switchesBack whether one-tap runs, which also watches a choice made by hand.
+ */
 @Composable
-fun HiddenScreenSteps(purpose: ModeChoice, sim: Sim?, onOpen: () -> Unit) = Column(
+fun HiddenScreenSteps(purpose: ModeChoice, sim: Sim?, switchesBack: Boolean = false, onOpen: () -> Unit) = Column(
     Modifier.verticalScroll(rememberScrollState()).padding(Space.large),
     Arrangement.spacedBy(Space.medium),
 ) {
@@ -59,7 +62,7 @@ fun HiddenScreenSteps(purpose: ModeChoice, sim: Sim?, onOpen: () -> Unit) = Colu
             Text(step, style = MaterialTheme.typography.bodyLarge)
         }
     }
-    if (on) CautionNote(stringResource(R.string.call_warning), more = stringResource(R.string.sheet_no_safety))
+    if (on) CautionNote(stringResource(R.string.call_warning), more = stringResource(if (switchesBack) R.string.call_warning_do else R.string.sheet_no_safety))
     Button(
         onOpen,
         modifier = Modifier.fillMaxWidth().padding(top = Space.small).heightIn(ButtonDefaults.MediumContainerHeight),

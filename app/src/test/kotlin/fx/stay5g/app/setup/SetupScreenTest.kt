@@ -124,6 +124,8 @@ class SetupScreenTest {
         assertTrue(shows("Your phone did not allow this"))
         tap("If it does not work")
         listOf("not its switch", "On Xiaomi phones", "On Oppo and OnePlus phones").forEach { assertTrue(it, shows(it)) }
+        state = state.copy(pairing = Pairing.Failed)
+        assertFalse("it is open already", shows("Open Stay 5G and"))
         state = state.copy(pairing = null)
         assertFalse(shows("did not"))
     }
@@ -234,7 +236,7 @@ class SetupScreenTest {
         show(SetupState(server = ServerState.Ready))
         assertTrue(shows("One-tap is ready"))
         assertTrue(shows("calls may not work, including emergency calls"))
-        assertTrue(shows("some bank apps do not open"))
+        assertTrue(shows("some bank apps do not open while they or USB debugging are on"))
         assertTrue(shows("one-tap stops at once"))
         assertTrue("a computer leaves no key to come back with", shows("run the command on your computer again"))
         // The heading says the same.
