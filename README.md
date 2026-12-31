@@ -22,7 +22,9 @@ Open Stay 5G, tap **Set up one-tap**, allow phone access and pick a way:
 | **On this phone** | Android 12 or later, and Wi-Fi | Turn on Android's Wireless debugging, open its pairing code and type it into Stay 5G's notification. | Starts again by itself once Wi-Fi connects, without a new code, if Wireless debugging is on. |
 | **With a computer** | Android 12 or later, adb and a USB cable | Run the command that Stay 5G shows you. | Run the command again. |
 
-A restart always stops the helper. Starting it on the phone needs Wi-Fi, because Android only offers Wireless debugging there. Using it doesn't.
+A restart always stops the helper. So does changing the phone's USB mode, for example turning USB tethering on or off, because Android restarts its debugging service then. If you set up on the phone, open Stay 5G while you're on Wi-Fi to start it again. With a computer, run the command again.
+
+Starting the helper on the phone needs Wi-Fi, because Android only offers Wireless debugging there. Using it doesn't.
 
 **Before Android 17**, two more things apply:
 

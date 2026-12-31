@@ -43,7 +43,8 @@ fun adbServerCommand(packageName: String): String =
 
 /**
  * The privileged shell, backed by the self-hosted [ServerMain] over the binder it pushes to [ServerReceiver]. Replaces
- * the old Shizuku path: once paired, the server survives until reboot and every switch runs straight through it.
+ * the old Shizuku path: once paired, the server survives until a reboot or a change of USB mode, and every switch runs
+ * straight through it.
  */
 class SelfHostedShell(
     private val context: Context,

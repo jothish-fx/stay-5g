@@ -122,7 +122,9 @@ class NetworkMode(
         startTimer(slot, goBackTo)
         if (timerIsRunning(slot) != true) return SwitchResult.LostControl
 
-        val accepted = set(slot, NetworkTypes.FiveGOnly)
+        var accepted = set(slot, NetworkTypes.FiveGOnly)
+        // A Galaxy also says no while it is still finishing the change before this one, and takes it right after.
+        if (accepted == false && !isInCall()) accepted = restore(slot, NetworkTypes.FiveGOnly)
         val after = read(slot) ?: return SwitchResult.LostControl
         if (accepted == false) return giveUp(slot, goBackTo, if (isInCall()) SwitchResult.InCall else SwitchResult.Refused)
         if (!after.isFiveGOnly) {

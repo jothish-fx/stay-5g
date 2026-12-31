@@ -37,7 +37,7 @@ import fx.stay5g.designsystem.ChoiceList
 import fx.stay5g.designsystem.Space
 import fx.stay5g.network.selfhost.adbServerCommand
 
-/** The ways to start the privileged server. Both leave it running until the phone reboots. */
+/** The ways to start the privileged server. Both leave it running until the phone reboots or its USB mode changes. */
 private enum class Way(@param:StringRes val title: Int, @param:StringRes val summary: Int) {
     ThisPhone(R.string.way_this_phone, R.string.way_this_phone_more),
     Computer(R.string.way_computer, R.string.way_computer_more),

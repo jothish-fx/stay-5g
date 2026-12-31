@@ -5,7 +5,7 @@ Stay 5G keeps your phone on 5G only, and tells you whether it really worked.
 • By hand. Stay 5G opens the phone's hidden network screen, if it has one, and a small window shows the steps on top of it.
 
 <b>After a restart</b>
-A restart stops the helper. If you set up on the phone, it starts again by itself once Wi-Fi connects, if Wireless debugging is on. Before Android 17, you may have to switch Wireless debugging on again, and USB debugging has to stay on for one-tap to keep working away from Wi-Fi. If you used a computer, run the command again. Some bank apps don't open while debugging is on.
+A restart stops the helper. If you set up on the phone, it starts again by itself once Wi-Fi connects, if Wireless debugging is on. Before Android 17, you may have to switch Wireless debugging on again, and USB debugging has to stay on for one-tap to keep working away from Wi-Fi. Changing the USB mode, for example to USB tethering, also stops the helper. Then open Stay 5G while you're on Wi-Fi. If you used a computer, run the command again each time. Some bank apps don't open while debugging is on.
 
 <b>More, with one-tap</b>
 • Switches back to Automatic after 3 minutes without service. A silent notification shows while you're on 5G only.

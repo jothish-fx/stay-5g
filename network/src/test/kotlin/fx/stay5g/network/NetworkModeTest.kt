@@ -188,6 +188,16 @@ class NetworkModeTest {
         }
     }
 
+    @Test fun `a refusal that passes is tried once more, and reaches the modem`() = runTest {
+        listOf(false, true).forEach { saves ->
+            var tries = 0
+            val phone = phone().apply { refuses = { it == NR && tries++ == 0 }; savesRefused = saves }
+            assertEquals(SwitchResult.Confirmed, mode(phone).stayOn5g(0))
+            assertEquals("NR", phone.modem)
+            assertFalse(phone.timerRunning())
+        }
+    }
+
     @Test fun `a call that starts just before the switch is the reason given`() = runTest {
         var inCall = false
         val phone = phone().apply { refuses = { inCall = true; it == NR } }

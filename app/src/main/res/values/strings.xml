@@ -101,7 +101,7 @@
     <string name="setup_phone">Allow phone access</string>
     <string name="setup_phone_more">So Stay 5G can see your SIM and whether you’re on 5G. Android may mention phone calls. Stay 5G never makes any.</string>
     <string name="setup_permission">Set up one-tap</string>
-    <string name="setup_permission_more">Stay 5G pairs with your own phone this once, and leaves a tiny helper running that does the switching. A restart stops the helper. If you set up on this phone, Stay 5G starts it again by itself once Wi-Fi is connected, if Wireless debugging is on. Before Android 17, a restart can switch it off. With a computer, run the command again. Pick a way.</string>
+    <string name="setup_permission_more">Stay 5G pairs with your own phone this once, and leaves a tiny helper running that does the switching. A restart stops the helper. If you set up on this phone, Stay 5G starts it again by itself once Wi-Fi is connected, if Wireless debugging is on. Before Android 17, a restart can switch it off. Changing the USB mode, for example to USB tethering, stops the helper too. Then open Stay 5G while you’re on Wi-Fi. With a computer, run the command again each time. Pick a way.</string>
     <string name="way_this_phone">On this phone</string>
     <string name="way_this_phone_more">About two minutes. Needs Wi-Fi now, and again after a restart.</string>
     <string name="phone_notify_title">You’ll type a code in a notification</string>
