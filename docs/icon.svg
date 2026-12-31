@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="96" height="96" role="img" aria-label="Stay 5G">
+  <rect x="18" y="18" width="72" height="72" rx="18" fill="#016B53"/>
+  <path d="M54,35 L73,48.8 L65.7,71.2 L42.3,71.2 L35,48.8 Z" fill="#FFF" stroke="#FFF" stroke-width="8" stroke-linejoin="round"/>
+</svg>

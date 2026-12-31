@@ -1,0 +1,22 @@
+name: Bug
+description: Something in Stay 5G doesn't work as it should
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out phone numbers, SIM numbers, cell IDs and pairing codes. Report security problems privately instead, under the Security tab.
+  - type: textarea
+    id: what
+    attributes: { label: "What happened, and what did you expect?" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: "How can someone else make it happen?" }
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes:
+      label: Phone report
+      description: In the app, open About, then Report your phone. Or name your phone, Android version, app version and carrier.
+    validations: { required: true }

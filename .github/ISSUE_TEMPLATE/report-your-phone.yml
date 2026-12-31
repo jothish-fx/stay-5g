@@ -4,14 +4,14 @@ title: "[Phone] "
 body:
   - type: markdown
     attributes:
-      value: Please leave out phone numbers, SIM numbers and cell IDs.
+      value: This is public. Please leave out phone numbers, SIM numbers and cell IDs.
   - type: input
     id: model
     attributes: { label: Phone model, placeholder: Galaxy S24 Ultra (SM-S928B) }
     validations: { required: true }
   - type: input
     id: version
-    attributes: { label: Android version, and One UI version on Samsung }
+    attributes: { label: "Android version, and One UI version on Samsung" }
     validations: { required: true }
   - type: input
     id: carrier
@@ -25,4 +25,4 @@ body:
     validations: { required: true }
   - type: textarea
     id: notes
-    attributes: { label: Anything else? }
+    attributes: { label: "Anything else?" }

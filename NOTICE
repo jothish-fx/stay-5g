@@ -1,9 +1,37 @@
 Stay 5G
-Licensed under the GNU General Public License v3. See LICENSE.
+Copyright (C) 2026 The Stay 5G contributors
 
-Icons: Material Icons by Google (Apache License 2.0).
-Libraries used: AndroidX and Kotlin (Apache License 2.0).
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 of the License. It is distributed WITHOUT ANY WARRANTY.
+See LICENSE.
 
-The one-tap privileged server adapts the detached-service and binder-handoff
-technique from Shizuku by RikkaW (https://github.com/RikkaApps/Shizuku),
-licensed under the Apache License 2.0.
+
+Code adapted from other projects
+
+  Shizuku, by RikkaW
+  https://github.com/RikkaApps/Shizuku
+  Apache License 2.0, full text in app/src/main/res/raw/apache.txt
+  ServiceStarter was rewritten in Kotlin and changed, in
+  network/src/main/kotlin/fx/stay5g/network/selfhost/ServerMain.kt
+
+  Shizuku-API, Copyright (c) 2021 RikkaW
+  https://github.com/RikkaApps/Shizuku-API
+  MIT License, full text in app/src/main/res/raw/mit.txt
+  BinderContainer was rewritten in Kotlin and changed, in
+  network/src/main/kotlin/fx/stay5g/network/selfhost/BinderCarrier.kt
+
+
+Shipped inside the app, all under the Apache License 2.0
+
+  AndroidX and Jetpack Compose, by The Android Open Source Project
+  Material Icons, by Google
+  Kotlin and kotlinx libraries, by JetBrains
+  Okio, by Square
+  Guava ListenableFuture, by Google
+  JSpecify annotations, by The JSpecify Authors
+
+
+In this repository only
+
+  Gradle Wrapper, by Gradle Inc. (Apache License 2.0)

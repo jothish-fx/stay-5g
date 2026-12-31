@@ -187,7 +187,8 @@
     <string name="report_text">Tell others what works on your phone. The report has your phone’s model and settings, never your number or SIM names. You see it before you share it.</string>
     <string name="report_share">Share report</string>
     <string name="open_source">Open source</string>
-    <string name="open_source_text">Stay 5G is free software under the GNU General Public License, version 3. It comes with no warranty.\n\nIt is built with Kotlin, Jetpack Compose, Material Icons and other AndroidX libraries (Apache License 2.0). Its one-tap server adapts the privileged-service technique from Shizuku by RikkaW (Apache License 2.0).</string>
+    <string name="open_source_text">Stay 5G is free software under the GNU General Public License, version 3. It comes with no warranty.\n\nIt is built with Kotlin, Jetpack Compose, Material Icons and other AndroidX libraries (Apache License 2.0). Its one-tap helper adapts code from Shizuku (Apache License 2.0) and Shizuku-API (MIT License), both by RikkaW.</string>
     <string name="gpl">GNU GPL v3</string>
     <string name="apache">Apache License 2.0</string>
+    <string name="mit">MIT License</string>
 </resources>
